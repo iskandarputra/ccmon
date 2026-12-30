@@ -60,11 +60,29 @@ html.is-mini #root {
   color: var(--text-dim);
 }
 .mini-island .mini-pill {
-  cursor: grab;
-  touch-action: none;
+  padding-left: 0;
 }
-.mini-island .mini-pill:active {
-  cursor: grabbing;
+/* The handle: a native drag region, so the OS runs the drag exactly as it
+   does for the main window's title bar. It runs from the pill's left edge to
+   just past the mark, a full-height target rather than a 14 px glyph. */
+.mini-grip {
+  -webkit-app-region: drag;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px 0 12px;
+}
+/* two columns of three dots: the one mark people read as "grab here" */
+.mini-grip-dots {
+  width: 6px;
+  height: 12px;
+  background: radial-gradient(circle, var(--text-faint) 0.9px, transparent 1.2px) 0 0 / 3px 4px;
+  opacity: 0.55;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.mini-island:hover .mini-grip-dots {
+  opacity: 1;
 }
 .mini-peek .mini-pill {
   padding: 0 14px;

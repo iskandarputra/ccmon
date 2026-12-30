@@ -12,7 +12,7 @@ it writes its own rate limits into the transcript rather than an API.
 | Command | What | When to run |
 |---|---|---|
 | `npm run dev` | esbuild + Vite + Electron, hot reload | developing |
-| `npm test` | vitest, 895 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
+| `npm test` | vitest, 897 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
 | `npm run lint` | eslint (correctness rules only; Prettier owns formatting) | before every commit |
 | `npm run format` | prettier over everything but Markdown and fixtures | before every commit |
 | `npm run smoke` | full pipeline against real `~/.claude` data, no Electron | after touching `electron/services/` |
@@ -168,6 +168,15 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
 
 - Transcripts nest several levels deep (subagents, workflows) — file
   discovery must stay recursive.
+- **The OS moves the island; main only watches.** Its grip is a
+  `-webkit-app-region: drag` region and main listens to the window's `move`
+  events (spec §6.1). Moving it from main under a captured pointer stalls on
+  Linux after a few steps, with either the cursor point or the renderer's
+  coordinates. On Linux the island must stay FOCUSABLE: Electron makes a
+  non-focusable window override-redirect there, which no window manager will
+  move or keep on top. A Wayland session runs through XWayland
+  (`ozone-platform=x11`, opt out with `CCMON_WAYLAND=1`), because Wayland
+  ignores an app's window positions and always-on-top.
 - **The island sizes itself; it does not use click-through.** Hover asks main
   (`mini('expand')`) to grow the window and leaving shrinks it back, because
   `setIgnoreMouseEvents(…, { forward: true })` forwards nothing on Linux, and a
@@ -314,6 +323,16 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   `progress` pushes, and a second `ready` replaces them. List an old version
   there only if the renderer can still draw its entries, and strip any field
   the old layout got wrong rather than show it (v2's `files` held directories).
+- **The index outlives the transcripts, and a full re-index must keep that.**
+  Claude Code deletes transcripts older than `cleanupPeriodDays` (30 by
+  default), so on most machines the disk holds a month while the index holds
+  everything ccmon ever read. Any path that rebuilds the index from disk — a
+  `CACHE_VERSION` upgrade, `requestRescan` — goes through
+  `watcher.keepVanished`, which carries over every session that is no longer
+  on disk (a session still on disk is re-read whole; a root no longer scanned
+  stays dropped). The first redesign build skipped this on its v2→v3 upgrade
+  and cut users' "all time" to one month; ccmon cannot get that history back,
+  which is why this rule exists. Never rebuild from disk alone.
 - Entries carry raw token splits, no dollars; cost resolves at aggregate
   time via `costForMode` → `engine.costAt` (rates-of-the-day when the
   pricing archive covers the date), so cost-mode/pricing changes never

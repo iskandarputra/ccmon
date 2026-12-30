@@ -133,6 +133,25 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
 
+// Linux under Wayland: run through XWayland. Since Electron 38 a Wayland
+// session gets a native Wayland window, and Wayland lets no app place its own
+// windows — setBounds/setPosition are ignored and always-on-top is a no-op —
+// so the island could neither sit at the top centre nor stay above other
+// windows, and the tray peek opened wherever the compositor chose. XWayland
+// keeps all three. Only when an X server is there to use (DISPLAY set), only
+// when the user hasn't chosen a platform themselves, and CCMON_WAYLAND=1 opts
+// back into native Wayland for anyone who prefers it.
+if (
+  process.platform === 'linux' &&
+  (process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY) &&
+  !!process.env.DISPLAY &&
+  process.env.CCMON_WAYLAND !== '1' &&
+  !app.commandLine.hasSwitch('ozone-platform') &&
+  !app.commandLine.hasSwitch('ozone-platform-hint')
+) {
+  app.commandLine.appendSwitch('ozone-platform', 'x11');
+}
+
 // Windows routes toasts through the Application User Model ID and silently
 // drops them when it does not match a registered shortcut. Without this the
 // near-cap alert and the first close-to-tray hint never appear — and that hint
@@ -890,7 +909,10 @@ const PEEK_HIDE_MS = 380;
 let peekInside = false;
 let peekTimer: ReturnType<typeof setTimeout> | null = null;
 
-function miniWindow(mode: 'island' | 'peek', size: { width: number; height: number }) {
+function miniWindow(
+  mode: 'island' | 'peek',
+  size: { width: number; height: number; x?: number; y?: number },
+) {
   const win = new BrowserWindow({
     ...size,
     show: false,
@@ -907,8 +929,15 @@ function miniWindow(mode: 'island' | 'peek', size: { width: number; height: numb
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
-    // never steal focus from whatever the user is typing into
-    focusable: false,
+    // Never steal focus from whatever the user is typing into — except the
+    // island on Linux, where a non-focusable window is made override-redirect:
+    // unmanaged, so the window manager can neither move it (its grip is a
+    // native drag region) nor keep it above other windows. Showing it with
+    // showInactive and never focusing it keeps the keyboard where it was.
+    focusable: mode === 'island' && process.platform === 'linux',
+    // macOS: a window that can never become key would otherwise spend every
+    // first press on activation, so a click or a drag never reached the page
+    acceptFirstMouse: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -937,12 +966,16 @@ function miniWindow(mode: 'island' | 'peek', size: { width: number; height: numb
 let islandAnchor: IslandAnchor | null | undefined;
 /** The island's current footprint, so a re-place keeps it open or shut. */
 let islandSize = ISLAND_PILL;
-/** A drag in progress: the island follows the cursor until the pointer lifts. */
-let islandDrag: {
-  timer: ReturnType<typeof setInterval>;
-  cursor: Electron.Point;
-  pos: Electron.Point;
-} | null = null;
+/** The last bounds main itself gave the island, to tell its own moves apart. */
+let islandPlaced: Electron.Rectangle | null = null;
+/** Pending end of a user move: snap and remember once the island settles. */
+let islandSettle: ReturnType<typeof setTimeout> | null = null;
+/**
+ * How long the island has to sit still before a move counts as finished.
+ * Linux and macOS emit only `move`, mid-drag included, so this has to outlast
+ * a pause in the hand; Windows also emits `moved` at the release.
+ */
+const ISLAND_SETTLE_MS = 600;
 
 const islandStateFile = () => path.join(app.getPath('userData'), 'island-state.json');
 
@@ -957,50 +990,65 @@ function islandBounds(size: { width: number; height: number }) {
   );
 }
 
+/** Size the island at the user's spot. No `animate`: it would emit moves. */
+function placeIslandWindow(win: BrowserWindow): void {
+  const b = islandBounds(islandSize);
+  islandPlaced = b;
+  win.setBounds(b);
+}
+
 /** Put the island back where it belongs after a display change. */
 function replaceIsland(): void {
   const win = state.island;
-  if (win && !win.isDestroyed() && !islandDrag) win.setBounds(islandBounds(islandSize));
+  if (win && !win.isDestroyed()) placeIslandWindow(win);
 }
 
 /**
- * Follow the cursor from main rather than from renderer coordinates: the
- * window moves under the pointer, and the cursor position from `screen` stays
- * right however far or fast it goes, even off the window between frames.
+ * The OS moves the island, not ccmon: its grip is a `-webkit-app-region: drag`
+ * region, the same mechanism as the main window's title bar, so the window
+ * manager runs the drag on every platform, Wayland included. Moving the
+ * window from main under a captured pointer was tried twice and failed on
+ * Linux, where pointer events stop arriving once their window moves under
+ * them, and `screen.getCursorScreenPoint()` stops with them. So main only
+ * watches the result: it takes the new spot as the anchor at once (so a hover
+ * that grows the card keeps the pill where it was dropped), then snaps and
+ * saves once the island settles.
  */
-function startIslandDrag(): void {
-  const win = state.island;
-  if (!win || win.isDestroyed() || islandDrag) return;
-  const [x, y] = win.getPosition();
-  const cursor = screen.getCursorScreenPoint();
-  islandDrag = {
-    cursor,
-    pos: { x, y },
-    timer: setInterval(() => {
-      if (!islandDrag || win.isDestroyed()) return;
-      const p = screen.getCursorScreenPoint();
-      win.setPosition(
-        Math.round(islandDrag.pos.x + p.x - islandDrag.cursor.x),
-        Math.round(islandDrag.pos.y + p.y - islandDrag.cursor.y),
-      );
-    }, 16),
+function watchIslandMoves(win: BrowserWindow): void {
+  /** true when the user moved it (false for main's own placements) */
+  const onMove = (): boolean => {
+    if (win.isDestroyed()) return false;
+    const b = win.getBounds();
+    // our own setBounds, not the user's hand
+    if (islandPlaced && b.x === islandPlaced.x && b.y === islandPlaced.y) return false;
+    islandAnchor = { cx: b.x + b.width / 2, y: b.y };
+    if (islandSettle) clearTimeout(islandSettle);
+    islandSettle = setTimeout(settleIsland, ISLAND_SETTLE_MS);
+    return true;
   };
+  win.on('move', onMove);
+  // Windows says when the hand lets go. macOS also has `moved`, but there it
+  // is only an alias of `move`, fired mid-drag, so it gets the debounce too.
+  if (process.platform === 'win32') {
+    win.on('moved', () => {
+      if (onMove()) settleIsland();
+    });
+  }
 }
 
-function endIslandDrag(): void {
-  if (!islandDrag) return;
-  clearInterval(islandDrag.timer);
-  islandDrag = null;
+/** A move has ended: snap near the top centre, remember the spot, re-place. */
+function settleIsland(): void {
+  if (islandSettle) clearTimeout(islandSettle);
+  islandSettle = null;
   const win = state.island;
-  if (!win || win.isDestroyed()) return;
-  const b = win.getBounds();
+  if (!win || win.isDestroyed() || !islandAnchor) return;
   islandAnchor = snapIsland(
-    { cx: b.x + b.width / 2, y: b.y },
+    islandAnchor,
     screen.getAllDisplays().map((d) => d.workArea),
     screen.getPrimaryDisplay().workArea,
   );
   saveIslandAnchor(islandStateFile(), islandAnchor);
-  win.setBounds(islandBounds(islandSize), true);
+  placeIslandWindow(win);
 }
 
 /** Make the island match settings.island: create it, or close it. */
@@ -1009,15 +1057,27 @@ function syncIsland(): void {
   const have = state.island && !state.island.isDestroyed();
   if (want && !have) {
     islandSize = ISLAND_PILL;
-    const win = miniWindow('island', ISLAND_PILL);
-    win.setBounds(islandBounds(ISLAND_PILL));
-    win.once('ready-to-show', () => win.showInactive());
+    const win = miniWindow('island', islandBounds(ISLAND_PILL));
+    placeIslandWindow(win);
+    win.once('ready-to-show', () => {
+      win.showInactive();
+      // a managed window (Linux) may be placed by the window manager when it
+      // maps: put it back where it belongs, then start listening, so that
+      // placement is never mistaken for the user's hand
+      placeIslandWindow(win);
+      setTimeout(() => {
+        if (win.isDestroyed()) return;
+        placeIslandWindow(win);
+        watchIslandMoves(win);
+      }, ISLAND_SETTLE_MS);
+    });
     win.on('closed', () => {
       state.island = null;
     });
     state.island = win;
   } else if (!want && have) {
-    endIslandDrag();
+    if (islandSettle) clearTimeout(islandSettle);
+    islandSettle = null;
     state.island?.destroy();
     state.island = null;
   }
@@ -1026,11 +1086,9 @@ function syncIsland(): void {
 function setIslandExpanded(open: boolean): void {
   const win = state.island;
   if (!win || win.isDestroyed()) return;
-  // animate is macOS-only and ignored elsewhere; the card's own CSS carries
-  // the motion on every platform
+  // the card's own CSS carries the motion on every platform
   islandSize = open ? ISLAND_CARD : ISLAND_PILL;
-  if (islandDrag) return; // the drag owns the position; it re-places on release
-  win.setBounds(islandBounds(islandSize), true);
+  placeIslandWindow(win);
 }
 
 /** Show the tray peek beside the tray icon, clamped to the icon's display. */
@@ -1071,7 +1129,8 @@ function schedulePeekHide(): void {
 }
 
 function closeMiniWindows(): void {
-  endIslandDrag();
+  if (islandSettle) clearTimeout(islandSettle);
+  islandSettle = null;
   if (peekTimer) clearTimeout(peekTimer);
   for (const w of [state.island, state.peek]) if (w && !w.isDestroyed()) w.destroy();
   state.island = null;
@@ -1616,10 +1675,6 @@ ipcMain.on('mini:cmd', (_e, cmd: MiniCommand) => {
       return showWindow();
     case 'hide-island':
       return patchSettings({ island: false });
-    case 'drag-start':
-      return startIslandDrag();
-    case 'drag-end':
-      return endIslandDrag();
     case 'peek-enter':
       peekInside = true;
       if (peekTimer) clearTimeout(peekTimer);

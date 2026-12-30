@@ -904,10 +904,23 @@ does — main's `send()` broadcasts to all three — and never fetch on their ow
   with forwarded mouse events was rejected because `setIgnoreMouseEvents`'s
   `forward` option does nothing on Linux, where the transparent margin would
   then swallow clicks on whatever sits under it.
-  The pill is the island's handle: a click opens ccmon, a press that travels
-  more than 4 px drags it. During a drag main follows `screen`'s cursor point
-  (`mini('drag-start' | 'drag-end')`) rather than renderer coordinates, so the
-  window keeps up however fast the pointer moves. The spot is kept as the
+  The pill's left end, a dotted grip with the mark, is a native drag region
+  (`-webkit-app-region: drag`), the same mechanism as the main window's title
+  bar, so the window manager runs the drag on every platform; the rest of the
+  pill is a button that opens ccmon. Main never moves the island itself: it
+  watches the window's `move` events, ignores the ones its own `setBounds`
+  caused, takes the new spot as the anchor at once, and snaps and saves it
+  once the island has sat still for 600 ms (on Windows, at `moved`). Two
+  earlier designs moved the window from main under a captured pointer — first
+  following `screen.getCursorScreenPoint()`, then the renderer's pointer
+  coordinates — and both stalled a few steps into a drag on Linux, where
+  pointer events stop once their window moves under them. On Linux the island
+  is created focusable, because Electron makes a non-focusable window
+  override-redirect there, which no window manager can move or keep on top;
+  it is still only ever shown inactive. Under a Wayland session main runs
+  through XWayland (`ozone-platform=x11`, when DISPLAY is set and no platform
+  was chosen; `CCMON_WAYLAND=1` opts out), because Wayland ignores an app's
+  own window positions and always-on-top. The spot is kept as the
   pill's horizontal centre and top in `<userData>/island-state.json` — a centre
   so the pill doesn't shift when the window widens into the card — clamped
   into its display on every placement and re-placed when a display is removed

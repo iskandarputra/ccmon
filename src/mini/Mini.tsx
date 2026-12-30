@@ -14,7 +14,7 @@
  * click-through cannot forward the pointer on Linux.
  */
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBootstrap } from '../bootstrap';
 import { useUsageStore } from '../store/useUsageStore';
 import { useNow } from '../hooks/useNow';
@@ -36,8 +36,6 @@ export type MiniMode = 'island' | 'peek';
 
 /** Delay before a collapse, so a pointer brushing the edge doesn't flicker it. */
 const COLLAPSE_MS = 260;
-/** Pointer travel before a press on the pill counts as a drag, not a click. */
-const DRAG_SLOP_PX = 4;
 /** Days in the pill's spend sparkline. */
 const SPARK_DAYS = 14;
 
@@ -82,9 +80,6 @@ export function Mini({ mode }: { mode: MiniMode }) {
   // the island starts collapsed and grows on hover; the peek IS the card
   const [open, setOpen] = useState(mode === 'peek');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // a press on the pill: a click opens ccmon, a drag moves the island
-  const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
-  const swallowClick = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.add('is-mini', `is-mini-${mode}`);
@@ -101,43 +96,11 @@ export function Mini({ mode }: { mode: MiniMode }) {
   };
   const leave = () => {
     if (mode === 'peek') return window.ccmon?.mini('peek-leave');
-    if (press.current?.dragging) return; // the window is catching up with the cursor
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setOpen(false);
       window.ccmon?.mini('collapse');
     }, COLLAPSE_MS);
-  };
-
-  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    if (mode !== 'island' || e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    press.current = { x: e.screenX, y: e.screenY, dragging: false };
-  };
-  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const p = press.current;
-    if (!p || p.dragging) return;
-    if (Math.hypot(e.screenX - p.x, e.screenY - p.y) < DRAG_SLOP_PX) return;
-    p.dragging = true;
-    window.ccmon?.mini('drag-start');
-  };
-  const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
-    const p = press.current;
-    press.current = null;
-    if (!p?.dragging) return;
-    swallowClick.current = true;
-    window.ccmon?.mini('drag-end');
-    // released off the island: no mouseleave follows a captured pointer, so
-    // close the card here or it stays open with nothing under the pointer
-    const { clientX: x, clientY: y } = e;
-    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) leave();
-  };
-  const onPillClick = () => {
-    if (swallowClick.current) {
-      swallowClick.current = false;
-      return;
-    }
-    window.ccmon?.mini('open-main');
   };
 
   const block = snapshot?.block ?? null;
@@ -172,16 +135,24 @@ export function Mini({ mode }: { mode: MiniMode }) {
       <button
         type="button"
         className="mini-pill"
-        onClick={onPillClick}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        title={mode === 'island' ? 'click to open ccmon · drag to move' : 'open ccmon'}
+        onClick={() => window.ccmon?.mini('open-main')}
+        title="open ccmon"
       >
-        <span className="mini-mark">
-          <BrandMark size={14} />
-        </span>
+        {/* The island's handle. A native drag region, like the title bar, so
+            the window manager moves it on every platform; the rest of the
+            pill stays a button. */}
+        {mode === 'island' ? (
+          <span className="mini-grip" aria-label="drag to move">
+            <span className="mini-grip-dots" aria-hidden="true" />
+            <span className="mini-mark">
+              <BrandMark size={14} />
+            </span>
+          </span>
+        ) : (
+          <span className="mini-mark">
+            <BrandMark size={14} />
+          </span>
+        )}
         <span className="mini-today">{scanning ? '—' : fmtUSD(snapshot.today.cost)}</span>
         <span className="mini-spark" aria-hidden="true">
           {spark.map((d, i) => (

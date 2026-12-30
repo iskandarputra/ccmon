@@ -62,6 +62,13 @@ to a minute with thousands of sessions. After that ccmon keeps an index and
 only reads what changed, so it opens straight away. New replies show up within
 a second.
 
+> **Claude Code deletes transcripts older than 30 days** unless you tell it
+> not to. ccmon's index keeps every session it has already read, even after
+> the transcript is gone, so its history grows from the day you first run it.
+> To keep the transcripts themselves, set `"cleanupPeriodDays"` to a larger
+> number in `~/.claude/settings.json` (and in each `~/.claude-<name>` root you
+> use).
+
 ## A look around
 
 Seven tabs across the top, each on a number key. `⌘`/`Ctrl` `K` jumps
@@ -111,8 +118,9 @@ figure on screen.
 A small pill that sits above your other windows: today's spend, the last two
 weeks at a glance, time left in the block, and the account closest to its
 limit. Hover it and it opens into a card with the block, every live limit and
-the latest reply. Drag it anywhere; drop it near the top centre and it snaps
-back home. Click it to bring ccmon forward.
+the latest reply. Drag it by the dotted grip at its left end to put it
+anywhere; drop it near the top centre and it snaps back home. Click the rest of
+it to bring ccmon forward.
 
 It is off until you turn it on, from the title bar, Settings or the tray menu,
 because a window that floats over everything should be your choice.

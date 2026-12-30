@@ -133,6 +133,11 @@ export class UsageWatcher extends EventEmitter {
   private readonly busy = new Map<string, Promise<void>>(); // file → tail promise chain
   private watchers: FSWatcher[] = [];
   private rescanning = false;
+  /**
+   * The index as it stood before a rescan, handed to the next full scan so it
+   * can keep sessions whose transcripts are gone (see {@link keepVanished}).
+   */
+  private carry: UsageEntry[] | null = null;
   private saveCacheTimer: NodeJS.Timeout | null = null;
   /** mtime floor for discovery; null = index everything */
   private readonly sinceMs: number | null;
@@ -580,6 +585,9 @@ export class UsageWatcher extends EventEmitter {
     const t0 = Date.now();
     /** true while re-indexing under an older cache already on screen */
     let rebuilding = false;
+    /** an earlier index whose vanished sessions the full scan should keep */
+    let prior = this.carry;
+    this.carry = null;
     if (this.cachePath) {
       const cached = await loadTranscriptCache(this.cachePath);
       if (cached && cached.entries.length && cached.version !== CACHE_VERSION) {
@@ -599,6 +607,7 @@ export class UsageWatcher extends EventEmitter {
           ms: Date.now() - t0,
         });
         rebuilding = true;
+        prior = legacy;
       } else if (cached && cached.entries.length) {
         for (const e of cached.entries) {
           this.accept(e);
@@ -661,6 +670,7 @@ export class UsageWatcher extends EventEmitter {
     await Promise.all(
       Array.from({ length: Math.min(SCAN_CONCURRENCY, files.length || 1) }, worker),
     );
+    if (prior?.length) for (const e of this.keepVanished(prior, all)) all.push(e);
     all.sort((a, b) => a.ts - b.ts);
     this.emit('ready', { entries: all, files: files.length, ms: Date.now() - t0 });
     if (this.watchEnabled) this.watch();
@@ -690,6 +700,36 @@ export class UsageWatcher extends EventEmitter {
     }
   }
 
+  /**
+   * Entries from an earlier index for sessions that no longer exist on disk,
+   * accepted into the fresh one. Claude Code deletes transcripts older than
+   * `cleanupPeriodDays` (30 by default), so the transcripts on disk are often
+   * only the last month, while the index has kept every session it ever read.
+   * A full re-index — a manual rescan, or a `CACHE_VERSION` upgrade — used to
+   * rebuild from disk alone and silently cut lifetime history down to that
+   * month. A session that IS still on disk is taken from disk whole (it was
+   * just re-read, so it is the better copy); one from a root this watcher no
+   * longer scans is dropped, since its account was removed on purpose.
+   */
+  private keepVanished(prior: UsageEntry[], scanned: UsageEntry[]): UsageEntry[] {
+    const roots = new Set(this.roots.map((r) => r.dir));
+    const onDisk = new Set(scanned.map((e) => `${e.source ?? ''}\0${e.sessionId}`));
+    // an entry with no recorded root matches its session in any root
+    const anyRoot = new Set(scanned.map((e) => e.sessionId));
+    const kept: UsageEntry[] = [];
+    for (const e of prior) {
+      if (e.source != null && !roots.has(e.source)) continue;
+      const present = !e.sessionId
+        ? this.byKey.has(e.key)
+        : e.source != null
+          ? onDisk.has(`${e.source}\0${e.sessionId}`)
+          : anyRoot.has(e.sessionId);
+      if (present) continue;
+      if (this.accept(e) === 'new') kept.push(e);
+    }
+    return kept;
+  }
+
   /** Drop all state and re-index (file truncation, manual refresh). */
   requestRescan(reason: string): void {
     if (this.rescanning) return;
@@ -697,6 +737,8 @@ export class UsageWatcher extends EventEmitter {
     this.emit('reset', { reason });
     if (this.saveCacheTimer) clearTimeout(this.saveCacheTimer);
     if (this.cachePath) fsp.unlink(this.cachePath).catch(() => {});
+    // one object can sit under several keys (a sidechain mirror), so a Set
+    this.carry = Array.from(new Set(this.byKey.values()));
     Promise.all(this.watchers.map((w) => w.close()))
       .catch(() => {})
       .then(() => {
