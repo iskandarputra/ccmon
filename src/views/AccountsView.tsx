@@ -290,7 +290,8 @@ function AccountCard({
           <div
             className="acc-avatar"
             style={{
-              background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 40%, var(--bg1)) 100%)`,
+              color: accent,
+              borderColor: accent,
             }}
           >
             {monogram(label)}
@@ -598,7 +599,7 @@ function HeadroomBanner() {
           </span>
         </div>
 
-        <div style={{ color: 'var(--text-faint)', fontSize: '18px' }}>→</div>
+        <div style={{ color: 'var(--text-faint)', fontSize: '15px' }}>→</div>
 
         <ul className="hr-targets">
           {top.targets.map((t) => {
@@ -691,39 +692,43 @@ export function AccountsView() {
       <div className="g12">
         <div className="acc-fleet-grid">
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Fleet Spend (30d)</span>
+            <span className="acc-fleet-lbl">spend · 30 days</span>
             <span className="acc-fleet-val">{fmtUSD(fleetSummary.total30d)}</span>
             <span className="acc-fleet-sub">{fmtTok(fleetSummary.totalTokens)} total tokens</span>
           </div>
 
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Active Profiles</span>
-            <span className="acc-fleet-val">{groups.length} Profiles</span>
+            <span className="acc-fleet-lbl">accounts</span>
+            <span className="acc-fleet-val">{groups.length}</span>
             <span className="acc-fleet-sub">
               {groups.filter((g) => g.dirs.some((d) => scopedSet.has(d))).length} in active scope
             </span>
           </div>
 
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Fleet Rate Headroom</span>
+            <span className="acc-fleet-lbl">busiest limit window</span>
             <span
               className="acc-fleet-val"
-              style={{ color: top?.urgent ? 'var(--rose)' : 'var(--ok)' }}
+              style={{ color: top?.urgent ? 'var(--rose)' : undefined }}
             >
-              {top?.urgent ? 'Cap Warning' : 'Healthy Headroom'}
+              {top ? `${Math.round(top.fromPct)}%` : '—'}
             </span>
             <span className="acc-fleet-sub">
-              {top ? `${Math.round(top.fromPct)}% max utilization` : 'All rate limits balanced'}
+              {top
+                ? top.urgent
+                  ? 'near its cap · move work below'
+                  : 'used, with room elsewhere'
+                : 'no account near a cap'}
             </span>
           </div>
 
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Prepaid DeepSeek</span>
+            <span className="acc-fleet-lbl">deepseek balance</span>
             <span className="acc-fleet-val">
-              {deepseek?.ok ? fmtUSD(deepseek.primary.total) : 'Standby'}
+              {deepseek?.ok ? fmtUSD(deepseek.primary.total) : '—'}
             </span>
             <span className="acc-fleet-sub">
-              {deepseekAuth?.connected ? 'API Key Linked' : 'Prepaid fallback key'}
+              {deepseekAuth?.connected ? 'api key linked' : 'no key linked'}
             </span>
           </div>
         </div>
@@ -733,7 +738,7 @@ export function AccountsView() {
       <div className="g12 acc-toolbar">
         <div className="acc-toolbar-left">
           <span className="acc-toolbar-label">
-            <b>{groups.length}</b> Connected Accounts
+            <b>{groups.length}</b> connected accounts
           </span>
 
           {top && (
@@ -744,7 +749,9 @@ export function AccountsView() {
               title="Switch active sessions to an account with more rate headroom"
             >
               <span>
-                {top.urgent ? '⚡ Urgent Cross-Resume Available' : '⚡ Cross-Account Switcher'}
+                {top.urgent
+                  ? 'move a session · one account is near its cap'
+                  : 'move a session to another account'}
               </span>
             </button>
           )}
@@ -755,7 +762,7 @@ export function AccountsView() {
             onClick={() => setShowWizard((v) => !v)}
             title="Configure shell wrappers, custom endpoints (DeepSeek, etc.), and new accounts"
           >
-            <span>{showWizard ? '✕ Close Shell Setup' : '⚙ Shell Wrappers & Setup'}</span>
+            <span>{showWizard ? 'close shell setup' : 'shell wrappers & setup'}</span>
           </button>
         </div>
 
@@ -766,7 +773,7 @@ export function AccountsView() {
             onClick={() => updateSettings({ sources: sourceDirs })}
             disabled={allInView}
           >
-            View All Together
+            view all together
           </button>
         )}
       </div>
@@ -774,7 +781,7 @@ export function AccountsView() {
       {/* 2.5 New Account Detected Banner */}
       {needsSetup.length > 0 && (
         <div className="g12 acc-hidden-bar">
-          <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--amber)' }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--accent)' }}>
             {needsSetup.length} account{needsSetup.length === 1 ? '' : 's'} found without a shell
             alias yet — {needsSetup.map((g) => sourceLabel(g.dirs[0])).join(', ')}
           </span>

@@ -1034,7 +1034,7 @@ export function InsightsView() {
                     <Bar
                       dataKey="cost"
                       fill="var(--chart-2)"
-                      radius={[3, 3, 0, 0]}
+                      radius={0}
                       maxBarSize={30}
                       isAnimationActive={false}
                     />
@@ -1089,7 +1089,7 @@ export function InsightsView() {
                     <Bar
                       dataKey="cost"
                       fill="var(--chart-5)"
-                      radius={[3, 3, 0, 0]}
+                      radius={0}
                       maxBarSize={30}
                       isAnimationActive={false}
                     />
@@ -1213,18 +1213,6 @@ export function InsightsView() {
                   }
                   style={{ cursor: 'pointer' }}
                 >
-                  <defs>
-                    <linearGradient id="ins-trend" x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="0%"
-                        style={{ stopColor: 'var(--chart-2)', stopOpacity: 0.85 }}
-                      />
-                      <stop
-                        offset="100%"
-                        style={{ stopColor: 'var(--chart-2)', stopOpacity: 0.25 }}
-                      />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid vertical={false} stroke="var(--line-soft)" />
                   <XAxis
                     dataKey="date"
@@ -1241,26 +1229,30 @@ export function InsightsView() {
                     tickLine={false}
                     tickFormatter={axisUSD}
                   />
-                  <Tooltip
-                    cursor={{ fill: 'color-mix(in srgb, var(--text) 4%, transparent)' }}
-                    content={<TrendTip />}
-                  />
+                  <Tooltip cursor={{ fill: 'var(--wash)' }} content={<TrendTip />} />
                   <Bar
                     dataKey="cost"
-                    fill="url(#ins-trend)"
-                    radius={[3, 3, 0, 0]}
+                    fill="var(--chart-2)"
+                    radius={0}
                     maxBarSize={22}
                     isAnimationActive={false}
                   >
                     {ins.trend.map((t) => (
-                      <Cell key={t.date} fill={t.spike ? 'var(--warn)' : 'url(#ins-trend)'} />
+                      <Cell
+                        key={t.date}
+                        fill={
+                          t.spike
+                            ? 'var(--warn)'
+                            : withAlpha('var(--chart-2)', t.cost > 0 ? 0.55 : 0)
+                        }
+                      />
                     ))}
                   </Bar>
                   <Line
                     dataKey="ma7"
                     type="linear"
-                    stroke="var(--chart-1)"
-                    strokeWidth={1.8}
+                    stroke="var(--accent)"
+                    strokeWidth={1.5}
                     dot={false}
                     isAnimationActive={false}
                   />
@@ -1283,15 +1275,6 @@ export function InsightsView() {
             >
               <ResponsiveContainer width="100%" height={232}>
                 <BarChart data={ins.weekdays} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
-                  <defs>
-                    <linearGradient id="ins-wd" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" style={{ stopColor: 'var(--chart-4)', stopOpacity: 1 }} />
-                      <stop
-                        offset="100%"
-                        style={{ stopColor: 'var(--chart-4)', stopOpacity: 0.4 }}
-                      />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid vertical={false} stroke="var(--line-soft)" />
                   <XAxis
                     dataKey="wd"
@@ -1306,14 +1289,11 @@ export function InsightsView() {
                     tickLine={false}
                     tickFormatter={axisUSD}
                   />
-                  <Tooltip
-                    cursor={{ fill: 'color-mix(in srgb, var(--text) 4%, transparent)' }}
-                    content={<WeekdayTip />}
-                  />
+                  <Tooltip cursor={{ fill: 'var(--wash)' }} content={<WeekdayTip />} />
                   <Bar
                     dataKey="avg"
-                    fill="url(#ins-wd)"
-                    radius={[3, 3, 0, 0]}
+                    fill="var(--chart-2)"
+                    radius={0}
                     maxBarSize={26}
                     isAnimationActive={false}
                   />
@@ -1338,15 +1318,6 @@ export function InsightsView() {
             >
               <ResponsiveContainer width="100%" height={208}>
                 <BarChart data={ins.weekly} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
-                  <defs>
-                    <linearGradient id="ins-wow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" style={{ stopColor: 'var(--chart-2)', stopOpacity: 1 }} />
-                      <stop
-                        offset="100%"
-                        style={{ stopColor: 'var(--chart-2)', stopOpacity: 0.4 }}
-                      />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid vertical={false} stroke="var(--line-soft)" />
                   <XAxis
                     dataKey="week"
@@ -1363,14 +1334,11 @@ export function InsightsView() {
                     tickLine={false}
                     tickFormatter={axisUSD}
                   />
-                  <Tooltip
-                    cursor={{ fill: 'color-mix(in srgb, var(--text) 4%, transparent)' }}
-                    content={<WeeklyTip />}
-                  />
+                  <Tooltip cursor={{ fill: 'var(--wash)' }} content={<WeeklyTip />} />
                   <Bar
                     dataKey="cost"
-                    fill="url(#ins-wow)"
-                    radius={[3, 3, 0, 0]}
+                    fill="var(--chart-2)"
+                    radius={0}
                     maxBarSize={30}
                     isAnimationActive={false}
                   />

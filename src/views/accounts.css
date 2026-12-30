@@ -23,21 +23,17 @@
     color-mix(in srgb, var(--bg1) 85%, var(--bg0)) 100%
   );
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 4px 16px rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+  box-shadow: none;
   transition:
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .acc-fleet-card:hover {
   border-color: color-mix(in srgb, var(--text-dim) 35%, var(--line));
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
-    0 6px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
 }
 
 .acc-fleet-lbl {
@@ -114,9 +110,9 @@
   background: var(--bg1);
   border: 1px solid var(--line);
   padding: 6px 14px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 2px;
+  box-shadow: none;
+  transition: all 0.15s var(--ease-out);
   cursor: pointer;
 }
 .acc-tool-btn:hover {
@@ -125,10 +121,10 @@
   transform: translateY(-1px);
 }
 .acc-tool-btn.is-active {
-  background: color-mix(in srgb, var(--amber) 14%, var(--bg1));
-  border-color: var(--amber);
-  color: var(--amber);
-  box-shadow: 0 0 0 1px var(--amber);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg1));
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .acc-tool-btn.is-urgent {
   background: color-mix(in srgb, var(--rose) 14%, var(--bg1));
@@ -144,7 +140,7 @@
   background: var(--bg1);
   border: 1px solid var(--line);
   padding: 6px 14px;
-  border-radius: 8px;
+  border-radius: 2px;
   transition: all 0.15s ease;
   cursor: pointer;
 }
@@ -153,9 +149,9 @@
   border-color: var(--text-dim);
 }
 .acc-viewall.is-active {
-  color: var(--amber);
-  border-color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 10%, var(--bg1));
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg1));
 }
 
 .acc-hidden-bar {
@@ -163,9 +159,9 @@
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
-  background: color-mix(in srgb, var(--amber) 8%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--amber) 25%, transparent);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 2px;
 }
 
 /* ===== Profile Cards Grid ================================================= */
@@ -184,29 +180,23 @@
   padding: 20px;
   background: color-mix(in srgb, var(--bg1) 90%, var(--bg0) 10%);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
-    0 4px 16px rgba(0, 0, 0, 0.25);
+  border-radius: 3px;
+  box-shadow: none;
   transition:
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .acc-card:hover {
   border-color: color-mix(in srgb, var(--text-dim) 35%, var(--line));
   transform: translateY(-2px);
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
-    0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: none;
 }
 
 .acc-card.is-scoped {
-  border-color: color-mix(in srgb, var(--amber) 60%, var(--line));
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--amber) 40%, transparent),
-    0 8px 24px rgba(0, 0, 0, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  box-shadow: none;
 }
 
 /* ── Card Header ─────────────────────────────────────────────────────────── */
@@ -234,12 +224,12 @@
   width: 38px;
   height: 38px;
   flex: none;
-  border-radius: 10px;
+  border-radius: 3px;
   font-family: var(--sans);
   font-size: 15px;
   font-weight: 700;
   color: var(--text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
 }
 
 .acc-title-group {
@@ -272,7 +262,7 @@
   letter-spacing: 0.06em;
   color: var(--text-dim);
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line);
 }
@@ -283,11 +273,11 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--pc, var(--amber));
+  color: var(--pc, var(--accent));
   padding: 2px 8px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--pc, var(--amber)) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--pc, var(--amber)) 35%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--pc, var(--accent)) 12%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 35%, transparent);
 }
 
 .acc-path-row {
@@ -311,7 +301,7 @@
   font-weight: 600;
   color: var(--ok);
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--ok) 12%, var(--bg0));
   border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
   cursor: pointer;
@@ -362,11 +352,11 @@
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 600;
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   letter-spacing: 0.02em;
   text-transform: lowercase;
 }
@@ -379,7 +369,7 @@
   background: var(--bg0);
   border: 1px solid var(--line);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.15s ease;
   text-transform: lowercase;
@@ -397,7 +387,7 @@
   padding: 10px 12px;
   background: var(--bg0);
   border: 1px solid color-mix(in srgb, var(--ok) 30%, var(--line));
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .acc-running-item {
@@ -407,7 +397,7 @@
   font-family: var(--mono);
   font-size: 11px;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
   white-space: nowrap;
@@ -417,11 +407,11 @@
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 700;
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   flex: none;
 }
 
@@ -435,7 +425,7 @@
   color: var(--text-dim);
   background: var(--bg0);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 10px;
   border: 1px solid var(--line-soft);
   overflow: hidden;
@@ -459,15 +449,15 @@
   color: var(--text);
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 8px 12px;
   margin-top: 8px;
   outline: none;
   transition: border-color 0.15s ease;
 }
 .acc-dialog-input:focus {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 1px var(--amber);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 /* ── Rate Limits Section ─────────────────────────────────────────────────── */
@@ -491,7 +481,7 @@
   padding: 10px 12px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: 2px;
   transition: border-color 0.15s ease;
 }
 .acc-meter-card:hover {
@@ -524,16 +514,16 @@
 
 .acc-meter-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--bg2) 80%, black);
   overflow: hidden;
 }
 .acc-meter-track i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: 2px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 70%, transparent), var(--mc));
-  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 0.6s var(--ease-out);
 }
 
 .acc-meter-reset {
@@ -557,7 +547,7 @@
   padding: 10px 12px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .acc-stat-lbl {
@@ -605,7 +595,7 @@
   padding: 5px 10px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   flex: 1;
   min-width: 0;
 }
@@ -629,7 +619,7 @@
 
 .acc-cmd-pill.is-unlinked {
   border-style: dashed;
-  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 
 .acc-cmd-unlinked {
@@ -637,17 +627,17 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--amber);
+  color: var(--accent);
   white-space: nowrap;
   flex: none;
 }
 
 .acc-btn-setup {
-  color: var(--amber);
-  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 .acc-btn-setup:hover {
-  background: color-mix(in srgb, var(--amber) 12%, var(--bg0));
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg0));
 }
 
 .acc-card-actions {
@@ -662,7 +652,7 @@
   font-size: 11px;
   color: var(--text-dim);
   padding: 4px 8px;
-  border-radius: 5px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line);
   transition: all 0.15s ease;
@@ -678,11 +668,9 @@
 .acc-headroom {
   background: color-mix(in srgb, var(--bg1) 85%, var(--bg0) 15%);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 3px;
   padding: 18px 20px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
-    0 4px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
 }
 
 .hr-flow {
@@ -718,7 +706,7 @@
   padding: 8px 12px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 /* ===== Setup Wizard Styles (.wiz- prefix) ================================= */
@@ -726,10 +714,8 @@
 .acc-wiz {
   background: color-mix(in srgb, var(--bg1) 90%, var(--bg0) 10%);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 6px 24px rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  box-shadow: none;
 }
 
 .wiz-columns {
@@ -786,7 +772,7 @@
   padding: 10px 14px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .wiz-acct {
@@ -804,7 +790,7 @@
   color: var(--text-dim);
   background: var(--bg1);
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: 2px;
   border: 1px solid var(--line-soft);
 }
 
@@ -815,7 +801,7 @@
   color: var(--text);
   background: var(--bg1);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 4px 8px;
   width: 140px;
 }
@@ -837,7 +823,7 @@
   font-size: 11px;
   font-weight: 500;
   padding: 4px 9px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg1);
   border: 1px solid var(--line);
   color: var(--text-dim);
@@ -849,9 +835,9 @@
   border-color: var(--text-dim);
 }
 .wiz-env-toggle.is-set {
-  color: var(--amber);
-  border-color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 12%, var(--bg1));
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg1));
 }
 
 .wiz-env-presets {
@@ -874,7 +860,7 @@
   font-family: var(--mono);
   font-size: 10px;
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--bg1);
   border: 1px solid var(--line);
   color: var(--text-dim);
@@ -896,7 +882,7 @@
   font-size: 11px;
   background: var(--bg1);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 8px;
   color: var(--text);
   resize: vertical;
@@ -910,7 +896,7 @@
   padding: 12px 14px;
   background: var(--bg0);
   border: 1px dashed var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   flex-wrap: wrap;
 }
 
@@ -920,7 +906,7 @@
   background: var(--bg1);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 4px 8px;
 }
 
@@ -936,7 +922,7 @@
   background: var(--bg1);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 4px 8px;
   width: 110px;
 }
@@ -962,7 +948,7 @@
   padding: 10px 14px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   text-align: left;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -971,8 +957,8 @@
   border-color: color-mix(in srgb, var(--text-dim) 40%, var(--line));
 }
 .wiz-shell.is-picked {
-  border-color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 6%, var(--bg0));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg0));
 }
 
 .wiz-shell-top {
@@ -995,8 +981,8 @@
   border: 1px solid var(--line);
 }
 .wiz-shell.is-picked .wiz-shell-radio {
-  border-color: var(--amber);
-  background: var(--amber);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .wiz-shell-rc {
@@ -1049,9 +1035,9 @@
   font-size: 12px;
   font-weight: 700;
   color: black;
-  background: var(--amber);
+  background: var(--accent);
   padding: 6px 18px;
-  border-radius: 6px;
+  border-radius: 2px;
   border: none;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1068,7 +1054,7 @@
 .wiz-preview {
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -1090,7 +1076,7 @@
 .wiz-pre {
   background: var(--bg1);
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 10px;
   font-family: var(--mono);
   font-size: 11px;
@@ -1101,7 +1087,7 @@
 
 .wiz-report {
   padding: 14px;
-  border-radius: 8px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   font-family: var(--mono);
   font-size: 12px;
@@ -1121,4 +1107,177 @@
 }
 .wiz-report-head {
   font-weight: 700;
+}
+
+/* ── Ink & Signal: the toolbar reads as text controls, not chips ─────────── */
+
+.acc-toolbar {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 12px;
+}
+.acc-toolbar-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-right: 10px;
+}
+.acc-toolbar-label b {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  margin-right: 2px;
+}
+.acc-tool-btn,
+.acc-viewall {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 6px 12px;
+}
+.acc-tool-btn:hover,
+.acc-viewall:hover {
+  background: var(--wash);
+  color: var(--text);
+  border-color: var(--line-strong);
+  transform: none;
+}
+.acc-tool-btn.is-active,
+.acc-viewall.is-active {
+  background: var(--text);
+  color: var(--bg0);
+  border-color: var(--text);
+  box-shadow: none;
+}
+.acc-tool-btn.is-urgent {
+  background: none;
+  color: var(--rose);
+  border-color: color-mix(in srgb, var(--rose) 55%, var(--line));
+  animation: none;
+}
+.acc-tool-btn.is-urgent::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--rose);
+  animation: signal 1.6s var(--ease-in-out) infinite;
+}
+.acc-tool-btn.is-urgent.is-active {
+  background: var(--rose);
+  color: var(--bg0);
+}
+.acc-tool-btn.is-urgent.is-active::before {
+  background: var(--bg0);
+}
+.acc-hidden-bar {
+  background: none;
+  border: 0;
+  border-left: 2px solid var(--accent);
+  border-radius: 0;
+  padding: 6px 0 6px 14px;
+}
+.acc-avatar {
+  border-radius: 0;
+  font-family: var(--display);
+  font-weight: 500;
+}
+.acc-card.is-scoped {
+  border-color: var(--line);
+  box-shadow: none;
+}
+.acc-scope-tag {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  padding: 0;
+}
+.acc-scope-tag::before {
+  content: '● ';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acc-tool-btn.is-urgent::before {
+    animation: none;
+  }
+}
+.acc-avatar {
+  background: none;
+  border: 1px solid;
+  width: 34px;
+  height: 34px;
+}
+.acc-tool-badge,
+.wiz-acct-tool {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text-faint);
+}
+.acc-plan-badge {
+  background: none;
+  border-radius: 0;
+}
+
+/* the setup wizard is a form on a page, so it gets rules, not nested boxes */
+.acc-wiz {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.wiz-acct-row,
+.wiz-shell,
+.wiz-preview {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.wiz-shell {
+  position: relative;
+  padding-left: 14px;
+}
+.wiz-shell.is-picked {
+  background: var(--wash);
+}
+.wiz-shell.is-picked::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: var(--accent);
+}
+.wiz-add {
+  background: none;
+  border: 1px dashed var(--line);
+  border-radius: 0;
+}
+.wiz-name,
+.wiz-suffix,
+.wiz-tool,
+.wiz-env,
+.wiz-pre,
+.wiz-preset,
+.wiz-env-toggle {
+  background: var(--bg0);
+  border-radius: 0;
+}
+.wiz-report.is-ok,
+.wiz-report.is-err {
+  background: none;
+  border: 0;
+  border-left: 2px solid currentColor;
+  border-radius: 0;
 }

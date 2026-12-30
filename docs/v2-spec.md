@@ -402,6 +402,7 @@ guessed from names:
   timezone: '',           // IANA zone for ALL day bucketing; '' = system zone
   privacyMode: false,     // blank every money figure (display only, §5)
   closeToTray: false,     // opt-in: close hides to tray instead of quitting
+  island: false,          // opt-in: compact always-on-top pill at the top centre
   blockHours: null,       // block window in hours; null = 5 (real billing window)
   sources: null | [<project-dir path>] }
 ```
@@ -853,13 +854,23 @@ inherits the old curve.
   --sage, --amber, --rose, --blue, --chart-1..6, --ok, --warn, --bad`),
   alpha via `color-mix(in srgb, var(--x) N%, transparent)`. Each view owns
   a co-located css file with view-prefixed classes (`.act-`, `.ins-`,
-  `.spa-`, …). Do NOT edit `global.css` from a view change.
+  `.spa-`, …). Do NOT edit `global.css` from a view change. The one
+  exception is the "shared surfaces" layer at the end of `global.css`: it
+  owns only the SURFACE of idioms that recur across views (headline
+  figures, list rows, open sections, model chips, floating sheets), scoped
+  under `.content` so it outranks a lazily loaded view file. Layout stays in
+  the view's own file; a new view that reuses an idiom adds its class there.
 - Charts: recharts with `isAnimationActive={false}`, axis ticks
   `{ fill: 'var(--text-faint)', fontSize: 10, fontFamily: 'JetBrains Mono' }`,
   tooltips as custom `.chart-tip` content. `DailyChart.tsx` is the house
   style.
-- Aesthetic: lowercase mono labels, muted colors, no emoji in UI chrome,
-  generous whitespace, subtle hover states. Professional lofi.
+- Aesthetic ("ink & signal"): a flat ink ground; sections are open and
+  hairline-ruled, never filled tiles; uppercase mono labels; display
+  numerals in `--display` (Space Grotesk) with `tnum`; ONE accent
+  (`--accent`, = `--chart-1`) for the thing that matters now, bone
+  (`--chart-2`) for everything else; square corners, no shadows, no glass,
+  no gradients, no emoji in UI chrome. Tooltips and the active tab are
+  inverse. The island is the only rounded surface (§6.1).
 - Methodology notes: never inline long explanatory prose in a panel.
   Collapse it behind `<Hint label="why?">` (`src/components/ui/Hint.tsx`).
 - Month-end projection (InsightsView, renderer-only): weekday-adjusted —
@@ -877,6 +888,29 @@ inherits the old curve.
   tier assumes 5x). Team/enterprise are excluded (seat pricing unknown →
   no-plan placeholder). Scope resolution mirrors main's `sourceScope()` via
   `scopedDirs()` in `src/lib/limits.ts`; prices sum across scoped accounts.
+
+### 6.1 The compact windows — island and tray peek
+
+Two small frameless windows load the SAME renderer bundle with a hash route
+(`#island`, `#peek`) and mount `src/mini/Mini.tsx` in place of `<App/>`. They
+share the store and the bootstrap, so they receive every push the main window
+does — main's `send()` broadcasts to all three — and never fetch on their own.
+
+- **Island** (`settings.island`, default false): a pill at the top centre of
+  the primary display's work area, always on top, on every workspace. It
+  sizes itself rather than relying on click-through: collapsed it is exactly
+  the pill, and hovering asks main (`mini('expand')`) to grow the window to
+  the expanded card; leaving collapses it after a short delay. Click-through
+  with forwarded mouse events was rejected because `setIgnoreMouseEvents`'s
+  `forward` option does nothing on Linux, where the transparent margin would
+  then swallow clicks on whatever sits under it.
+- **Tray peek**: on macOS and Windows, hovering the tray icon shows the same
+  expanded card beside the icon (Electron emits `mouse-enter` / `mouse-leave`
+  on those platforms only). Linux trays emit no hover, so there the context
+  menu stays the readable surface (Gotchas, CLAUDE.md).
+- Neither window carries numbers of its own: everything comes from the
+  snapshot, limits and live-session pushes, and money goes through the same
+  formatters, so privacy mode masks them too.
 
 ## 7. Module boundaries
 

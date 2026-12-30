@@ -121,8 +121,14 @@ async function findPageTarget(port: number, timeoutMs: number): Promise<string> 
         url: string;
         webSocketDebuggerUrl?: string;
       }>;
+      // the compact windows (#island, #peek) load the same file with a hash
+      // route; the tour drives the main window, so skip them
       const page = targets.find(
-        (t) => t.type === 'page' && t.url.startsWith('file://') && t.webSocketDebuggerUrl,
+        (t) =>
+          t.type === 'page' &&
+          t.url.startsWith('file://') &&
+          !t.url.includes('#') &&
+          t.webSocketDebuggerUrl,
       );
       if (page?.webSocketDebuggerUrl) return page.webSocketDebuggerUrl;
     } catch {

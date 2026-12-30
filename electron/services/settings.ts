@@ -27,6 +27,7 @@ export const DEFAULTS: AppSettings = {
   sources: null, //           null (primary account) | array of project dirs
   notifyNearCap: false, //    opt-in OS notifications when an account nears a cap
   closeToTray: false, //      opt-in: close hides to tray instead of quitting
+  island: false, //           opt-in: compact always-on-top pill, top centre
   aiModel: 'claude-sonnet-4-6', // advisor model (reuses the Claude Code login)
   accountWrapperPrefs: {}, // per-root shell-wrapper rename/untrack overrides
 };

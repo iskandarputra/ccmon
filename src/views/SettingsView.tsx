@@ -21,7 +21,7 @@ import './settings.css';
 type SettingsTab = 'appearance' | 'limits' | 'providers' | 'resources';
 
 /* swatch strip = bg0 band + these five token chips */
-const SWATCH_KEYS = ['text', 'sage', 'amber', 'rose', 'blue'] as const;
+const SWATCH_KEYS = ['chart-2', 'chart-1', 'chart-3', 'chart-4', 'chart-5'] as const;
 
 const PRICING_SOURCES: Record<PricingSource, string> = {
   'litellm-live': 'litellm · live',
@@ -401,9 +401,12 @@ export function SettingsView() {
                           style={{ backgroundColor: t.tokens.bg0 }}
                           aria-hidden="true"
                         >
-                          {SWATCH_KEYS.map((k) => (
-                            <i key={k} style={{ backgroundColor: t.tokens[k] }} />
-                          ))}
+                          <b style={{ color: t.tokens.text }}>Aa</b>
+                          <span className="set-theme-bars">
+                            {SWATCH_KEYS.map((k) => (
+                              <i key={k} style={{ backgroundColor: t.tokens[k] }} />
+                            ))}
+                          </span>
                         </span>
                         <span className="set-theme-meta">
                           <span className="set-theme-name">
@@ -445,6 +448,13 @@ export function SettingsView() {
                   label="close to system tray"
                   note="Closing the main window keeps ccmon monitoring in the background"
                 />
+                <div className="set-divider" />
+                <Toggle
+                  checked={settings.island}
+                  onChange={(v) => updateSettings({ island: v })}
+                  label="island"
+                  note="A small always-on-top pill at the top centre of the screen; hover it for the detail"
+                />{' '}
                 <div className="set-divider" />
                 <Toggle
                   checked={settings.notifyNearCap}

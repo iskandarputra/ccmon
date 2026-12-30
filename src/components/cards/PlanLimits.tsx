@@ -124,7 +124,7 @@ function WindowTile({ label, win, forecast, now }: WindowTileProps) {
       )}
       {fc &&
         (capsBeforeReset ? (
-          <div className="plim-win-eta is-warn">⚠ caps ~{resetLabel(fc.etaTs!)} at this pace</div>
+          <div className="plim-win-eta is-warn">caps ~{resetLabel(fc.etaTs!)} at this pace</div>
         ) : (
           <div className="plim-win-eta">+{fc.pctPerHour.toFixed(1)}%/h · clears reset</div>
         ))}

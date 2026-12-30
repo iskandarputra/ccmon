@@ -6,6 +6,7 @@
 
 import { useUsageStore } from '../../store/useUsageStore';
 import { fmtInt, tildify } from '../../lib/format';
+import { BrandMark } from '../layout/Icons';
 import './scanoverlay.css';
 
 export function ScanOverlay() {
@@ -27,10 +28,8 @@ export function ScanOverlay() {
       <div className="ov-hud">
         <div className="ov-hud-head">
           <div className="ov-brand">
-            <span className="tb-glyph">
-              <i />
-              <i />
-              <i />
+            <span className="ov-mark">
+              <BrandMark size={18} />
             </span>
             <span className="ov-title">ccmon</span>
           </div>

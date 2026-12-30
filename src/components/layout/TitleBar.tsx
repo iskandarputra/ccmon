@@ -1,54 +1,19 @@
 /**
  * @file TitleBar.tsx
- * @brief Frameless-window title bar with traffic controls.
+ * @brief The one bar: brand, view tabs, instruments and window controls.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
 import '../deepseek/deepseek.css';
 import { useUsageStore } from '../../store/useUsageStore';
 import { useNow } from '../../hooks/useNow';
-import { RangePicker } from '../RangePicker';
+import { Sidebar } from './Sidebar';
+import { BrandMark, G, Glyph } from './Icons';
 import { fmtUSD } from '../../lib/format';
 import { deriveRunway, fmtNative, nativeToUSD, runwayLabel } from '../../lib/deepseek';
 import { updateSettings } from '../../bootstrap';
 
 const LIVE_WINDOW_MS = 90_000;
-
-interface ControlIconProps {
-  kind: 'min' | 'max' | 'close';
-}
-
-function ControlIcon({ kind }: ControlIconProps) {
-  if (kind === 'min') {
-    return (
-      <svg width="10" height="10" viewBox="0 0 10 10">
-        <line x1="0.5" y1="5" x2="9.5" y2="5" stroke="currentColor" strokeWidth="1.1" />
-      </svg>
-    );
-  }
-  if (kind === 'max') {
-    return (
-      <svg width="10" height="10" viewBox="0 0 10 10">
-        <rect
-          x="1"
-          y="1"
-          width="8"
-          height="8"
-          rx="1.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.1"
-        />
-      </svg>
-    );
-  }
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10">
-      <line x1="1" y1="1" x2="9" y2="9" stroke="currentColor" strokeWidth="1.1" />
-      <line x1="9" y1="1" x2="1" y2="9" stroke="currentColor" strokeWidth="1.1" />
-    </svg>
-  );
-}
 
 /**
  * Always-visible DeepSeek balance. A prepaid balance running out stops work
@@ -111,18 +76,18 @@ interface TitleBarProps {
 export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
   const lastEventTs = useUsageStore((s) => s.lastEventTs);
   const now = useNow(5000);
-  const live = lastEventTs && now - lastEventTs < LIVE_WINDOW_MS;
-  // the range control is meaningful only once there's a snapshot and on views
-  // whose data it actually scopes — Accounts (live limits + fixed spend
-  // buckets) and Settings carry no range-scoped data, so hide it there
-  const showRange = useUsageStore(
-    (s) => !!s.snapshot && s.view !== 'settings' && s.view !== 'accounts',
-  );
+  const live = !!lastEventTs && now - lastEventTs < LIVE_WINDOW_MS;
 
   const privacy = useUsageStore((s) => !!s.settings?.privacyMode);
   const togglePrivacy = () => {
     const st = useUsageStore.getState().settings;
     updateSettings({ privacyMode: !st?.privacyMode });
+  };
+
+  const island = useUsageStore((s) => !!s.settings?.island);
+  const toggleIsland = () => {
+    const st = useUsageStore.getState().settings;
+    updateSettings({ island: !st?.island });
   };
 
   const openCmdk = () => {
@@ -132,125 +97,79 @@ export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
   return (
     <header className="titlebar" onDoubleClick={() => window.ccmon?.toggleMaximize()}>
       <div className="tb-brand">
-        <span className="tb-glyph">
-          <i />
-          <i />
-          <i />
-        </span>
+        <BrandMark />
         <span className="tb-name">ccmon</span>
-        <span className="tb-tag">claude code monitor</span>
+        <span
+          className={`tb-live ${live ? 'is-live' : ''}`}
+          title={
+            live
+              ? 'a transcript changed in the last 90 seconds'
+              : 'no transcript activity in the last 90 seconds'
+          }
+        >
+          <span className="dot" />
+          {live ? 'live' : 'idle'}
+        </span>
       </div>
 
-      <button
-        className="tb-search"
-        onClick={openCmdk}
-        type="button"
-        title="Open command palette (Ctrl+K / ⌘K)"
-      >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <span className="tb-search-placeholder">Search views, actions...</span>
-        <kbd className="tb-search-kbd">⌘K</kbd>
-      </button>
+      <Sidebar />
 
-      <div className="tb-right">
-        {showRange && <RangePicker />}
+      <div className="tb-right" onDoubleClick={(e) => e.stopPropagation()}>
+        <button
+          className="tb-search"
+          onClick={openCmdk}
+          type="button"
+          title="Command palette (Ctrl+K / ⌘K)"
+        >
+          <Glyph size={13}>{G.search}</Glyph>
+          <span className="tb-search-placeholder">jump to</span>
+          <kbd className="tb-kbd">⌘K</kbd>
+        </button>
         <DeepseekChip />
         {onToggleAdvisor && (
           <button
             type="button"
-            className="tb-privacy"
+            className="tb-tool"
             onClick={onToggleAdvisor}
-            title="Ask AI Usage Advisor (⌘J)"
-            style={{ display: 'flex', alignItems: 'center', gap: '5px' }}
+            title="Ask the usage advisor (⌘J)"
           >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M12 4l1.3 3.9L17.2 9 13.3 10.3 12 14.2 10.7 10.3 6.8 9l3.9-1.1z" />
-            </svg>
-            <span>advisor</span>
-            <kbd
-              style={{
-                fontSize: '9px',
-                opacity: 0.7,
-                padding: '1px 3px',
-                border: '1px solid var(--line)',
-                borderRadius: '3px',
-              }}
-            >
-              ⌘J
-            </kbd>
+            <Glyph size={13}>{G.spark}</Glyph>
+            <span>ask</span>
+            <kbd className="tb-kbd">⌘J</kbd>
           </button>
         )}
-        <span className={`tb-live ${live ? 'is-live' : ''}`}>
-          <span className="dot" />
-          {live ? 'live' : 'idle'}
-        </span>
         <button
           type="button"
-          className={`tb-privacy ${privacy ? 'is-private' : ''}`}
+          className={`tb-tool tb-privacy ${privacy ? 'is-private' : ''}`}
           onClick={togglePrivacy}
+          aria-pressed={privacy}
           title={
             privacy
-              ? 'Privacy mode ON — money figures hidden ($•••). Click or press ⌘P to reveal.'
-              : 'Privacy mode OFF — click or press ⌘P to hide money figures ($•••)'
+              ? 'Money figures are hidden. Click or press ⌘P to show them.'
+              : 'Click or press ⌘P to hide money figures'
           }
         >
-          {privacy ? (
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-              <line x1="1" y1="1" x2="23" y2="23" />
-            </svg>
-          ) : (
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-          )}
-          <span>{privacy ? 'hidden' : 'mask $'}</span>
+          <Glyph size={13}>{privacy ? G.eyeOff : G.eye}</Glyph>
+          <span>{privacy ? 'hidden' : '$'}</span>
         </button>
         <button
-          className="tb-github"
+          type="button"
+          className={`tb-tool tb-island ${island ? 'is-on' : ''}`}
+          onClick={toggleIsland}
+          aria-pressed={island}
+          title={
+            island ? 'Hide the island' : 'Show the island: a small pill at the top of the screen'
+          }
+        >
+          <Glyph size={13}>{G.island}</Glyph>
+        </button>
+        <button
+          className="tb-tool tb-github"
           onClick={() => window.ccmon?.openUrl('https://github.com/iskandarputra/ccmon')}
           aria-label="GitHub repository"
           title="View on GitHub"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path
               d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
               0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52
@@ -262,23 +181,23 @@ export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
             />
           </svg>
         </button>
-        <div className="tb-controls" onDoubleClick={(e) => e.stopPropagation()}>
+        <div className="tb-controls">
           <button className="tb-btn" onClick={() => window.ccmon?.minimize()} aria-label="minimize">
-            <ControlIcon kind="min" />
+            <Glyph size={12}>{G.min}</Glyph>
           </button>
           <button
             className="tb-btn"
             onClick={() => window.ccmon?.toggleMaximize()}
             aria-label="maximize"
           >
-            <ControlIcon kind="max" />
+            <Glyph size={12}>{G.max}</Glyph>
           </button>
           <button
             className="tb-btn tb-close"
             onClick={() => window.ccmon?.close()}
             aria-label="close"
           >
-            <ControlIcon kind="close" />
+            <Glyph size={12}>{G.close}</Glyph>
           </button>
         </div>
       </div>

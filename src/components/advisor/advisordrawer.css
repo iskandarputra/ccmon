@@ -3,8 +3,7 @@
 .adv-drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--bg0) 80%, transparent);
   z-index: 990;
   display: flex;
   justify-content: flex-end;
@@ -17,10 +16,10 @@
   height: 100%;
   background: var(--bg0);
   border-left: 1px solid var(--line);
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
-  animation: adv-slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: adv-slide-in 0.2s var(--ease-out);
   overflow: hidden;
 }
 
@@ -59,7 +58,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 2px;
   color: var(--text-dim);
   border: 1px solid var(--line);
   background: var(--bg0);

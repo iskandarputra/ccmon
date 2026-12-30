@@ -20,7 +20,7 @@
 .mdl-swatch {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
   flex: none;
 }
 
@@ -39,7 +39,7 @@
   align-items: center;
   gap: 14px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line);
   transition: all 0.15s ease;
@@ -73,13 +73,13 @@
   height: 6px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .mdl-wi-track i {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: 0;
 }
 .mdl-wi-row b {
   color: var(--text);
@@ -114,7 +114,7 @@
   height: 20px;
   color: var(--ok);
   padding: 10px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--ok) 10%, var(--bg0));
   border: 1px solid color-mix(in srgb, var(--ok) 25%, transparent);
   box-sizing: content-box;
@@ -152,15 +152,15 @@
 }
 .mdl-bar {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   overflow: hidden;
 }
 .mdl-bar-fill {
   height: 100%;
-  border-radius: 2px;
-  background: var(--amber);
+  border-radius: 0;
+  background: var(--accent);
 }
 .mdl-bar-caption {
   display: flex;
@@ -186,20 +186,20 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line);
   transition: all 0.15s ease;
 }
 .mdl-tile:hover {
   background: var(--bg1);
-  border-color: color-mix(in srgb, var(--amber) 40%, var(--line));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
 }
 .mdl-tile-icon {
   flex: none;
   width: 16px;
   height: 16px;
-  color: var(--amber);
+  color: var(--accent);
 }
 .mdl-tile-text {
   display: flex;
@@ -242,12 +242,12 @@
   display: inline-block;
   margin-left: 7px;
   padding: 1px 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--amber) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   font-size: 10px;
   letter-spacing: 0.04em;
-  color: var(--amber);
+  color: var(--accent);
   vertical-align: middle;
 }
 

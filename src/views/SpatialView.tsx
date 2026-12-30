@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { OrbitControls, ContactShadows, Line } from '@react-three/drei';
+import { OrbitControls, Edges, Grid, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import './spatial.css';
 import { useUsageStore } from '../store/useUsageStore';
@@ -113,13 +113,21 @@ interface Palette {
   base: THREE.Color;
   grid: string;
   gridSection: string;
+  /** the fine floor rule: the line colour pulled halfway into the ground */
+  gridCell: string;
   amber: THREE.Color;
   blue: THREE.Color;
   sage: THREE.Color;
   rose: THREE.Color;
   /** chart-1..6 — one accent per row in the models/projects fields */
   chart: THREE.Color[];
-  accentLight: string;
+  /** the neutral value ramp: most bars are drawn in this one tone */
+  bone: THREE.Color;
+  /** the theme's signal colour: today, now, live — the one thing to look at */
+  signal: THREE.Color;
+  /** ink outline drawn on every solid, so the field reads as a plotted drawing */
+  edge: string;
+  keyLight: string;
   isDark: boolean;
 }
 
@@ -129,12 +137,18 @@ function resolvePalette(isDark: boolean): Palette {
     base: new THREE.Color(tokenColor(isDark ? 'bg2' : 'line-soft')),
     grid: tokenColor('line-soft'),
     gridSection: tokenColor('line'),
-    amber: new THREE.Color(tokenColor('amber')),
-    blue: new THREE.Color(tokenColor('blue')),
-    sage: new THREE.Color(tokenColor('sage')),
+    gridCell: `#${new THREE.Color(tokenColor('line-soft')).lerp(new THREE.Color(tokenColor('bg0')), 0.5).getHexString()}`,
+    // amber/sage are the signal (warm highlight, live) and blue is the bone
+    // ramp: the field is one quiet tone and only "now" carries colour
+    amber: new THREE.Color(tokenColor('chart-1')),
+    blue: new THREE.Color(tokenColor('chart-2')),
+    sage: new THREE.Color(tokenColor('chart-1')),
     rose: new THREE.Color(tokenColor('rose')),
     chart: [1, 2, 3, 4, 5, 6].map((i) => new THREE.Color(tokenColor(`chart-${i}`))),
-    accentLight: tokenColor('amber'),
+    bone: new THREE.Color(tokenColor('chart-2')),
+    signal: new THREE.Color(tokenColor('chart-1')),
+    edge: tokenColor(isDark ? 'bg0' : 'text-dim'),
+    keyLight: tokenColor('text'),
     isDark,
   };
 }
@@ -164,9 +178,11 @@ function terrainCells(snapshot: Snapshot, p: Palette): Cell[] {
       sx: active ? 0.94 : 0.78,
       sz: active ? 0.94 : 0.78,
       // dark base → saturated accent: big days glow, quiet days recede
-      color: p.base.clone().lerp(p.amber, d.cost > 0 ? 0.18 + 0.82 * t : 0.12),
-      emissive: (isToday ? p.sage : p.amber).clone(),
-      emissiveIntensity: isToday ? 0.38 : 0.22 * t,
+      color: isToday
+        ? p.signal.clone()
+        : p.base.clone().lerp(p.bone, d.cost > 0 ? 0.14 + 0.86 * t : 0.08),
+      emissive: (isToday ? p.signal : p.bone).clone(),
+      emissiveIntensity: isToday ? 0.35 : 0.04 * t,
       opacity: active ? 1 : 0.25,
       pulse: isToday,
       title: `${dayLabel(d.date)}${isToday ? ' · today' : ''} · ${WEEKDAYS[col]}`,
@@ -324,7 +340,7 @@ function blockCells(snapshot: Snapshot, p: Palette): Cell[] {
       };
     }
     const t = intensity(b.totalTokens, max);
-    const accent = b.isActive ? p.sage : p.amber;
+    const accent = b.isActive ? p.signal : p.bone;
     const endTs = b.isActive ? b.end : b.actualEnd || b.end;
     return {
       x,
@@ -586,6 +602,9 @@ interface BarsProps {
   /** bars (boxes/cylinders), scatter (floating points), contour (flat tiles),
    *  stacked (segment bars with y0 offsets) */
   plot: 'bars' | 'scatter' | 'contour' | 'stacked';
+  /** outline colour for every solid, and for the one under the pointer */
+  edge: string;
+  edgeHot: THREE.Color;
 }
 
 const RIPPLE_DELAY = 0.5; //  max entrance stagger (outermost bars)
@@ -598,7 +617,7 @@ const GROW_SPEED = 2.4; //    per-bar grow-in rate
  * field and pulse-flagged bars (today / now / live) breathe their glow. All
  * of it collapses under prefers-reduced-motion.
  */
-function Bars({ cells, hover, setHover, motion, plot }: BarsProps) {
+function Bars({ cells, hover, setHover, motion, plot, edge, edgeHot }: BarsProps) {
   const group = useRef<THREE.Group>(null);
   const t0 = useRef<number | null>(null);
   const settled = useRef(!motion);
@@ -672,12 +691,21 @@ function Bars({ cells, hover, setHover, motion, plot }: BarsProps) {
           <meshStandardMaterial
             color={c.color}
             emissive={c.emissive}
-            emissiveIntensity={hover?.index === i ? 0.95 : c.emissiveIntensity}
-            roughness={0.45}
-            metalness={0.12}
+            emissiveIntensity={hover?.index === i ? 0.7 : c.emissiveIntensity}
+            roughness={0.92}
+            metalness={0}
+            flatShading
             transparent={c.opacity < 1}
             opacity={c.opacity}
           />
+          {plot !== 'scatter' && c.h > 0.02 && (
+            <Edges
+              threshold={20}
+              color={hover?.index === i ? edgeHot : edge}
+              transparent
+              opacity={c.opacity < 1 ? 0.25 : 0.9}
+            />
+          )}
         </mesh>
       ))}
     </group>
@@ -753,12 +781,7 @@ function SurfaceField({ cells, palette, setHover, motion }: SurfaceFieldProps) {
   return (
     <group ref={group} scale={[1, motion ? 0.001 : 1, 1]}>
       <mesh geometry={surf.geo} onPointerMove={onMove} onPointerOut={() => setHover(() => null)}>
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.4}
-          metalness={0.05}
-          side={THREE.DoubleSide}
-        />
+        <meshStandardMaterial vertexColors roughness={0.9} metalness={0} side={THREE.DoubleSide} />
       </mesh>
     </group>
   );
@@ -845,8 +868,8 @@ function RibbonField({ cells, palette, setHover, motion }: SurfaceFieldProps) {
           >
             <meshStandardMaterial
               vertexColors
-              roughness={0.5}
-              metalness={0.1}
+              roughness={0.9}
+              metalness={0}
               transparent
               opacity={0.92}
               side={THREE.DoubleSide}
@@ -919,7 +942,7 @@ function TrailField({ cells, palette, setHover, motion, joined }: TrailFieldProp
             color={c.color}
             emissive={c.emissive}
             emissiveIntensity={0.5}
-            roughness={0.4}
+            roughness={0.9}
             transparent={c.opacity < 1}
             opacity={Math.max(c.opacity, 0.4)}
           />
@@ -965,9 +988,12 @@ function Scene({ palette, mode, plot, autoRotate, cells, hover, setHover, motion
       <color attach="background" args={[palette.bg]} />
       <fog attach="fog" args={[palette.bg, 16, 38]} />
       {/* theme-adaptive lighting — brighter diffuse fill in light mode */}
-      <ambientLight intensity={isDark ? 0.45 : 0.85} />
-      <directionalLight position={[7, 11, 5]} intensity={isDark ? 0.6 : 0.9} />
-      <pointLight position={[-7, 6, -6]} intensity={isDark ? 16 : 8} color={palette.accentLight} />
+      {/* drafting-table light: a flat fill plus one hard key from the upper
+          left, so each face of a bar reads as its own tone, like a plotted
+          axonometric drawing rather than a glossy render */}
+      <hemisphereLight args={[palette.keyLight, palette.bg, isDark ? 0.55 : 0.9]} />
+      <directionalLight position={[-6, 12, 8]} intensity={isDark ? 1.15 : 1.3} />
+      <directionalLight position={[8, 4, -6]} intensity={isDark ? 0.18 : 0.3} />
       {plot === 'surface' ? (
         <SurfaceField
           key={`${mode}:surface`}
@@ -1001,16 +1027,22 @@ function Scene({ palette, mode, plot, autoRotate, cells, hover, setHover, motion
           setHover={setHover}
           motion={motion}
           plot={plot}
+          edge={palette.edge}
+          edgeHot={palette.signal}
         />
       )}
-      <ContactShadows
-        position={[0, 0, 0]}
-        opacity={isDark ? 0.35 : 0.18}
-        scale={30}
-        blur={2.8}
-        far={5}
-        resolution={512}
-        color={isDark ? '#000000' : '#334155'}
+      <Grid
+        position={[0, -0.002, 0]}
+        args={[40, 40]}
+        cellSize={0.57}
+        cellThickness={0.35}
+        cellColor={palette.gridCell}
+        sectionSize={2.28}
+        sectionThickness={0.7}
+        sectionColor={palette.grid}
+        fadeDistance={22}
+        fadeStrength={1.8}
+        infiniteGrid
       />
       <OrbitControls
         makeDefault
@@ -1037,7 +1069,9 @@ export function SpatialView() {
 
   // Materials can't read var(--token) — resolve concrete colors per theme.
   const theme = useMemo(() => getTheme(themeId), [themeId]);
-  const palette = useMemo(() => resolvePalette(theme.dark), [theme.dark]);
+  // keyed on the theme id, not just dark/light: two dark themes differ in hue
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const palette = useMemo(() => resolvePalette(theme.dark), [themeId, theme.dark]);
 
   // orbit, ripple entrance, shimmer, pulses — all decoration; drop them all
   // for reduced-motion users (the data itself never moves)
@@ -1234,13 +1268,13 @@ export function SpatialView() {
             ))}
           </>
         ) : (
-          <div className="spa-hud-hint">Hover over 3D nodes to inspect telemetry</div>
+          <div className="spa-hud-hint">point at a bar to read it</div>
         )}
       </div>
 
       {/* Floating Legend & Controls Tip */}
       <div className="spa-legend">
-        {headline && <span style={{ color: 'var(--amber)', fontWeight: 600 }}>{headline}</span>}
+        {headline && <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{headline}</span>}
         <span>
           {LEGENDS[mode]}
           {plot === 'contour' ? ' · contour: value = color bands, not height' : ''}

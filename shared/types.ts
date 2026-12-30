@@ -348,6 +348,12 @@ export interface AppSettings {
    * the tray's Quit item is the documented way out.
    */
   closeToTray: boolean;
+  /**
+   * Opt-in: show the island, a compact always-on-top pill at the top centre of
+   * the primary display that expands on hover. Off by default because a
+   * window that sits above every other app is the user's call to make.
+   */
+  island: boolean;
   /** model id the AI usage advisor uses (reuses the Claude Code login) */
   aiModel: string;
   /** per config-root shell-wrapper prefs (rename / untrack), keyed by root path */

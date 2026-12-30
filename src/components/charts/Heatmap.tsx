@@ -1,7 +1,12 @@
 /**
  * @file Heatmap.tsx
- * @brief Weekday-by-hour activity rhythm heatmap.
+ * @brief Weekly rhythm as a dot field: one dot per weekday-hour, area ∝ tokens.
  * @author Iskandar Putra <www.iskandarputra.com>
+ *
+ * A filled-square heatmap encodes volume as colour depth, which the eye reads
+ * poorly and which washes out in light themes. Dot AREA is read far more
+ * accurately, so the radius goes with the square root of the hour's tokens.
+ * Empty hours keep a pinpoint so the grid's shape stays legible.
  */
 
 import { Panel } from '../ui/Panel';
@@ -9,13 +14,17 @@ import { useUsageStore } from '../../store/useUsageStore';
 import { fmtTok } from '../../lib/format';
 
 const DAY_LABELS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const MAX_D = 15;
+const MIN_D = 3;
 
-/** Weekday × hour token intensity over the last 30 days. */
+const diameter = (v: number, max: number) =>
+  v > 0 ? MIN_D + (MAX_D - MIN_D) * Math.sqrt(v / max) : 0;
+
 export function Heatmap() {
   const hourly = useUsageStore((s) => s.snapshot?.hourly);
   // the heat window follows a bounded range, else stays the rolling 30 days
   const range = useUsageStore((s) => s.snapshot?.range);
-  const rangeLabel = !range || range.preset === 'all' ? 'last 30 days' : range.label;
+  const rangeLabel = !range || range.preset === 'all' ? '30 days' : range.label;
   if (!hourly) return null;
 
   const max = Math.max(1, ...hourly.flat());
@@ -24,10 +33,24 @@ export function Heatmap() {
   const nowDay = (t.getDay() + 6) % 7;
   const nowHour = t.getHours();
 
+  // the busiest weekday-hour, named in the head so the chart has a reading
+  let peak = { d: 0, h: 0, v: 0 };
+  hourly.forEach((row, d) =>
+    row.forEach((v, h) => {
+      if (v > peak.v) peak = { d, h, v };
+    }),
+  );
+
   return (
     <Panel
       title={`rhythm · ${rangeLabel}`}
-      right={<span className="panel-note">tokens by hour</span>}
+      right={
+        peak.v > 0 ? (
+          <span className="panel-note">
+            busiest {DAY_LABELS[peak.d]} {String(peak.h).padStart(2, '0')}:00
+          </span>
+        ) : null
+      }
     >
       <div className="hm-grid">
         <span className="hm-label" />
@@ -46,6 +69,14 @@ export function Heatmap() {
           />
         ))}
       </div>
+      <div className="hm-scale" aria-hidden="true">
+        <span>fewer</span>
+        {[0.05, 0.25, 0.6, 1].map((f) => {
+          const px = diameter(f * max, max);
+          return <i key={f} style={{ width: px, height: px }} />;
+        })}
+        <span>more tokens</span>
+      </div>
     </Panel>
   );
 }
@@ -62,19 +93,22 @@ function HeatRow({ label, row, max, nowHour }: HeatRowProps) {
     <>
       <span className="hm-label">{label}</span>
       {row.map((v, h) => {
-        const pct = v > 0 ? Math.round(14 + 86 * Math.sqrt(v / max)) : 0;
+        const px = diameter(v, max);
         const isNow = h === nowHour;
         return (
           <span
             key={h}
-            className={`hm-cell${isNow ? ' hm-now' : ''}`}
-            title={`${label} ${String(h).padStart(2, '0')}:00 — ${fmtTok(v)} tok${isNow ? ' · now' : ''}`}
-            style={
-              pct
-                ? { background: `color-mix(in srgb, var(--sage) ${pct}%, transparent)` }
-                : undefined
-            }
-          />
+            className={`hm-cell${isNow ? ' hm-now' : ''}${v > 0 ? '' : ' is-zero'}`}
+            title={`${label} ${String(h).padStart(2, '0')}:00 · ${fmtTok(v)} tokens${isNow ? ' · now' : ''}`}
+          >
+            <i
+              style={
+                v > 0
+                  ? { width: px, height: px, opacity: 0.35 + 0.65 * Math.sqrt(v / max) }
+                  : undefined
+              }
+            />
+          </span>
         );
       })}
     </>

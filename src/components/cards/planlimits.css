@@ -17,20 +17,16 @@
   padding: 16px 18px;
   background: var(--bg1);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 8px 24px -4px rgba(0, 0, 0, 0.4);
+  border-radius: 3px;
+  box-shadow: none;
   transition:
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .plim-account:hover {
   border-color: color-mix(in srgb, var(--text-dim) 40%, var(--line));
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
-    0 12px 32px -4px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
 }
 
 /* ── Account Header ──────────────────────────────────────────────────────── */
@@ -69,7 +65,7 @@
   letter-spacing: 0.02em;
   color: var(--text-dim);
   padding: 1.5px 7px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   white-space: nowrap;
@@ -81,12 +77,12 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--pc, var(--amber));
-  border-radius: 4px;
+  color: var(--pc, var(--accent));
+  border-radius: 2px;
   padding: 2px 7px;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--pc, var(--amber)) 14%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--pc, var(--amber)) 35%, transparent);
+  background: color-mix(in srgb, var(--pc, var(--accent)) 14%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 35%, transparent);
 }
 
 .plim-head-right {
@@ -103,7 +99,7 @@
   color: var(--text-dim);
   background: var(--bg0);
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: 2px;
   border: 1px solid var(--line-soft);
   white-space: nowrap;
 }
@@ -121,7 +117,7 @@
   padding: 3px 9px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -145,7 +141,7 @@
   background: color-mix(in srgb, var(--rose) 12%, var(--bg0));
   border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   white-space: nowrap;
 }
 
@@ -157,11 +153,11 @@
   gap: 6px;
   font-family: var(--mono);
   font-size: 11.5px;
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 10%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   line-height: 1.4;
 }
 
@@ -186,7 +182,7 @@
   padding: 12px 14px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   min-width: 0;
   transition: all 0.15s ease;
 }
@@ -222,7 +218,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--bg1);
   border: 1px solid var(--line);
 }
@@ -250,15 +246,15 @@
   height: 6px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .plim-win-track i {
   display: block;
   height: 100%;
-  border-radius: 2px;
-  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 0;
+  transition: width 0.6s var(--ease-out);
 }
 
 .plim-win-meta {
@@ -280,12 +276,12 @@
 }
 
 .plim-win-eta.is-warn {
-  color: var(--amber);
+  color: var(--accent);
   font-weight: 600;
-  background: color-mix(in srgb, var(--amber) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   display: inline-block;
   max-width: 100%;
 }
@@ -308,7 +304,7 @@
   font-weight: 500;
   color: var(--text-dim);
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   line-height: 1.4;
@@ -337,7 +333,79 @@
 
 .plim-spark path {
   fill: none;
-  stroke: var(--amber);
+  stroke: var(--accent);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
+}
+
+/* ── Ink & Signal ─────────────────────────────────────────────────────────── */
+
+.plim-grid {
+  gap: 0 40px;
+}
+.plim-account,
+.plim-account:hover {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: 16px;
+}
+.plim-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.plim-name {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.plim-tool,
+.plim-recorded {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text-faint);
+}
+.plim-plan {
+  background: none;
+  border-color: color-mix(in srgb, var(--pc, var(--accent)) 45%, transparent);
+  border-radius: 0;
+}
+.plim-wins {
+  gap: 18px 22px;
+}
+.plim-win-pct {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.plim-win-pct.is-capped {
+  background: none;
+  animation: none;
+}
+.plim-win-track {
+  height: 2px;
+  background: var(--line);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  position: relative;
+}
+.plim-win-track i {
+  height: 2px;
+}
+.plim-win-eta.is-warn::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  background: currentColor;
 }

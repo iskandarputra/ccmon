@@ -12,7 +12,7 @@ it writes its own rate limits into the transcript rather than an API.
 | Command | What | When to run |
 |---|---|---|
 | `npm run dev` | esbuild + Vite + Electron, hot reload | developing |
-| `npm test` | vitest, 824 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
+| `npm test` | vitest, 883 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
 | `npm run lint` | eslint (correctness rules only; Prettier owns formatting) | before every commit |
 | `npm run format` | prettier over everything but Markdown and fixtures | before every commit |
 | `npm run smoke` | full pipeline against real `~/.claude` data, no Electron | after touching `electron/services/` |
@@ -109,6 +109,17 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
 - `src/` — renderer. One zustand store (`src/store/useUsageStore.ts`),
   components subscribe via selectors. One view per file in `src/views/`
   with a co-located, view-prefixed css file (`.act-`, `.ins-`, `.spa-`, …).
+  The shell is a top bar (`TitleBar` + `Sidebar`, which now renders the nav
+  as tabs — the file name stays because `scripts/promo/views.ts` parses it)
+  over a ledger strip (`StatusBar`). Icons are hand-drawn in
+  `components/layout/Icons.tsx` (`Glyph`, `G`, `BrandMark`); the app icon
+  (`scripts/gen-icon.ts`) draws the same signal mark. The look is specified
+  in `docs/v2-spec.md` §6 ("ink & signal"); recurring surfaces live in the
+  shared-surfaces layer at the end of `global.css`, the one sanctioned
+  cross-view block there.
+- `src/mini/` — the island and the tray peek (spec §6.1): the same bundle
+  loaded with `#island` / `#peek`, mounting `<Mini/>` instead of `<App/>`.
+  Main's `send()` broadcasts to all three windows, so they never fetch.
 
 ## Conventions
 
@@ -122,7 +133,7 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   collapses under `prefers-reduced-motion` — CSS via the global override,
   JS-driven motion (3D orbit, ripple, shimmer) gated on the media query.
   recharts stays `isAnimationActive={false}`.
-- **Typography**: display numerals use `--sans` with `tnum`; data surfaces
+- **Typography**: display numerals use `--display` (Space Grotesk) with `tnum`; data surfaces
   (labels, tables, feed, ticks) stay `--mono`. Never bundle Styrene/Tiempos
   (commercial).
 - **Methodology notes**: non-obvious computed numbers get a `<Hint>`
@@ -156,6 +167,21 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
 
 - Transcripts nest several levels deep (subagents, workflows) — file
   discovery must stay recursive.
+- **The island sizes itself; it does not use click-through.** Hover asks main
+  (`mini('expand')`) to grow the window and leaving shrinks it back, because
+  `setIgnoreMouseEvents(…, { forward: true })` forwards nothing on Linux, and a
+  big transparent window would then eat clicks on whatever is under it. It is
+  closed with the main window (`closeMiniWindows`), or it would keep the
+  process alive after a real close. The tray peek only exists on macOS and
+  Windows: Linux trays emit no `mouse-enter`.
+- **Project knowledge is measured, not drawn.** `knowledge.ts` builds the
+  change map from each entry's `files` + `fileOps` (read / edit / write, from
+  the `tool_use` blocks), using code-maat-style change coupling with a SESSION
+  standing in for a commit (spec §4.5). Dollars per file are ATTRIBUTED (a
+  turn's cost split over the files it touched), never metered, and the UI says
+  so. Codex rollouts carry no file touches, so a Codex-only project has no map.
+  Adding a per-entry field means bumping `transcript-cache.ts#CACHE_VERSION`
+  (now 3): a stale cache otherwise serves entries without it, silently.
 - The tray is an ambient extra, never a requirement: a desktop with no
   StatusNotifier host makes `new Tray()` throw, which is caught and logged
   (`tray unavailable`) rather than propagated. On Linux the context menu is the

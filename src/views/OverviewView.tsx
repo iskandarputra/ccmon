@@ -1,16 +1,14 @@
 /**
  * @file OverviewView.tsx
- * @brief Space-efficient, high-density Pulse Cockpit without wasted vertical headers.
+ * @brief Pulse: today, the live window and the last 30 days on one ledger.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
-import { useState } from 'react';
 import './overview.css';
 import { useUsageStore } from '../store/useUsageStore';
 import { useScopedDirs } from '../hooks/useScopedDirs';
 import { CountUp } from '../components/ui/CountUp';
 import { Hint } from '../components/ui/Hint';
-import { Panel } from '../components/ui/Panel';
 import { StatCard } from '../components/cards/StatCard';
 import { PlanLimits } from '../components/cards/PlanLimits';
 import { BlockCard } from '../components/cards/BlockCard';
@@ -23,9 +21,6 @@ import { LiveFeed } from '../components/feed/LiveFeed';
 import { ProjectsTable } from '../components/tables/ProjectsTable';
 import { fmtUSD, fmtTok, fmtInt } from '../lib/format';
 
-type BottomTab = 'projects' | 'heatmap';
-type RightTab = 'feed' | 'models' | 'tokens';
-
 export function OverviewView() {
   const snapshot = useUsageStore((s) => s.snapshot);
   const limits = useUsageStore((s) => s.limits);
@@ -33,8 +28,6 @@ export function OverviewView() {
   const accounts = useUsageStore((s) => s.accounts);
   const scoped = useScopedDirs();
   const haveLimits = scoped.some((d) => limits[d] || toolLimits[d]);
-  const [bottomTab, setBottomTab] = useState<BottomTab>('heatmap');
-  const [rightTab, setRightTab] = useState<RightTab>('feed');
 
   const retentionDays = Array.from(
     new Set(
@@ -54,23 +47,10 @@ export function OverviewView() {
     return (
       <div className="grid">
         <div className="g12 ovr-empty">
-          <svg
-            className="ovr-empty-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 13.5l4.5-4.5 3.5 3.5L18 5.5" />
-            <path d="M14 5.5h4v4" />
-            <path d="M3 19h18" />
-          </svg>
-          <p className="ovr-empty-lead">Scanning usage transcripts…</p>
+          <span className="ovr-empty-rule" aria-hidden="true" />
+          <p className="ovr-empty-lead">Reading your transcripts</p>
           <p className="ovr-empty-sub">
-            Reading ~/.claude and ~/.codex transcripts. This cockpit fills in once the scan
+            ~/.claude and ~/.codex are being indexed. Pulse fills in the moment the first pass
             finishes.
           </p>
         </div>
@@ -82,7 +62,7 @@ export function OverviewView() {
   const isAll = range.preset === 'all';
 
   return (
-    <div className="grid">
+    <div className="grid ovr">
       {/* 1. Realtime Headroom & Rate Limits (if configured) */}
       {haveLimits && (
         <div className="g12">
@@ -90,10 +70,10 @@ export function OverviewView() {
         </div>
       )}
 
-      {/* 2. Key Metrics Row */}
-      <div className="g3">
+      {/* 2. the metric strip */}
+      <div className="g3 ovr-metric is-hero">
         <StatCard
-          label="Today · Estimated Cost"
+          label="today"
           value={<CountUp value={today.cost} format={fmtUSD} />}
           delta={today.vsYesterdayPct}
           sub={`${fmtTok(today.tokens)} tok · ${today.sessions} session${today.sessions === 1 ? '' : 's'}`}
@@ -105,15 +85,15 @@ export function OverviewView() {
           }
         />
       </div>
-      <div className="g3">
+      <div className="g3 ovr-metric">
         <BlockCard />
       </div>
-      <div className="g3">
+      <div className="g3 ovr-metric">
         <WeekCard />
       </div>
-      <div className="g3">
+      <div className="g3 ovr-metric">
         <StatCard
-          label={isAll ? 'All Time Total' : range.label}
+          label={isAll ? 'all time' : range.label}
           value={<CountUp value={totals.cost} format={fmtUSD} />}
           sub={`${fmtTok(totals.tokens)} tok · ${fmtInt(totals.sessions)} sessions`}
           aside={
@@ -136,76 +116,25 @@ export function OverviewView() {
         />
       </div>
 
-      {/* 3. Main Operational 2-Column Cockpit */}
-      {/* Left Column (7 cols): Velocity Chart + Tabbed Explorer */}
-      <div className="g7" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div className="g8">
         <DailyChart />
-
-        <Panel
-          title={
-            <div className="pulse-tab-header">
-              <div className="pulse-tab-pills">
-                <button
-                  type="button"
-                  className={`pulse-tab-btn ${bottomTab === 'heatmap' ? 'is-active' : ''}`}
-                  onClick={() => setBottomTab('heatmap')}
-                >
-                  Activity Rhythm
-                </button>
-                <button
-                  type="button"
-                  className={`pulse-tab-btn ${bottomTab === 'projects' ? 'is-active' : ''}`}
-                  onClick={() => setBottomTab('projects')}
-                >
-                  Workspaces
-                </button>
-              </div>
-            </div>
-          }
-        >
-          {bottomTab === 'projects' ? <ProjectsTable /> : <Heatmap />}
-        </Panel>
+      </div>
+      <div className="g4">
+        <LiveFeed />
       </div>
 
-      {/* Right Column (5 cols): Realtime Feed & Model Splits */}
-      <div className="g5" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <Panel
-          title={
-            <div className="pulse-tab-header">
-              <div className="pulse-tab-pills">
-                <button
-                  type="button"
-                  className={`pulse-tab-btn ${rightTab === 'feed' ? 'is-active' : ''}`}
-                  onClick={() => setRightTab('feed')}
-                >
-                  Live Feed
-                </button>
-                <button
-                  type="button"
-                  className={`pulse-tab-btn ${rightTab === 'models' ? 'is-active' : ''}`}
-                  onClick={() => setRightTab('models')}
-                >
-                  Models
-                </button>
-                <button
-                  type="button"
-                  className={`pulse-tab-btn ${rightTab === 'tokens' ? 'is-active' : ''}`}
-                  onClick={() => setRightTab('tokens')}
-                >
-                  Token Mix
-                </button>
-              </div>
-            </div>
-          }
-        >
-          {rightTab === 'feed' ? (
-            <LiveFeed />
-          ) : rightTab === 'models' ? (
-            <ModelSplit />
-          ) : (
-            <TokenMix />
-          )}
-        </Panel>
+      <div className="g5">
+        <Heatmap />
+      </div>
+      <div className="g4">
+        <ModelSplit />
+      </div>
+      <div className="g3">
+        <TokenMix />
+      </div>
+
+      <div className="g12">
+        <ProjectsTable />
       </div>
     </div>
   );

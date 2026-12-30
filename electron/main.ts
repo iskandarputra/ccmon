@@ -15,6 +15,7 @@ import {
   safeStorage,
   Tray,
   nativeImage,
+  screen,
 } from 'electron';
 import fs from 'fs';
 import path from 'path';
@@ -98,7 +99,7 @@ import type {
 } from '../shared/types';
 import { resolveRange } from '../shared/range';
 import { dayKeyFor } from '../shared/daykey';
-import type { AppState, AppStatus, ScanProgress } from '../shared/ipc';
+import type { AppState, AppStatus, MiniCommand, ScanProgress } from '../shared/ipc';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const RECOMPUTE_DEBOUNCE_MS = 250;
@@ -133,6 +134,10 @@ if (process.platform === 'win32') app.setAppUserModelId('dev.iskandar.ccmon');
 
 interface MainState {
   win: BrowserWindow | null;
+  /** the island: compact always-on-top pill (settings.island), §6.1 */
+  island: BrowserWindow | null;
+  /** the tray peek: the island's card shown beside the tray icon on hover */
+  peek: BrowserWindow | null;
   /** ambient tray indicator; null when the platform has no usable tray */
   tray: Tray | null;
   /** true once a real quit is underway — lets the close handler stop hiding */
@@ -195,6 +200,8 @@ interface MainState {
 
 const state: MainState = {
   win: null,
+  island: null,
+  peek: null,
   tray: null,
   quitting: false,
   watcher: null,
@@ -229,9 +236,14 @@ const state: MainState = {
   range: { preset: 'all' },
 };
 
+/**
+ * Push to every renderer. The compact windows (island, tray peek) run the same
+ * bundle and store as the main window, so they take the same pushes rather
+ * than fetching anything of their own (docs/v2-spec.md §6.1).
+ */
 function send(channel: string, payload: unknown): void {
-  if (state.win && !state.win.isDestroyed()) {
-    state.win.webContents.send(channel, payload);
+  for (const w of [state.win, state.island, state.peek]) {
+    if (w && !w.isDestroyed()) w.webContents.send(channel, payload);
   }
 }
 
@@ -850,7 +862,155 @@ function createWindow(): void {
   state.win = win;
   win.on('closed', () => {
     state.win = null;
+    // A real close (not a hide-to-tray) must still end the app, and it only
+    // can once no window is left — so the compact windows go with it. Without
+    // this the island would keep the process alive after the user closed it.
+    closeMiniWindows();
   });
+}
+
+// ---- compact windows: island + tray peek (docs/v2-spec.md §6.1) -----------
+
+/** Island footprint, collapsed (just the pill) and expanded (the card). */
+const ISLAND_PILL = { width: 340, height: 40 };
+const ISLAND_CARD = { width: 460, height: 304 };
+/** Tray peek footprint: the expanded card, nothing else. */
+const PEEK_CARD = { width: 400, height: 312 };
+/** Grace before a tray peek hides, so the pointer can travel onto it. */
+const PEEK_HIDE_MS = 380;
+
+let peekInside = false;
+let peekTimer: ReturnType<typeof setTimeout> | null = null;
+
+function miniWindow(mode: 'island' | 'peek', size: { width: number; height: number }) {
+  const win = new BrowserWindow({
+    ...size,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    // never steal focus from whatever the user is typing into
+    focusable: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: true,
+    },
+  });
+  win.setAlwaysOnTop(true, 'floating');
+  if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true);
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url === win.webContents.getURL()) return;
+    e.preventDefault();
+    if (url.startsWith('https://')) void shell.openExternal(url);
+  });
+  const loaded = DEV_URL
+    ? win.loadURL(`${DEV_URL}#${mode}`)
+    : win.loadFile(path.join(__dirname, '..', 'dist', 'renderer', 'index.html'), { hash: mode });
+  loaded.catch((err: unknown) => console.error(`[ccmon] ${mode} failed to load:`, err));
+  return win;
+}
+
+/** Top-centre of the primary display's work area, for a given footprint. */
+function islandBounds(size: { width: number; height: number }) {
+  const wa = screen.getPrimaryDisplay().workArea;
+  return {
+    x: Math.round(wa.x + (wa.width - size.width) / 2),
+    y: wa.y + 8,
+    width: size.width,
+    height: size.height,
+  };
+}
+
+/** Make the island match settings.island: create it, or close it. */
+function syncIsland(): void {
+  const want = !!state.settings?.get().island;
+  const have = state.island && !state.island.isDestroyed();
+  if (want && !have) {
+    const win = miniWindow('island', ISLAND_PILL);
+    win.setBounds(islandBounds(ISLAND_PILL));
+    win.once('ready-to-show', () => win.showInactive());
+    win.on('closed', () => {
+      state.island = null;
+    });
+    state.island = win;
+  } else if (!want && have) {
+    state.island?.destroy();
+    state.island = null;
+  }
+}
+
+function setIslandExpanded(open: boolean): void {
+  const win = state.island;
+  if (!win || win.isDestroyed()) return;
+  // animate is macOS-only and ignored elsewhere; the card's own CSS carries
+  // the motion on every platform
+  win.setBounds(islandBounds(open ? ISLAND_CARD : ISLAND_PILL), true);
+}
+
+/** Show the tray peek beside the tray icon, clamped to the icon's display. */
+function showPeek(): void {
+  const tray = state.tray;
+  if (!tray || tray.isDestroyed()) return;
+  if (peekTimer) clearTimeout(peekTimer);
+  peekTimer = null;
+  if (!state.peek || state.peek.isDestroyed()) {
+    state.peek = miniWindow('peek', PEEK_CARD);
+    state.peek.on('closed', () => {
+      state.peek = null;
+    });
+  }
+  const b = tray.getBounds();
+  const wa = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).workArea;
+  const { width, height } = PEEK_CARD;
+  // the menu bar sits at the top on macOS, the task bar usually at the bottom
+  // on Windows: open toward the middle of the screen either way
+  const below = b.y < wa.y + wa.height / 2;
+  const x = Math.min(
+    Math.max(b.x + b.width / 2 - width / 2, wa.x + 6),
+    wa.x + wa.width - width - 6,
+  );
+  const y = below ? Math.max(b.y + b.height + 6, wa.y + 6) : b.y - height - 6;
+  state.peek.setBounds({ x: Math.round(x), y: Math.round(y), width, height });
+  const peek = state.peek;
+  if (peek.webContents.isLoading()) peek.once('ready-to-show', () => peek.showInactive());
+  else peek.showInactive();
+}
+
+function schedulePeekHide(): void {
+  if (peekTimer) clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => {
+    peekTimer = null;
+    if (!peekInside) state.peek?.hide();
+  }, PEEK_HIDE_MS);
+}
+
+function closeMiniWindows(): void {
+  if (peekTimer) clearTimeout(peekTimer);
+  for (const w of [state.island, state.peek]) if (w && !w.isDestroyed()) w.destroy();
+  state.island = null;
+  state.peek = null;
+}
+
+/** Patch settings from main itself (tray menu, island button) and tell everyone. */
+function patchSettings(partial: Partial<AppSettings>): void {
+  if (!state.settings) return;
+  const next = state.settings.patch(partial);
+  send('settings:changed', next);
+  syncIsland();
+  refreshTray();
 }
 
 // ---- tray ---------------------------------------------------------------
@@ -905,6 +1065,15 @@ function createTray(): void {
     state.tray = new Tray(image);
     state.tray.on('click', showWindow); // Windows/macOS
     state.tray.on('double-click', showWindow);
+    // Hover detail: Electron emits these on macOS and Windows only. Linux trays
+    // report no hover at all, so there the context menu stays the readable
+    // surface — which is why it carries every number too.
+    if (process.platform === 'darwin' || process.platform === 'win32') {
+      state.tray.on('mouse-enter', showPeek);
+      state.tray.on('mouse-leave', schedulePeekHide);
+      // a click opens the window; the peek must not sit over it
+      state.tray.on('click', () => state.peek?.hide());
+    }
     refreshTray();
     console.log('[ccmon] tray ready');
   } catch (err) {
@@ -942,6 +1111,12 @@ function refreshTray(): void {
       ...lines.map((label) => ({ label, enabled: false })),
       { type: 'separator' as const },
       { label: 'Open ccmon', click: showWindow },
+      {
+        label: 'Show island',
+        type: 'checkbox' as const,
+        checked: !!state.settings?.get().island,
+        click: (item: Electron.MenuItem) => patchSettings({ island: item.checked }),
+      },
       { label: 'Refresh now', click: () => void refreshLimits(true) },
       { type: 'separator' as const },
       {
@@ -1013,6 +1188,10 @@ ipcMain.handle('settings:set', (_e, partial: Partial<AppSettings>) => {
   // privacy is display-only, so no recompute — but the tray renders money and
   // must follow immediately or the toggle appears not to work
   if (before.privacyMode !== next.privacyMode) refreshTray();
+  if (before.island !== next.island) {
+    syncIsland();
+    refreshTray(); // the tray menu carries the island checkbox
+  }
   const zoneChanged = (before.timezone || '') !== (next.timezone || '');
   if (zoneChanged) {
     const zone = next.timezone || null;
@@ -1352,6 +1531,30 @@ ipcMain.on('window:maximize', () => {
 });
 ipcMain.on('window:close', () => state.win?.close());
 
+ipcMain.on('mini:cmd', (_e, cmd: MiniCommand) => {
+  switch (cmd) {
+    case 'expand':
+      return setIslandExpanded(true);
+    case 'collapse':
+      return setIslandExpanded(false);
+    case 'open-main':
+      state.peek?.hide();
+      return showWindow();
+    case 'hide-island':
+      return patchSettings({ island: false });
+    case 'peek-enter':
+      peekInside = true;
+      if (peekTimer) clearTimeout(peekTimer);
+      peekTimer = null;
+      return;
+    case 'peek-leave':
+      peekInside = false;
+      return schedulePeekHide();
+    default:
+      return;
+  }
+});
+
 // ---- lifecycle ----------------------------------------------------------
 
 app.on('second-instance', () => {
@@ -1385,6 +1588,7 @@ void app.whenReady().then(async () => {
   );
   createWindow();
   createTray();
+  syncIsland();
 
   const cfg = loadConfig();
   state.pricing = await createPricingEngine({

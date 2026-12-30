@@ -23,21 +23,17 @@
     color-mix(in srgb, var(--bg1) 85%, var(--bg0)) 100%
   );
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 4px 16px rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+  box-shadow: none;
   transition:
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .ins-kpi-card:hover {
   border-color: color-mix(in srgb, var(--text-dim) 35%, var(--line));
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
-    0 6px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
 }
 
 .ins-kpi-lbl {
@@ -55,7 +51,7 @@
 .ins-kpi-aside {
   font-size: 9px;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   color: var(--text-dim);
@@ -82,7 +78,7 @@
   font-size: 11px;
   font-weight: 600;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .ins-kpi-delta.is-up {
   color: var(--rose);
@@ -126,20 +122,20 @@
   align-items: center;
   gap: 14px;
   padding: 8px 12px 14px;
-  background: color-mix(in srgb, var(--amber) 4%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--amber) 20%, transparent);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 3px;
 }
 
 .ins-hero-icon {
   flex: none;
   width: 24px;
   height: 24px;
-  color: var(--amber);
+  color: var(--accent);
   padding: 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--amber) 14%, var(--bg1));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg1));
+  box-shadow: none;
   box-sizing: content-box;
 }
 
@@ -182,7 +178,7 @@
   align-items: center;
   gap: 14px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   transition: all 0.15s ease;
@@ -211,14 +207,14 @@
 .ins-cache-track {
   height: 8px;
   background: color-mix(in srgb, var(--bg2) 80%, black);
-  border-radius: 4px;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .ins-cache-fill {
   height: 100%;
-  border-radius: 4px;
-  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 2px;
+  transition: width 0.6s var(--ease-out);
 }
 
 /* ===== Fact Tiles (Grid of Key Metrics) ================================== */
@@ -239,14 +235,14 @@
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   transition: all 0.15s ease;
 }
 
 .ins-facts li:hover {
-  border-color: color-mix(in srgb, var(--amber) 40%, var(--line));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
   background: var(--bg1);
   transform: translateY(-1px);
 }
@@ -289,7 +285,7 @@
 .ins-share i {
   display: block;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--chart-2) 60%, transparent),
@@ -317,7 +313,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   transition: all 0.15s ease;
@@ -333,7 +329,7 @@
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .ins-records span {
@@ -372,7 +368,7 @@
   align-items: center;
   gap: 12px;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   transition: all 0.15s ease;
@@ -395,14 +391,14 @@
 .ins-tool-track {
   height: 6px;
   background: color-mix(in srgb, var(--bg2) 80%, black);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .ins-tool-track i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: 2px;
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--chart-4) 60%, transparent),
@@ -438,7 +434,7 @@
   flex: 1;
   padding: 40px 16px;
   background: var(--bg0);
-  border-radius: 8px;
+  border-radius: 2px;
   border: 1px dashed var(--line);
 }
 
@@ -477,7 +473,7 @@
   padding: 12px 14px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease;
@@ -540,14 +536,14 @@
 .ins-layer-bar {
   height: 4px;
   background: color-mix(in srgb, var(--bg2) 80%, black);
-  border-radius: 2px;
+  border-radius: 0;
   overflow: hidden;
 }
 
 .ins-layer-bar i {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 /* Hotspots Table */
@@ -563,7 +559,7 @@
   padding: 4px 10px;
   font-size: 11px;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line);
   color: var(--text-dim);
@@ -624,7 +620,7 @@
 .ins-hotspots-table .hotspot-tag {
   display: inline-block;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -650,7 +646,7 @@
   padding: 10px 14px;
   background: var(--bg1);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
   margin-bottom: 4px;
 }
 
@@ -663,4 +659,43 @@
   .ins-layer-card:hover {
     transform: none;
   }
+}
+
+/* ── Ink & Signal ─────────────────────────────────────────────────────────── */
+
+.ins-hero {
+  background: none;
+  border: 0;
+  border-left: 2px solid var(--ok);
+  border-radius: 0;
+  padding: 4px 0 4px 16px;
+}
+.ins-hero-icon {
+  display: none;
+}
+.ins-hero b,
+.ins-hero strong {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.ins-share i,
+.ins-tool-track i {
+  background: var(--chart-2);
+  border-radius: 0;
+}
+.ins-filter-pill {
+  background: none;
+  border-radius: 0;
+}
+.ins-filter-pill.is-active {
+  background: var(--text);
+  color: var(--bg0);
+  border-color: var(--text);
+}
+.ins-hero-value {
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
 }

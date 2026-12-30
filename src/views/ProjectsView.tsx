@@ -112,11 +112,11 @@ function Sparkline({ daily }: { daily?: SparkPoint[] }) {
         <Area
           type="monotone"
           dataKey="cost"
-          stroke="var(--amber)"
+          stroke="var(--accent)"
           strokeWidth={1.5}
-          fill={withAlpha('var(--amber)', 0.12)}
+          fill={withAlpha('var(--accent)', 0.12)}
           dot={false}
-          activeDot={{ r: 3, fill: 'var(--amber)', stroke: 'none' }}
+          activeDot={{ r: 3, fill: 'var(--accent)', stroke: 'none' }}
           isAnimationActive={false}
         />
       </AreaChart>
@@ -548,7 +548,7 @@ export function ProjectsView() {
                           <span
                             className="dot"
                             style={{
-                              background: p.todayCost > 0 ? 'var(--amber)' : 'var(--text-faint)',
+                              background: p.todayCost > 0 ? 'var(--accent)' : 'var(--text-faint)',
                             }}
                           />
                           <b title={projectName(p.path)}>{projectName(p.path)}</b>

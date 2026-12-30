@@ -5,7 +5,7 @@
  */
 
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { CcmonApi } from '../shared/ipc';
+import type { CcmonApi, MiniCommand } from '../shared/ipc';
 import type {
   AccountSpec,
   AdvisorMessage,
@@ -82,6 +82,8 @@ const api: CcmonApi = {
   minimize: () => ipcRenderer.send('window:minimize'),
   toggleMaximize: () => ipcRenderer.send('window:maximize'),
   close: () => ipcRenderer.send('window:close'),
+
+  mini: (cmd: MiniCommand) => ipcRenderer.send('mini:cmd', cmd),
 };
 
 contextBridge.exposeInMainWorld('ccmon', api);
