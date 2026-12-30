@@ -155,29 +155,38 @@ export const G = {
 } satisfies Record<string, ReactNode>;
 
 /**
- * The ccmon mark: three quarter-rings travelling out of one corner, the
- * reading of a signal leaving its source. The source point carries the
- * accent; the rings stay in the text colour.
+ * The ccmon mark, kept from the original: three rounded bars (sage, amber,
+ * rose) under a live dot — the same drawing as the app icon
+ * (`scripts/gen-icon.ts`), whose 1024-space geometry this reproduces. Colours
+ * come from the theme's sage/amber/rose tokens so it follows the palette.
  */
 export function BrandMark({ size = 18 }: { size?: number }) {
+  // gen-icon geometry divided by 51.2 (1024 → 20), then framed on the bars
+  const bars = [
+    { x: 5.66, top: 10.16, cls: 'brand-bar-1' },
+    { x: 8.87, top: 6.45, cls: 'brand-bar-2' },
+    { x: 12.07, top: 11.33, cls: 'brand-bar-3' },
+  ];
   return (
     <svg
       className="brand-mark"
       width={size}
       height={size}
-      viewBox="0 0 20 20"
-      fill="none"
+      viewBox="3.6 3.2 12.8 12.8"
       aria-hidden="true"
     >
-      <path d="M2 18A16 16 0 0 1 18 2" stroke="currentColor" strokeWidth="1.6" opacity="0.35" />
-      <path
-        d="M6.5 18A11.5 11.5 0 0 1 18 6.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        opacity="0.65"
-      />
-      <path d="M11 18A7 7 0 0 1 18 11" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="15.5" y="15.5" width="4" height="4" className="brand-mark-src" />
+      {bars.map((b) => (
+        <rect
+          key={b.cls}
+          className={b.cls}
+          x={b.x}
+          y={b.top}
+          width="2.27"
+          height={15 - b.top}
+          rx="1.13"
+        />
+      ))}
+      <circle className="brand-dot" cx="10" cy="4.57" r="0.86" />
     </svg>
   );
 }

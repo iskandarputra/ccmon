@@ -21,7 +21,7 @@ import { requireSel, sel, type SelectorKey } from './selectors';
 import { viewById, type TourView } from './views';
 
 /** The app default — the film opens and closes on it. */
-export const HERO_THEME = 'dracula';
+export const HERO_THEME = 'midnight';
 
 /**
  * Theme ids, resolved to card names via THEMES. These are IDS, not display

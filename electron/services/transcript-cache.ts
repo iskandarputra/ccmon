@@ -13,6 +13,14 @@ import type { CompactMarker, LimitsMarker, UsageEntry } from '../../shared/types
 
 const fsp = fs.promises;
 export const CACHE_VERSION = 3; // 3: entries carry fileOps
+/**
+ * Older layouts still worth OPENING from while a full re-index runs behind
+ * them. A version bump otherwise costs the user a blank scan screen for the
+ * length of a full index (tens of seconds on a large history) on the first
+ * launch after an update. Only list versions whose entries the renderer can
+ * still draw; the watcher replaces them once the fresh index lands.
+ */
+export const LEGACY_CACHE_VERSIONS: readonly number[] = [2];
 
 export interface CachedFileMeta {
   mtimeMs: number;
@@ -41,7 +49,8 @@ export async function loadTranscriptCache(cachePath: string): Promise<CachedInde
   try {
     const raw = await fsp.readFile(cachePath, 'utf8');
     const data = JSON.parse(raw) as CachedIndex;
-    if (data.version !== CACHE_VERSION || !Array.isArray(data.entries) || !data.files) {
+    const known = data.version === CACHE_VERSION || LEGACY_CACHE_VERSIONS.includes(data.version);
+    if (!known || !Array.isArray(data.entries) || !data.files) {
       return null;
     }
     return data;

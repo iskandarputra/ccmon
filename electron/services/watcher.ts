@@ -15,6 +15,7 @@ import { toolFor } from '../../shared/tools';
 import {
   loadTranscriptCache,
   saveTranscriptCache,
+  CACHE_VERSION,
   type CachedFileMeta,
   type ToolResultSummary,
 } from './transcript-cache';
@@ -577,9 +578,28 @@ export class UsageWatcher extends EventEmitter {
 
   async start(): Promise<UsageEntry[]> {
     const t0 = Date.now();
+    /** true while re-indexing under an older cache already on screen */
+    let rebuilding = false;
     if (this.cachePath) {
       const cached = await loadTranscriptCache(this.cachePath);
-      if (cached && cached.entries.length) {
+      if (cached && cached.entries.length && cached.version !== CACHE_VERSION) {
+        // An index from an older ccmon: draw it NOW so the window opens with
+        // the user's numbers, then fall through to a full re-index that
+        // replaces it with a second 'ready'. None of it enters the watcher's
+        // own state, so the fresh index starts clean. File touches are
+        // dropped: the old layout recorded directories as files and lost
+        // every chunk's but the first, so showing them would be wrong rather
+        // than merely stale.
+        const legacy = cached.entries
+          .map((e) => ({ ...e, files: undefined, fileOps: undefined }))
+          .sort((a, b) => a.ts - b.ts);
+        this.emit('ready', {
+          entries: legacy,
+          files: Object.keys(cached.files).length,
+          ms: Date.now() - t0,
+        });
+        rebuilding = true;
+      } else if (cached && cached.entries.length) {
         for (const e of cached.entries) {
           this.accept(e);
         }
@@ -631,7 +651,9 @@ export class UsageWatcher extends EventEmitter {
         const { entries } = await this.readNew(f);
         for (const e of entries) all.push(e);
         scanned += 1;
-        if (scanned % 50 === 0 || scanned === files.length) {
+        // no progress while rebuilding under an old index: the numbers are
+        // already on screen, and a progress push would read as a fresh scan
+        if (!rebuilding && (scanned % 50 === 0 || scanned === files.length)) {
           this.emit('progress', { scanned, total: files.length, entries: all.length });
         }
       }

@@ -61,7 +61,15 @@ import { CurrencyService } from './services/currency';
 import { fetchBalance } from './services/deepseek';
 import { DeepseekHistory } from './services/deepseek-history';
 import { DeepseekKeyStore, envKey, looksLikeKey, type KeyCrypto } from './services/deepseek-key';
-import { loadState, trackState } from './services/window-state';
+import {
+  loadState,
+  trackState,
+  loadIslandAnchor,
+  placeIsland,
+  saveIslandAnchor,
+  snapIsland,
+  type IslandAnchor,
+} from './services/window-state';
 import { recomputeSig as sigOf } from './services/recompute';
 import { trayText } from './services/status-text';
 import {
@@ -873,9 +881,9 @@ function createWindow(): void {
 
 /** Island footprint, collapsed (just the pill) and expanded (the card). */
 const ISLAND_PILL = { width: 340, height: 40 };
-const ISLAND_CARD = { width: 460, height: 304 };
+const ISLAND_CARD = { width: 460, height: 352 };
 /** Tray peek footprint: the expanded card, nothing else. */
-const PEEK_CARD = { width: 400, height: 312 };
+const PEEK_CARD = { width: 400, height: 360 };
 /** Grace before a tray peek hides, so the pointer can travel onto it. */
 const PEEK_HIDE_MS = 380;
 
@@ -890,7 +898,9 @@ function miniWindow(mode: 'island' | 'peek', size: { width: number; height: numb
     transparent: true,
     backgroundColor: '#00000000',
     resizable: false,
-    movable: false,
+    // the island moves (main drives the drag); on macOS a non-movable window
+    // can refuse even a programmatic setPosition
+    movable: mode === 'island',
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
@@ -923,15 +933,74 @@ function miniWindow(mode: 'island' | 'peek', size: { width: number; height: numb
   return win;
 }
 
-/** Top-centre of the primary display's work area, for a given footprint. */
+/** Where the user left the island (null = top centre of the primary display). */
+let islandAnchor: IslandAnchor | null | undefined;
+/** The island's current footprint, so a re-place keeps it open or shut. */
+let islandSize = ISLAND_PILL;
+/** A drag in progress: the island follows the cursor until the pointer lifts. */
+let islandDrag: {
+  timer: ReturnType<typeof setInterval>;
+  cursor: Electron.Point;
+  pos: Electron.Point;
+} | null = null;
+
+const islandStateFile = () => path.join(app.getPath('userData'), 'island-state.json');
+
+/** Bounds for a given footprint at the user's spot, clamped into its display. */
 function islandBounds(size: { width: number; height: number }) {
-  const wa = screen.getPrimaryDisplay().workArea;
-  return {
-    x: Math.round(wa.x + (wa.width - size.width) / 2),
-    y: wa.y + 8,
-    width: size.width,
-    height: size.height,
+  if (islandAnchor === undefined) islandAnchor = loadIslandAnchor(islandStateFile());
+  return placeIsland(
+    islandAnchor,
+    size,
+    screen.getAllDisplays().map((d) => d.workArea),
+    screen.getPrimaryDisplay().workArea,
+  );
+}
+
+/** Put the island back where it belongs after a display change. */
+function replaceIsland(): void {
+  const win = state.island;
+  if (win && !win.isDestroyed() && !islandDrag) win.setBounds(islandBounds(islandSize));
+}
+
+/**
+ * Follow the cursor from main rather than from renderer coordinates: the
+ * window moves under the pointer, and the cursor position from `screen` stays
+ * right however far or fast it goes, even off the window between frames.
+ */
+function startIslandDrag(): void {
+  const win = state.island;
+  if (!win || win.isDestroyed() || islandDrag) return;
+  const [x, y] = win.getPosition();
+  const cursor = screen.getCursorScreenPoint();
+  islandDrag = {
+    cursor,
+    pos: { x, y },
+    timer: setInterval(() => {
+      if (!islandDrag || win.isDestroyed()) return;
+      const p = screen.getCursorScreenPoint();
+      win.setPosition(
+        Math.round(islandDrag.pos.x + p.x - islandDrag.cursor.x),
+        Math.round(islandDrag.pos.y + p.y - islandDrag.cursor.y),
+      );
+    }, 16),
   };
+}
+
+function endIslandDrag(): void {
+  if (!islandDrag) return;
+  clearInterval(islandDrag.timer);
+  islandDrag = null;
+  const win = state.island;
+  if (!win || win.isDestroyed()) return;
+  const b = win.getBounds();
+  islandAnchor = snapIsland(
+    { cx: b.x + b.width / 2, y: b.y },
+    screen.getAllDisplays().map((d) => d.workArea),
+    screen.getPrimaryDisplay().workArea,
+  );
+  saveIslandAnchor(islandStateFile(), islandAnchor);
+  win.setBounds(islandBounds(islandSize), true);
 }
 
 /** Make the island match settings.island: create it, or close it. */
@@ -939,6 +1008,7 @@ function syncIsland(): void {
   const want = !!state.settings?.get().island;
   const have = state.island && !state.island.isDestroyed();
   if (want && !have) {
+    islandSize = ISLAND_PILL;
     const win = miniWindow('island', ISLAND_PILL);
     win.setBounds(islandBounds(ISLAND_PILL));
     win.once('ready-to-show', () => win.showInactive());
@@ -947,6 +1017,7 @@ function syncIsland(): void {
     });
     state.island = win;
   } else if (!want && have) {
+    endIslandDrag();
     state.island?.destroy();
     state.island = null;
   }
@@ -957,7 +1028,9 @@ function setIslandExpanded(open: boolean): void {
   if (!win || win.isDestroyed()) return;
   // animate is macOS-only and ignored elsewhere; the card's own CSS carries
   // the motion on every platform
-  win.setBounds(islandBounds(open ? ISLAND_CARD : ISLAND_PILL), true);
+  islandSize = open ? ISLAND_CARD : ISLAND_PILL;
+  if (islandDrag) return; // the drag owns the position; it re-places on release
+  win.setBounds(islandBounds(islandSize), true);
 }
 
 /** Show the tray peek beside the tray icon, clamped to the icon's display. */
@@ -998,6 +1071,7 @@ function schedulePeekHide(): void {
 }
 
 function closeMiniWindows(): void {
+  endIslandDrag();
   if (peekTimer) clearTimeout(peekTimer);
   for (const w of [state.island, state.peek]) if (w && !w.isDestroyed()) w.destroy();
   state.island = null;
@@ -1542,6 +1616,10 @@ ipcMain.on('mini:cmd', (_e, cmd: MiniCommand) => {
       return showWindow();
     case 'hide-island':
       return patchSettings({ island: false });
+    case 'drag-start':
+      return startIslandDrag();
+    case 'drag-end':
+      return endIslandDrag();
     case 'peek-enter':
       peekInside = true;
       if (peekTimer) clearTimeout(peekTimer);
@@ -1589,6 +1667,9 @@ void app.whenReady().then(async () => {
   createWindow();
   createTray();
   syncIsland();
+  // a monitor unplugged or rescaled must not strand the island off screen
+  screen.on('display-removed', replaceIsland);
+  screen.on('display-metrics-changed', replaceIsland);
 
   const cfg = loadConfig();
   state.pricing = await createPricingEngine({

@@ -3,8 +3,8 @@
  * @brief Generates build/icon.png + build/icons/*.png (gitignored; CI regenerates).
  * @author Iskandar Putra <www.iskandarputra.com>
  *
- * Renders the icon from scratch — the title bar's signal mark (three
- * quarter-arcs and a lit source square) on a flat ink tile. Pure Node (zlib PNG encoder), so the repo carries no
+ * Renders the icon from scratch — a rounded warm-dark tile with three lofi
+ * bars and a live dot. Pure Node (zlib PNG encoder), so the repo carries no
  * binary assets and CI regenerates the icon anywhere.
  *
  * Two outputs, two different consumers:
@@ -75,60 +75,46 @@ function roundRect(
   return cov(Math.hypot(ox, oy) + Math.min(Math.max(dx, dy), 0) - r);
 }
 
-// ---- scene ----------------------------------------------------------------
-//
-// The "signal" mark from the app's title bar (src/components/layout/Icons.tsx
-// #BrandMark), drawn at icon scale: three quarter-arcs radiating from a lit
-// source square in the lower-right corner, on a flat ink tile. Authored in
-// the mark's own 20-unit viewBox and mapped into the tile, so the two stay
-// one drawing. No gradient and no glow, on purpose: the mark has to read at
-// 16px in a task bar, where anything soft turns to mud.
-
-const INK = hex('#0C0C0B');
-const RULE = hex('#2A2925');
-const BONE = hex('#ECE8DC');
-const SIGNAL = hex('#D6F45C');
-
-const PAD = 196 * C; // tile inset for the mark
-const U = (S - 2 * PAD) / 20; // one viewBox unit in canvas px
-// the mark spans x,y 2…19.6 in its viewBox, so shift it by 0.8 to centre it
-const mx = (v: number) => PAD + (v - 0.8) * U;
-
-const ARC_CX = mx(18);
-const ARC_CY = mx(18);
-const STROKE = 2.3 * U; // thicker than the UI's 1.6 so small sizes hold
-const ARCS = [
-  { r: 16 * U, a: 0.32 },
-  { r: 11.5 * U, a: 0.62 },
-  { r: 7 * U, a: 1 },
-];
-
-// coverage of a quarter ring (upper-left quadrant of the circle at cx,cy)
-function quarterRing(x: number, y: number, r: number): number {
-  if (x > ARC_CX || y > ARC_CY) return 0;
-  return cov(Math.abs(Math.hypot(x - ARC_CX, y - ARC_CY) - r) - STROKE / 2);
+function capsule(x: number, y: number, cx: number, y1: number, y2: number, r: number): number {
+  const py = Math.min(Math.max(y, y1), y2);
+  return cov(Math.hypot(x - cx, y - py) - r);
 }
 
-const SRC = { x0: mx(15.2), y0: mx(15.2), x1: mx(19.6), y1: mx(19.6) };
+function circle(x: number, y: number, cx: number, cy: number, r: number): number {
+  return cov(Math.hypot(x - cx, y - cy) - r);
+}
+
+// ---- scene ----------------------------------------------------------------
+
+const bgTop = hex('#221E19');
+const bgBot = hex('#14110E');
+const SAGE = hex('#A8B894');
+const AMBER = hex('#D9A86C');
+const ROSE = hex('#C98A7D');
+const CREAM = hex('#EAE4D6');
+
+const R = 58 * C; // bar radius
+const BASE = 768 * C; // bars baseline
+const BARS = [
+  { cx: 348 * C, top: 520 * C, color: SAGE },
+  { cx: 512 * C, top: 330 * C, color: AMBER },
+  { cx: 676 * C, top: 580 * C, color: ROSE },
+];
 
 for (let y = 0; y < S; y++) {
+  const t = y / S;
+  const bg: RGB = [
+    bgTop[0] + (bgBot[0] - bgTop[0]) * t,
+    bgTop[1] + (bgBot[1] - bgTop[1]) * t,
+    bgTop[2] + (bgBot[2] - bgTop[2]) * t,
+  ];
   for (let x = 0; x < S; x++) {
     const i = y * S + x;
-    const tile = roundRect(x, y, S / 2, S / 2, S, S, 180 * C);
-    blend(i, RULE, tile);
-    blend(i, INK, roundRect(x, y, S / 2, S / 2, S - 12 * C, S - 12 * C, 176 * C));
-    if (tile <= 0) continue;
-    for (const arc of ARCS) blend(i, BONE, quarterRing(x, y, arc.r) * arc.a);
-    const sq = roundRect(
-      x,
-      y,
-      (SRC.x0 + SRC.x1) / 2,
-      (SRC.y0 + SRC.y1) / 2,
-      SRC.x1 - SRC.x0,
-      SRC.y1 - SRC.y0,
-      6 * C,
-    );
-    blend(i, SIGNAL, sq);
+    blend(i, bg, roundRect(x, y, S / 2, S / 2, S, S, 232 * C));
+    for (const b of BARS) {
+      blend(i, b.color, capsule(x, y, b.cx, b.top + R, BASE - R, R));
+    }
+    blend(i, CREAM, circle(x, y, 512 * C, 234 * C, 44 * C));
   }
 }
 

@@ -475,3 +475,67 @@ describe('source attribution', () => {
     expect(w.adapterOf(path.join('/roots/a', 's.jsonl'))).toBe(claudeAdapter);
   });
 });
+
+describe('start — opening from an older index', () => {
+  it('draws the old index at once, then replaces it with a fresh one', async () => {
+    const file = path.join(tmp, 's.jsonl');
+    fs.writeFileSync(
+      file,
+      `${claudeLine({
+        message: {
+          id: 'm1',
+          content: [{ type: 'tool_use', name: 'Edit', input: { file_path: '/proj/a.ts' } }],
+        },
+      })}\n`,
+    );
+    const cachePath = path.join(tmp, 'index.json');
+    const old = makeEntry({ key: 'old', files: ['/proj'], ts: 1 });
+    fs.writeFileSync(
+      cachePath,
+      JSON.stringify({
+        version: 2,
+        savedAt: 0,
+        files: { [file]: { mtimeMs: 0, size: 1 } },
+        entries: [old],
+        compactions: [],
+        toolResults: [],
+        limits: [],
+        resetTs: null,
+      }),
+    );
+
+    const w = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    const readies: UsageEntry[][] = [];
+    let progress = 0;
+    w.on('ready', ({ entries }) => readies.push(entries));
+    w.on('progress', () => progress++);
+    const fresh = await w.start();
+
+    expect(readies).toHaveLength(2);
+    // first: the old index, minus its untrustworthy file touches
+    expect(readies[0].map((e) => e.key)).toEqual(['old']);
+    expect(readies[0][0].files).toBeUndefined();
+    // then the re-index, which recorded the edit properly
+    expect(readies[1]).toBe(fresh);
+    expect(fresh[0].files).toEqual(['/proj/a.ts']);
+    expect(fresh[0].fileOps).toBe('e');
+    // no progress pushes while the old numbers are on screen
+    expect(progress).toBe(0);
+  });
+
+  it('opens a current index without re-reading anything', async () => {
+    const cachePath = path.join(tmp, 'index.json');
+    const w1 = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    fs.writeFileSync(path.join(tmp, 's.jsonl'), `${claudeLine()}\n`);
+    await w1.start();
+    // start() persists without awaiting; give the write a moment to land
+    for (let i = 0; i < 50 && !fs.existsSync(cachePath); i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const w2 = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    const readies: number[] = [];
+    w2.on('ready', ({ entries }) => readies.push(entries.length));
+    await w2.start();
+    expect(readies).toEqual([1]);
+  });
+});

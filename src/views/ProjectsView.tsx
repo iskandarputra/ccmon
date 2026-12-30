@@ -377,7 +377,7 @@ export function ProjectsView() {
                   type="button"
                   className={`pill${mode === 'graph' ? ' is-active' : ''}`}
                   onClick={() => setMode('graph')}
-                  title="Obsidian-style Force-Directed Knowledge Graph"
+                  title="which files the agent changed, and which ones change together"
                 >
                   change map
                 </button>

@@ -12,7 +12,7 @@ it writes its own rate limits into the transcript rather than an API.
 | Command | What | When to run |
 |---|---|---|
 | `npm run dev` | esbuild + Vite + Electron, hot reload | developing |
-| `npm test` | vitest, 883 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
+| `npm test` | vitest, 895 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
 | `npm run lint` | eslint (correctness rules only; Prettier owns formatting) | before every commit |
 | `npm run format` | prettier over everything but Markdown and fixtures | before every commit |
 | `npm run smoke` | full pipeline against real `~/.claude` data, no Electron | after touching `electron/services/` |
@@ -113,7 +113,8 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   as tabs — the file name stays because `scripts/promo/views.ts` parses it)
   over a ledger strip (`StatusBar`). Icons are hand-drawn in
   `components/layout/Icons.tsx` (`Glyph`, `G`, `BrandMark`); the app icon
-  (`scripts/gen-icon.ts`) draws the same signal mark. The look is specified
+  (`scripts/gen-icon.ts`) draws the same mark — the original three bars and
+  live dot, kept through the redesign on purpose. The look is specified
   in `docs/v2-spec.md` §6 ("ink & signal"); recurring surfaces live in the
   shared-surfaces layer at the end of `global.css`, the one sanctioned
   cross-view block there.
@@ -304,6 +305,15 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   user has older transcripts — but do NOT build UI that assumes it is there. The
   Insights reconciliation panel is gated on `compared > 0` for exactly this
   reason: an always-empty panel would imply a clean bill.
+- **A `CACHE_VERSION` bump must not mean a blank first launch.** The
+  transcript index (`transcript-cache.ts`) is what makes startup ~50 ms instead
+  of a full scan; bumping its version used to throw it away and show the scan
+  screen for the whole re-index (tens of seconds on a big history) on the
+  first launch after an update. Versions listed in `LEGACY_CACHE_VERSIONS` are
+  drawn at once as a first `ready`, the full re-index runs underneath with no
+  `progress` pushes, and a second `ready` replaces them. List an old version
+  there only if the renderer can still draw its entries, and strip any field
+  the old layout got wrong rather than show it (v2's `files` held directories).
 - Entries carry raw token splits, no dollars; cost resolves at aggregate
   time via `costForMode` → `engine.costAt` (rates-of-the-day when the
   pricing archive covers the date), so cost-mode/pricing changes never

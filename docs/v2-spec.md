@@ -392,7 +392,7 @@ guessed from names:
 ### 5.1 Settings
 
 ```js
-{ theme: 'dracula', costMode: 'auto'|'calculate'|'display',
+{ theme: 'midnight', costMode: 'auto'|'calculate'|'display',
   pricingOffline: false,
   startOfWeek: 'monday',  // forced — the sunday option is retired; the type
                           // keeps the union for old settings files, which
@@ -896,14 +896,25 @@ Two small frameless windows load the SAME renderer bundle with a hash route
 share the store and the bootstrap, so they receive every push the main window
 does — main's `send()` broadcasts to all three — and never fetch on their own.
 
-- **Island** (`settings.island`, default false): a pill at the top centre of
-  the primary display's work area, always on top, on every workspace. It
+- **Island** (`settings.island`, default false): a pill that starts at the
+  top centre of the primary display's work area and can be dragged anywhere, always on top, on every workspace. It
   sizes itself rather than relying on click-through: collapsed it is exactly
   the pill, and hovering asks main (`mini('expand')`) to grow the window to
   the expanded card; leaving collapses it after a short delay. Click-through
   with forwarded mouse events was rejected because `setIgnoreMouseEvents`'s
   `forward` option does nothing on Linux, where the transparent margin would
   then swallow clicks on whatever sits under it.
+  The pill is the island's handle: a click opens ccmon, a press that travels
+  more than 4 px drags it. During a drag main follows `screen`'s cursor point
+  (`mini('drag-start' | 'drag-end')`) rather than renderer coordinates, so the
+  window keeps up however fast the pointer moves. The spot is kept as the
+  pill's horizontal centre and top in `<userData>/island-state.json` — a centre
+  so the pill doesn't shift when the window widens into the card — clamped
+  into its display on every placement and re-placed when a display is removed
+  or rescaled. Dropping it within 28 px of a display's top centre snaps it
+  there, and on the primary display that deletes the file, so the default
+  follows the primary display again (`window-state.ts#placeIsland`,
+  `#snapIsland`).
 - **Tray peek**: on macOS and Windows, hovering the tray icon shows the same
   expanded card beside the icon (Electron emits `mouse-enter` / `mouse-leave`
   on those platforms only). Linux trays emit no hover, so there the context

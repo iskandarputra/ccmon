@@ -225,10 +225,19 @@ html.theme-fade *::after {
   gap: 10px;
 }
 .brand-mark {
-  color: var(--text);
+  flex: none;
 }
-.brand-mark-src {
-  fill: var(--accent);
+.brand-bar-1 {
+  fill: var(--sage);
+}
+.brand-bar-2 {
+  fill: var(--amber);
+}
+.brand-bar-3 {
+  fill: var(--rose);
+}
+.brand-dot {
+  fill: var(--text);
 }
 .tb-name {
   font-family: var(--display);
@@ -280,7 +289,6 @@ html.theme-fade *::after {
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  -webkit-app-region: no-drag;
 }
 .topnav::-webkit-scrollbar {
   display: none;
@@ -359,6 +367,16 @@ html.theme-fade *::after {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* The whole bar drags the window; only the things you click opt out. Marking
+   the tab strip and the tool cluster no-drag as BLOCKS left nothing to grab but
+   the logo, because together they span the bar edge to edge. */
+.titlebar button,
+.titlebar a,
+.titlebar input,
+.titlebar select,
+.titlebar [role='button'] {
   -webkit-app-region: no-drag;
 }
 

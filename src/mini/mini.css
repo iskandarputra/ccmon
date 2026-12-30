@@ -59,6 +59,13 @@ html.is-mini #root {
   cursor: pointer;
   color: var(--text-dim);
 }
+.mini-island .mini-pill {
+  cursor: grab;
+  touch-action: none;
+}
+.mini-island .mini-pill:active {
+  cursor: grabbing;
+}
 .mini-peek .mini-pill {
   padding: 0 14px;
   border-bottom: 1px solid var(--line-soft);

@@ -105,11 +105,19 @@ export type Unsubscribe = () => void;
 
 /**
  * Requests from the compact windows (docs/v2-spec.md §6.1). `expand` and
- * `collapse` size the island; `peek-enter` / `peek-leave` keep the tray peek
- * open while the pointer is over it.
+ * `collapse` size the island; `drag-start` / `drag-end` bracket a drag of it
+ * (main follows the cursor in between); `peek-enter` / `peek-leave` keep the
+ * tray peek open while the pointer is over it.
  */
 export type MiniCommand =
-  'expand' | 'collapse' | 'open-main' | 'hide-island' | 'peek-enter' | 'peek-leave';
+  | 'expand'
+  | 'collapse'
+  | 'open-main'
+  | 'hide-island'
+  | 'drag-start'
+  | 'drag-end'
+  | 'peek-enter'
+  | 'peek-leave';
 
 /** The API surface exposed on window.ccmon by the preload script. */
 export interface CcmonApi {
