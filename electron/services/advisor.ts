@@ -144,16 +144,18 @@ export function buildUsageContext(
     }
   }
 
-  // 6. Codebase Architecture & Domain Allocation
-  if (s.knowledge?.layers?.length) {
-    const activeLayers = s.knowledge.layers.filter((l) => l.cost > 0 || l.touches > 0);
-    if (activeLayers.length) {
-      lines.push('\n## Architectural Domain Spend:');
-      for (const l of activeLayers.slice(0, 8)) {
-        lines.push(
-          `- ${l.label} (${l.key}): ${fmtUsd(l.cost)} (${l.pct.toFixed(1)}%) · ${l.touches} ops · ${fmtTokShort(l.tokens)} tok.`,
-        );
-      }
+  // 6. Where the agent's file work went — folder groups only, never file
+  //    names (the advisor gets aggregates, not transcripts)
+  if (s.knowledge?.areas?.length) {
+    const k = s.knowledge;
+    lines.push('\n## File Activity by Folder (attributed spend, edits, reads):');
+    for (const a of k.areas.slice(0, 8)) {
+      lines.push(
+        `- ${a.area}: ${fmtUsd(a.cost)} · ${a.edits} edits in ${a.editSessions} sessions · ${a.reads} reads · ${a.changedFiles}/${a.files} files changed.`,
+      );
+    }
+    if (k.totals.outsideFiles > 0) {
+      lines.push(`- outside any project root: ${k.totals.outsideFiles} files.`);
     }
   }
 

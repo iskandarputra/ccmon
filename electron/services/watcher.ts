@@ -162,6 +162,11 @@ export class UsageWatcher extends EventEmitter {
   }
 
   merge(stored: UsageEntry, cand: UsageEntry): boolean {
+    // File touches are UNIONED before the best-wins decision, because Claude
+    // Code writes one line per content block under the same message key: the
+    // line holding a tool_use is usually NOT the one with the largest usage,
+    // so best-wins alone dropped every file but the first chunk's.
+    const filesChanged = unionFiles(stored, cand);
     const tot = (e: UsageEntry) => e.in + e.out + e.read + e.w5m + e.w1h;
     const better =
       stored.sidechain !== cand.sidechain
@@ -169,7 +174,7 @@ export class UsageWatcher extends EventEmitter {
         : tot(cand) !== tot(stored)
           ? tot(cand) > tot(stored)
           : cand.fast && !stored.fast;
-    if (!better) return false;
+    if (!better) return filesChanged;
     stored.model = cand.model;
     stored.fast = cand.fast;
     stored.sidechain = cand.sidechain;
@@ -701,4 +706,30 @@ export class UsageWatcher extends EventEmitter {
     await Promise.all(this.watchers.map((w) => w.close()));
     this.watchers = [];
   }
+}
+
+/**
+ * Adds `cand`'s file touches to `stored`, skipping any (path, op) pair already
+ * there — safe whether a later chunk repeats earlier blocks or carries only
+ * its own. Returns whether anything was added.
+ */
+export function unionFiles(stored: UsageEntry, cand: UsageEntry): boolean {
+  if (!cand.files?.length) return false;
+  const files = stored.files ? [...stored.files] : [];
+  let ops = stored.fileOps ?? ''.padEnd(files.length, 'r');
+  const seen = new Set(files.map((f, i) => `${ops[i] ?? 'r'}${f}`));
+  let added = false;
+  cand.files.forEach((f, i) => {
+    const op = cand.fileOps?.[i] ?? 'r';
+    if (seen.has(op + f)) return;
+    seen.add(op + f);
+    files.push(f);
+    ops += op;
+    added = true;
+  });
+  if (added) {
+    stored.files = files;
+    stored.fileOps = ops;
+  }
+  return added;
 }

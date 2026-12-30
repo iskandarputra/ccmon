@@ -149,11 +149,78 @@ interface EntrySpec {
   stop: string;
 }
 
+// A generic repo layout every demo project shares — no real names. Files are
+// grouped into clusters that tend to change together, so the change-coupling
+// view has real co-change to show; each session works mostly in one cluster.
+const REPO_FILES = [
+  'src/server/routes.ts',
+  'src/server/auth.ts',
+  'src/server/db.ts',
+  'src/ui/App.tsx',
+  'src/ui/Chart.tsx',
+  'src/ui/theme.css',
+  'src/lib/format.ts',
+  'src/lib/parse.ts',
+  'tests/parse.test.ts',
+  'tests/routes.test.ts',
+  'docs/guide.md',
+  'README.md',
+  'package.json',
+  'scripts/build.sh',
+  'config/default.json',
+] as const;
+const CLUSTERS: ReadonlyArray<readonly [readonly number[], number]> = [
+  [[0, 1, 9], 3],
+  [[7, 6, 8], 3],
+  [[3, 4, 5], 2.5],
+  [[2, 0], 1.5],
+  [[13, 12], 1],
+  [[10, 11], 0.8],
+];
+
+/**
+ * Which file each tool call names. Seeded from the session id on its OWN
+ * stream, so adding file inputs left every other generated number unchanged.
+ */
+class SessionFiles {
+  private readonly d: Dice;
+  private readonly cluster: readonly number[];
+  constructor(sessionId: string, seed: number) {
+    let h = seed >>> 0;
+    for (let i = 0; i < sessionId.length; i++) h = Math.imul(h ^ sessionId.charCodeAt(i), 16777619);
+    this.d = new Dice(mulberry32(h));
+    this.cluster = this.d.pick(CLUSTERS);
+  }
+  private file(inCluster: number): string {
+    const i = this.d.chance(inCluster)
+      ? this.cluster[this.d.int(0, this.cluster.length - 1)]
+      : this.d.int(0, REPO_FILES.length - 1);
+    return REPO_FILES[i];
+  }
+  input(tool: string, cwd: string): Record<string, unknown> | undefined {
+    if (tool === 'Grep' || tool === 'Glob') return { pattern: 'TODO', path: cwd };
+    if (tool === 'Read') {
+      if (this.d.chance(0.04)) return { file_path: '/tmp/build.log' };
+      return { file_path: `${cwd}/${this.file(0.55)}` };
+    }
+    if (tool === 'Edit' || tool === 'MultiEdit' || tool === 'Write') {
+      return { file_path: `${cwd}/${this.file(0.85)}` };
+    }
+    return undefined;
+  }
+}
+
 function encodeProjectDir(cwd: string): string {
   return cwd.replace(/\//g, '-');
 }
 
-function entryLine(d: Dice, e: EntrySpec, cwd: string, sessionId: string): string {
+function entryLine(
+  d: Dice,
+  e: EntrySpec,
+  cwd: string,
+  sessionId: string,
+  files?: SessionFiles,
+): string {
   const usage: Record<string, unknown> = {
     input_tokens: e.in,
     output_tokens: e.out,
@@ -175,7 +242,10 @@ function entryLine(d: Dice, e: EntrySpec, cwd: string, sessionId: string): strin
       id: d.id('msg_', 24),
       model: e.model,
       stop_reason: e.stop,
-      content: e.tools.map((name) => ({ type: 'tool_use', name })),
+      content: e.tools.map((name) => {
+        const input = files?.input(name, cwd);
+        return input ? { type: 'tool_use', name, input } : { type: 'tool_use', name };
+      }),
       usage,
     },
   };
@@ -200,6 +270,7 @@ function genSession(
   endCap: number,
 ): { sessionId: string; lines: string[]; lastTs: number } {
   const sessionId = d.uuid();
+  const files = new SessionFiles(sessionId, 0x5eed);
   const primary = d.pick(MODELS);
   const fastMode = primary === 'claude-opus-4-8' && d.chance(0.15);
   const hasSubagents = d.chance(0.25);
@@ -251,6 +322,7 @@ function genSession(
         },
         cwd,
         sessionId,
+        files,
       ),
     );
   }

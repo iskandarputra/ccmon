@@ -70,6 +70,10 @@ Entry `e`:
               //   apply without rescanning)
   tools,      // tool_use block names from message.content, in order (may
               //   repeat — one element per invocation); omitted when none
+  files,      // file paths those tool calls named, never directories
+              //   (Glob/Grep/LS name a folder to search); omitted when none
+  fileOps,    // one op per `files` element: 'r' read, 'e' edited in place,
+              //   'w' written whole (parser.ts#fileTouch). Missing = 'r'.
   stop,       // message.stop_reason ('tool_use'|'end_turn'|'max_tokens'|…)
               //   or null
 }
@@ -81,8 +85,11 @@ across a sidechain boundary (subagent usage mirrored into parent
 transcripts) merge into the stored entry, keeping the non-sidechain copy,
 else the larger token total, else the fast-flagged copy. The merge also
 upgrades `tools`/`stop` from the later cumulative chunk, never downgrading
-a known value to null. See `watcher.accept` / `watcher.merge`; verify
-changes with `npm run parity`.
+a known value to null. `files`/`fileOps` are UNIONED instead, by
+(path, op), and before the best-wins decision: Claude Code writes one line
+per content block under one key, so the line that holds a tool_use is
+rarely the one with the largest usage. See `watcher.accept` /
+`watcher.merge`; verify changes with `npm run parity`.
 
 ## 2. Pricing engine contract — `electron/services/pricing.ts`
 
@@ -360,6 +367,25 @@ the TURNS where the tool appears; a turn invoking several tools counts
 fully toward each, so rows overlap. It answers "where do tokens go", not an
 exact split. Raw tool names are kept verbatim (`mcp__server__tool`).
 `daily` aligns to `days[]` and holds the top ≤8 tools by in-window count.
+
+### 4.5 `knowledge` — where the agent worked (`electron/services/knowledge.ts`)
+
+`snapshot.knowledge` (all projects, paths prefixed with the project folder)
+and `ProjectRow.knowledge` (one project) share one shape: `files`, `areas`,
+`coupling`, `totals`, `method`. Measured from `files`/`fileOps`, never
+guessed from names:
+
+- Paths are project-relative. A file outside the project root is counted in
+  `totals.outsideFiles` and kept out of everything else.
+- `areas` are the repo's own folders, two levels deep (`src/views`).
+- A file's change frequency is `editSessions`, sessions that edited it; the
+  file list ranks by it, reads only break ties.
+- `coupling` is code-maat's change coupling with a session as the commit:
+  `degree = shared / average(editSessions) × 100`, kept when
+  `shared ≥ 2` and `degree ≥ 30`, skipping sessions that changed more than
+  30 files.
+- `cost` is attributed: each turn's cost split evenly over the files it
+  named, so it sums to less than project spend.
 
 ## 5. Settings, accounts, limits, currency
 

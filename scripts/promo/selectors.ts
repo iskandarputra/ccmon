@@ -145,7 +145,7 @@ export const SELECTORS = {
   knowledgeGraph: {
     sel: '.kg-canvas',
     owner: 'src/components/knowledge/KnowledgeGraphCanvas.tsx',
-    note: 'project knowledge graph canvas',
+    note: 'project change map canvas',
     required: true,
   },
   knowledgeToolbar: {
@@ -157,7 +157,7 @@ export const SELECTORS = {
   knowledgeStats: {
     sel: '.kg-stats-badge',
     owner: 'src/components/knowledge/KnowledgeGraphCanvas.tsx',
-    note: '"N nodes · M connections" — read to skip the graph when it is degenerate',
+    note: '"N files · M co-change links" — read to skip the map when it is degenerate',
     required: true,
   },
 

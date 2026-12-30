@@ -12,7 +12,7 @@ import path from 'path';
 import type { CompactMarker, LimitsMarker, UsageEntry } from '../../shared/types';
 
 const fsp = fs.promises;
-export const CACHE_VERSION = 2;
+export const CACHE_VERSION = 3; // 3: entries carry fileOps
 
 export interface CachedFileMeta {
   mtimeMs: number;
