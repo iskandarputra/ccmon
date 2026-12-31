@@ -19,7 +19,7 @@
 <p align="center">
   <!-- ?v= is a cache-buster: GitHub proxies README images and serves the old
        bytes long after the file changes. Bump it whenever media is re-shot. -->
-  <img src="docs/media/ccmon-hero.gif?v=2.1" alt="ccmon walking through its pages on a synthetic multi-account history" width="900">
+  <img src="docs/media/ccmon-hero.gif?v=2.2" alt="ccmon walking through its pages on a synthetic multi-account history" width="900">
 </p>
 
 <p align="center"><sub>A scripted tour over synthetic data, recorded with <code>npm run promo</code>. None of it is anyone's real history.</sub></p>
@@ -78,42 +78,42 @@ figure on screen.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/ccmon-pulse.png?v=2.1" alt="Pulse"></td>
-    <td width="50%"><img src="docs/media/ccmon-analytics.png?v=2.1" alt="Analytics"></td>
+    <td width="50%"><img src="docs/media/ccmon-pulse.png?v=2.2" alt="Pulse"></td>
+    <td width="50%"><img src="docs/media/ccmon-analytics.png?v=2.2" alt="Analytics"></td>
   </tr>
   <tr>
     <td><b>Pulse</b> <kbd>1</kbd><br><sub>Today, the current 5-hour block, live plan limits, 30 days of spend and a feed that moves as you work.</sub></td>
     <td><b>Analytics</b> <kbd>2</kbd><br><sub>Plan value, cache economics, forecasts, and every request re-priced onto another model.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/media/ccmon-projects.png?v=2.1" alt="Projects"></td>
-    <td><img src="docs/media/ccmon-accounts.png?v=2.1" alt="Accounts"></td>
+    <td><img src="docs/media/ccmon-projects.png?v=2.2" alt="Projects"></td>
+    <td><img src="docs/media/ccmon-accounts.png?v=2.2" alt="Accounts"></td>
   </tr>
   <tr>
     <td><b>Projects</b> <kbd>3</kbd><br><sub>Spend per repo, the files the agent changed most, and which files keep changing together.</sub></td>
     <td><b>Accounts</b> <kbd>4</kbd><br><sub>Every login, plan and limit across Claude Code, Codex and agy. <b>Add account &amp; shell aliases</b> sets up more logins.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/media/ccmon-spatial.png?v=2.1" alt="3D canvas"></td>
-    <td><img src="docs/media/ccmon-advisor.png?v=2.1" alt="AI advisor"></td>
+    <td><img src="docs/media/ccmon-spatial.png?v=2.2" alt="3D canvas"></td>
+    <td><img src="docs/media/ccmon-advisor.png?v=2.2" alt="AI advisor"></td>
   </tr>
   <tr>
     <td><b>3D canvas</b> <kbd>5</kbd><br><sub>Nine ways to slice your usage, seven ways to draw each, on a drafting-table grid.</sub></td>
     <td><b>AI advisor</b> <kbd>6</kbd><br><sub>Ask about your own usage. It sends totals only, never a transcript.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/media/ccmon-settings.png?v=2.1" alt="Settings"></td>
+    <td colspan="2"><img src="docs/media/ccmon-settings.png?v=2.2" alt="Settings"></td>
   </tr>
   <tr>
-    <td colspan="2"><b>Settings</b> <kbd>-</kbd><br><sub>Seventeen themes, the display currency, cost mode, data folders and exports. Every theme, dark or light, is built from three gentle layers (page, panel, raised card) rather than one flat colour, so long sessions are easy on the eyes. The default, <i>ink signal</i>, is warm charcoal and bone, with one chartreuse colour kept for whatever matters right now.</sub></td>
+    <td colspan="2"><b>Settings</b> <kbd>-</kbd><br><sub>Seventeen themes, the display currency, cost mode, data folders and exports. Every theme, dark or light, is built from three gentle layers (page, panel, raised card) rather than one flat colour, so long sessions are easy on the eyes. The default is warm charcoal; these pictures use Tokyo Night.</sub></td>
   </tr>
 </table>
 
 ### The island
 
 <p align="center">
-  <img src="docs/media/ccmon-island-pill.png?v=2.1" alt="The island, collapsed" width="340"><br>
-  <img src="docs/media/ccmon-island.png?v=2.1" alt="The island, open" width="460">
+  <img src="docs/media/ccmon-island-pill.png?v=2.2" alt="The island, collapsed" width="340"><br>
+  <img src="docs/media/ccmon-island.png?v=2.2" alt="The island, open" width="460">
 </p>
 
 A small pill that sits above your other windows: today's spend, the last two

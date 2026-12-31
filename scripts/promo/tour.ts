@@ -20,8 +20,12 @@ import { scrub } from './mask';
 import { requireSel, sel, type SelectorKey } from './selectors';
 import { viewById, type TourView } from './views';
 
-/** The app default — the film opens and closes on it. */
-export const HERO_THEME = 'midnight';
+/**
+ * The README's theme: every still and the film's opening and closing frames.
+ * Not the app default (midnight): the cool, crisp tokyo-night reads better as a
+ * small picture on GitHub's page than warm charcoal does.
+ */
+export const HERO_THEME = 'tokyo-night';
 
 /**
  * Theme ids, resolved to card names via THEMES. These are IDS, not display
@@ -31,7 +35,7 @@ export const HERO_THEME = 'midnight';
  * One light theme is deliberate: half the collection is light and a tour of
  * four dark themes implies otherwise.
  */
-export const THEME_TOUR = ['tokyo-night', 'catppuccin', 'daylight', 'cyber-neon', HERO_THEME];
+export const THEME_TOUR = ['catppuccin', 'daylight', 'aurora', 'github-dark', HERO_THEME];
 
 /** One step of the 3D finale. `mode`/`plot` are button LABELS, as rendered. */
 interface SpatialStep {
