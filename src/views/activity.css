@@ -1,39 +1,34 @@
-/* ───────────────────────────────────────────────────────────────────────────
-   ActivityView (.act- prefix) · Usage Analytics & Burn Horizons
-   ─────────────────────────────────────────────────────────────────────────── */
-
-/* ===== Records & Streak KPI Strip ========================================= */
+/* ── Activity / Timelines (.act- prefix) ─────────────────────────────────── */
 
 .act-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  width: 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1120px) {
+  .act-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .act-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .act-stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 16px 18px;
-  background: linear-gradient(
-    180deg,
-    var(--bg1) 0%,
-    color-mix(in srgb, var(--bg1) 85%, var(--bg0)) 100%
-  );
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  box-shadow: none;
-  transition:
-    border-color 0.2s var(--ease-out),
-    transform 0.2s var(--ease-out),
-    box-shadow 0.2s var(--ease-out);
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  box-shadow: var(--panel-shadow);
+  transition: border-color var(--dur-2) var(--ease-out);
 }
-
 .act-stat:hover {
-  border-color: color-mix(in srgb, var(--text-dim) 35%, var(--line));
-  transform: translateY(-2px);
-  box-shadow: none;
+  border-color: var(--line);
 }
 
 .act-stat-head {
@@ -42,159 +37,66 @@
   justify-content: space-between;
   gap: 8px;
 }
-
 .act-stat-label {
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
 }
-
 .act-stat-icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 2px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  width: 15px;
+  height: 15px;
+  color: var(--text-faint);
 }
 .act-stat-icon svg {
-  width: 14px;
-  height: 14px;
+  width: 100%;
+  height: 100%;
 }
-
 .act-stat-value {
-  font-family: var(--sans);
-  font-feature-settings:
-    'tnum' 1,
-    'cv02' 1,
-    'cv03' 1;
-  font-size: 24px;
-  font-weight: 700;
+  font-family: var(--display);
+  font-feature-settings: 'tnum' 1;
+  font-size: 26px;
+  font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 1.15;
+  line-height: 1.1;
   color: var(--text);
-  margin-top: 2px;
 }
-
 .act-dim {
+  font-size: 16px;
+  font-weight: 400;
   color: var(--text-faint);
-  font-size: 14px;
-  font-weight: 500;
 }
-
 .act-stat-sub {
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--text-dim);
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--text-faint);
 }
-
-@media (max-width: 1200px) {
-  .act-strip {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .act-strip {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ===== Model Legend ======================================================= */
 
 .act-legend {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin-top: 12px;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--line-soft);
+  font-size: 11.5px;
+  color: var(--text-dim);
 }
-
 .act-legend-cap {
-  font-family: var(--mono);
-  font-size: 10px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--text-faint);
-  margin-right: 2px;
+  text-transform: capitalize;
 }
-
 .act-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-family: var(--mono);
   font-size: 11px;
-  letter-spacing: 0.02em;
-  color: var(--text-dim);
-  padding: 3px 8px;
-  border-radius: 2px;
-  background: var(--bg0);
-  border: 1px solid var(--line-soft);
-  transition: all 0.15s ease;
 }
-
-.act-legend-item:hover {
-  color: var(--text);
-  border-color: var(--line);
-  background: var(--bg1);
-}
-
 .act-swatch {
   width: 8px;
   height: 8px;
-  border-radius: 0;
-  flex: none;
-}
-
-/* ===== Modern Empty State ================================================= */
-
-.act-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 8px;
-  padding: 48px 24px;
-}
-
-.act-empty-icon {
-  width: 24px;
-  height: 24px;
-  color: var(--text-faint);
-  margin-bottom: 4px;
-}
-
-.act-empty-lead {
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-  margin: 0;
-}
-
-.act-empty-sub {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--text-faint);
-  margin: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .act-stat:hover {
-    transform: none;
-  }
+  border-radius: 2px;
+  display: inline-block;
 }

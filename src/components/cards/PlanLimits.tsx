@@ -1,6 +1,6 @@
 /**
  * @file PlanLimits.tsx
- * @brief Live plan-limit tiles with forecasts, history trail, and cap retrospective.
+ * @brief Live plan-limit cards with pace forecasts, scaled history sparkline, and cap retrospective.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
@@ -12,6 +12,7 @@ import { LoginPrompt } from '../auth/LoginPrompt';
 import { useUsageStore } from '../../store/useUsageStore';
 import { useNow } from '../../hooks/useNow';
 import { useScopedDirs } from '../../hooks/useScopedDirs';
+import { updateSettings } from '../../bootstrap';
 import { countdown, fmtPct, relTime, sourceLabel } from '../../lib/format';
 import { limitColor, shortGroupName, windowLabel } from '../../lib/limits';
 import { accountGroups, toolFor } from '../../../shared/tools';
@@ -44,7 +45,6 @@ function Glyph({
   );
 }
 
-/** A failure that re-authenticating would fix — show the in-app Log in control. */
 function isAuthIssue(err: string | undefined): boolean {
   return /expired|rejected|401|403|no stored login|refresh/i.test(err ?? '');
 }
@@ -57,15 +57,14 @@ function fmtErr(err: string | undefined): string {
     lower.includes('rate_limit') ||
     lower.includes('too many requests')
   ) {
-    return 'rate limited by anthropic';
+    return 'Rate limited by Anthropic';
   }
-  if (lower.includes('401') || lower.includes('403')) return 'auth failed — log in';
+  if (lower.includes('401') || lower.includes('403')) return 'Auth failed — log in';
   if (lower.includes('500') || lower.includes('502') || lower.includes('503'))
-    return 'anthropic api down';
+    return 'Anthropic API unavailable';
   if (lower.includes('fetch') || lower.includes('econn') || lower.includes('timeout'))
-    return 'network error';
+    return 'Network error';
 
-  // Try to cleanly cut off raw JSON or parenthesis
   const brace = err.indexOf('{');
   const paren = err.indexOf('(');
   const cut = Math.min(brace > 0 ? brace : 999, paren > 0 ? paren : 999);
@@ -89,20 +88,14 @@ interface WindowTileProps {
   now: number;
 }
 
-/**
- * One limit window as a tile: label + headline percentage, a full-width bar
- * (equal across tiles by construction), then reset and time-to-cap forecast
- * as quiet meta lines (docs/v2-spec.md §5). The forecast warns only when the
- * fitted pace reaches 100% before the window resets.
- */
 function WindowTile({ label, win, forecast, now }: WindowTileProps) {
   if (!win) return null;
   const pct = win.pct;
   const color = limitColor(pct);
   const reset = win.resetsAt
     ? win.resetsAt > now
-      ? `resets in ${countdown(win.resetsAt - now)} · ${resetLabel(win.resetsAt)}`
-      : 'resetting…'
+      ? `Resets in ${countdown(win.resetsAt - now)} · ${resetLabel(win.resetsAt)}`
+      : 'Resetting…'
     : '';
   const fc = forecast && forecast.pctPerHour > 0.05 && (pct ?? 0) < 100 ? forecast : null;
   const capsBeforeReset = fc?.etaTs != null && (!win.resetsAt || fc.etaTs < win.resetsAt);
@@ -117,55 +110,62 @@ function WindowTile({ label, win, forecast, now }: WindowTileProps) {
       <div className="plim-win-track">
         <i style={{ width: `${Math.min(100, Math.max(pct ?? 0, 1.5))}%`, background: color }} />
       </div>
-      {reset && (
-        <div className="plim-win-meta" title={reset}>
-          {reset}
-        </div>
-      )}
-      {fc &&
-        (capsBeforeReset ? (
-          <div className="plim-win-eta is-warn">caps ~{resetLabel(fc.etaTs!)} at this pace</div>
-        ) : (
-          <div className="plim-win-eta">+{fc.pctPerHour.toFixed(1)}%/h · clears reset</div>
-        ))}
+      <div className="plim-win-foot">
+        {reset && (
+          <span className="plim-win-meta" title={reset}>
+            {reset}
+          </span>
+        )}
+        {fc &&
+          (capsBeforeReset ? (
+            <span className="plim-win-eta is-warn">Caps ~{resetLabel(fc.etaTs!)}</span>
+          ) : (
+            <span className="plim-win-eta">+{fc.pctPerHour.toFixed(1)}%/h · clears reset</span>
+          ))}
+      </div>
     </div>
   );
 }
 
-/**
- * Tiny trail of the weekly utilization from the persisted polls.
- */
+/** Auto-scaled 7d weekly utilization trend sparkline with subtle fill. */
 function HistorySpark({ samples }: { samples: LimitSample[] }) {
   const pts = samples.filter((s) => s.week != null);
   if (pts.length < 3) return null;
   const t0 = pts[0].ts;
   const span = Math.max(1, pts[pts.length - 1].ts - t0);
-  if (span < 6 * 3600e3) return null; // under 6h of polls the line is just noise
-  const d = pts
-    .map((s, i) => {
-      const x = ((s.ts - t0) / span) * 100;
-      const y = 16 - (Math.min(100, Math.max(0, s.week as number)) / 100) * 15;
-      return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
+  if (span < 6 * 3600e3) return null;
+
+  const vals = pts.map((s) => s.week as number);
+  const minV = Math.max(0, Math.min(...vals) - 4);
+  const maxV = Math.min(100, Math.max(...vals, minV + 10));
+  const vSpan = Math.max(1, maxV - minV);
+
+  const coords = pts.map((s) => {
+    const x = ((s.ts - t0) / span) * 100;
+    const y = 17 - (((s.week as number) - minV) / vSpan) * 15;
+    return [x, y] as const;
+  });
+  const line = coords
+    .map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`)
     .join(' ');
+  const area = `${line} L100,18 L0,18 Z`;
+
   return (
     <div
       className="plim-spark-wrap"
-      title={`weekly utilization over the last ${Math.round(span / 3600e3)}h of polls`}
+      title={`Weekly utilization over the last ${Math.round(span / 3600e3)}h (${Math.round(Math.min(...vals))}% – ${Math.round(Math.max(...vals))}%)`}
     >
       <span className="plim-spark-label">7d trend</span>
       <div className="plim-spark">
-        <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden>
-          <path d={d} />
+        <svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true">
+          <path className="plim-spark-area" d={area} />
+          <path className="plim-spark-line" d={line} />
         </svg>
       </div>
     </div>
   );
 }
 
-/**
- * Live plan limits for every scoped account.
- */
 export function PlanLimits() {
   const limits = useUsageStore((s) => s.limits);
   const toolLimits = useUsageStore((s) => s.toolLimits);
@@ -193,24 +193,35 @@ export function PlanLimits() {
   return (
     <Panel
       title={
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span className="dot is-live" style={{ background: 'var(--ok)' }} />
-          <span>plan limits · live</span>
-        </div>
+        <>
+          <span className="plim-live-dot" aria-hidden="true" />
+          <span>Plan limits</span>
+          <Hint label="About plan limits">
+            Utilization comes live from Anthropic&apos;s usage endpoint via your stored Claude Code
+            login — read-only, tokens are never refreshed. &quot;Caps ~…&quot; is a linear pace fit
+            shown only when your current burn would reach 100% before reset.
+            {recordedDirs.length > 0 && (
+              <>
+                {' '}
+                Codex writes its limits into each session log (read locally with no network call,
+                labeled &quot;as of&quot; your last real turn). agy is queried via{' '}
+                <code>agy usage --json</code> every 5 minutes using its own sign-in.
+              </>
+            )}
+          </Hint>
+        </>
       }
       right={
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="plim-panel-right">
           <span className="panel-note">
-            {recordedDirs.length
-              ? 'polled from anthropic · read from codex logs'
-              : 'real anthropic limits · 60s refresh'}
+            {recordedDirs.length ? 'Live + local tool limits' : '60s refresh'}
           </span>
           <button
             type="button"
             className="plim-refresh"
             onClick={refresh}
             disabled={refreshing}
-            title="Force immediate poll of Anthropic rate limits"
+            title="Force immediate refresh of rate limits"
           >
             <Glyph
               className={`sb-action-glyph ${refreshing ? 'is-spin' : ''}`}
@@ -219,7 +230,7 @@ export function PlanLimits() {
               <path d="M20 11a8 8 0 1 0-2.3 5.7" />
               <path d="M20 5v6h-6" />
             </Glyph>
-            <span>{refreshing ? 'refreshing…' : 'refresh now'}</span>
+            <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
         </div>
       }
@@ -236,7 +247,14 @@ export function PlanLimits() {
             <div className="plim-account" key={dir}>
               <div className="plim-head">
                 <div className="plim-head-left">
-                  <span className="plim-name">{sourceLabel(dir)}</span>
+                  <button
+                    type="button"
+                    className="plim-name-btn"
+                    onClick={() => updateSettings({ sources: [dir] })}
+                    title={`Focus dashboard on ${sourceLabel(dir)}`}
+                  >
+                    {sourceLabel(dir)}
+                  </button>
                   <span className="plim-tool">{toolFor(dir).label}</span>
                   {acct?.plan && (
                     <span
@@ -252,7 +270,7 @@ export function PlanLimits() {
                 <div className="plim-head-right">
                   {!r?.ok && (
                     <span className="plim-err" title={r?.error}>
-                      {fmtErr(r?.error) || 'unavailable'}
+                      {fmtErr(r?.error) || 'Unavailable'}
                       {r ? ` · ${retryNote}` : ''}
                     </span>
                   )}
@@ -265,38 +283,40 @@ export function PlanLimits() {
                 <>
                   <div className="plim-wins">
                     <WindowTile
-                      label="session · 5h"
+                      label="Session · 5h"
                       win={r.session}
                       forecast={r.forecast?.session}
                       now={now}
                     />
                     <WindowTile
-                      label="week · all models"
+                      label="Week · All models"
                       win={r.week}
                       forecast={r.forecast?.week}
                       now={now}
                     />
-                    {r.weekOpus && <WindowTile label="week · opus" win={r.weekOpus} now={now} />}
+                    {r.weekOpus && <WindowTile label="Week · Opus" win={r.weekOpus} now={now} />}
                     {r.weekSonnet && (
-                      <WindowTile label="week · sonnet" win={r.weekSonnet} now={now} />
+                      <WindowTile label="Week · Sonnet" win={r.weekSonnet} now={now} />
                     )}
                   </div>
 
-                  <div className="plim-foot">
-                    <HistorySpark samples={r.history ?? []} />
-                    {r.caps && r.caps.session.resets + r.caps.week.resets > 0 && (
-                      <div
-                        className="plim-caps"
-                        title="Resets observed in the retained 7-day poll history; capped = window reached ≥95% when it reset"
-                      >
-                        7d resets — session {r.caps.session.capped} of {r.caps.session.resets}{' '}
-                        capped
-                        {r.caps.week.resets > 0
-                          ? ` · week ${r.caps.week.capped} of ${r.caps.week.resets} capped`
-                          : ''}
-                      </div>
-                    )}
-                  </div>
+                  {((r.history && r.history.length >= 3) ||
+                    (r.caps && r.caps.session.resets + r.caps.week.resets > 0)) && (
+                    <div className="plim-foot">
+                      <HistorySpark samples={r.history ?? []} />
+                      {r.caps && r.caps.session.resets + r.caps.week.resets > 0 && (
+                        <div
+                          className="plim-caps"
+                          title="Resets observed in the retained 7-day poll history; capped = window reached ≥95% when it reset"
+                        >
+                          7d resets: session {r.caps.session.capped}/{r.caps.session.resets} capped
+                          {r.caps.week.resets > 0
+                            ? ` · week ${r.caps.week.capped}/${r.caps.week.resets} capped`
+                            : ''}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {r.stale && (
                     <div className="plim-stale" title={r.lastError?.error}>
@@ -304,8 +324,8 @@ export function PlanLimits() {
                         <path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                       </Glyph>
                       <span>
-                        Showing data from {relTime(r.fetchedAt, now)} —{' '}
-                        {fmtErr(r.lastError?.error) || 'latest refresh failed'} · {retryNote}
+                        Cached from {relTime(r.fetchedAt, now)} —{' '}
+                        {fmtErr(r.lastError?.error) || 'refresh failed'} · {retryNote}
                       </span>
                     </div>
                   )}
@@ -322,7 +342,14 @@ export function PlanLimits() {
             <div className="plim-account" key={dir}>
               <div className="plim-head">
                 <div className="plim-head-left">
-                  <span className="plim-name">{sourceLabel(dir)}</span>
+                  <button
+                    type="button"
+                    className="plim-name-btn"
+                    onClick={() => updateSettings({ sources: [dir] })}
+                    title={`Focus dashboard on ${sourceLabel(dir)}`}
+                  >
+                    {sourceLabel(dir)}
+                  </button>
                   <span className="plim-tool">{toolFor(dir).label}</span>
                   {(m.planType || acct?.plan) && (
                     <span
@@ -339,11 +366,11 @@ export function PlanLimits() {
                     className="plim-recorded"
                     title={
                       m.polled
-                        ? m.error || 'Asked of the tool itself every 5 minutes'
+                        ? m.error || 'Polled every 5 minutes'
                         : 'Read from local session log, not polled'
                     }
                   >
-                    {m.polled && !m.error ? 'checked' : 'as of'} {relTime(m.observedAt, now)}
+                    {m.polled && !m.error ? 'Checked' : 'As of'} {relTime(m.observedAt, now)}
                   </span>
                 </div>
               </div>
@@ -373,25 +400,6 @@ export function PlanLimits() {
           );
         })}
       </div>
-
-      <Hint label="about these numbers">
-        utilization comes live from anthropic's usage endpoint via your stored Claude Code login —
-        read-only, tokens are never refreshed. "caps ~…" is a linear fit over the recent polls,
-        shown only when the pace would hit 100% before the window resets; the sparkline is the
-        weekly utilization over the last 7 days of polls.
-        {recordedDirs.length > 0 && (
-          <>
-            {' '}
-            Codex is different: it writes its own limits into each session log, so ccmon reads them
-            with no network call at all — but they are only as fresh as your last real turn.
-            <code>/status</code> and <code>/usage</code> record nothing, so a Codex reading can sit
-            days behind the account&apos;s true position, which is why it says &quot;as of&quot;
-            rather than &quot;live&quot;. agy keeps its quota on the server and writes none of it
-            down, so ccmon runs <code>agy usage --json</code> every 5 minutes and agy asks with its
-            own sign-in; ccmon never sees agy&apos;s credentials.
-          </>
-        )}
-      </Hint>
     </Panel>
   );
 }

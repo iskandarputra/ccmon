@@ -17,7 +17,6 @@ interface Command {
   run: () => void;
 }
 
-/** Subsequence match (chars of `q` appear in order in `text`) — cheap fuzzy. */
 function matches(q: string, text: string): boolean {
   if (!q) return true;
   const t = text.toLowerCase();
@@ -32,6 +31,7 @@ function matches(q: string, text: string): boolean {
 
 export function CommandPalette() {
   const setView = useUsageStore((s) => s.setView);
+  const setAnalyticsTab = useUsageStore((s) => s.setAnalyticsTab);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -46,6 +46,24 @@ export function CommandPalette() {
     }));
     const privacy = useUsageStore.getState().settings?.privacyMode;
     const actions: Command[] = [
+      {
+        id: 'analytics-whatif',
+        title: 'Analytics: Models & What-If Re-pricing',
+        hint: 'lens',
+        run: () => {
+          setAnalyticsTab('models');
+          setView('insights');
+        },
+      },
+      {
+        id: 'analytics-blocks',
+        title: 'Analytics: 5-Hour Blocks & Burn Rate',
+        hint: 'lens',
+        run: () => {
+          setAnalyticsTab('blocks');
+          setView('insights');
+        },
+      },
       {
         id: 'advisor-ask',
         title: 'Ask AI Usage Advisor (⌘J)',
@@ -77,13 +95,13 @@ export function CommandPalette() {
       },
       {
         id: 'pricing',
-        title: 'Refresh pricing',
+        title: 'Refresh pricing catalog',
         hint: 'action',
         run: () => void window.ccmon?.refreshPricing(),
       },
       {
         id: 'currency',
-        title: 'Refresh currency rates',
+        title: 'Refresh currency exchange rates',
         hint: 'action',
         run: () => void window.ccmon?.refreshCurrency(),
       },
@@ -119,14 +137,13 @@ export function CommandPalette() {
       },
     ];
     return [...nav, ...actions];
-  }, [setView]);
+  }, [setView, setAnalyticsTab]);
 
   const filtered = useMemo(
     () => commands.filter((c) => matches(query, c.title)),
     [commands, query],
   );
 
-  // global Cmd/Ctrl-K or custom open event toggles the palette
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -143,7 +160,6 @@ export function CommandPalette() {
     };
   }, []);
 
-  // reset + focus when opening
   useEffect(() => {
     if (open) {
       setQuery('');
@@ -184,13 +200,13 @@ export function CommandPalette() {
           className="cmdk-input"
           type="text"
           value={query}
-          placeholder="jump to a view or run an action…"
+          placeholder="Jump to a view or run an action…"
           spellCheck={false}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />
         <ul className="cmdk-list">
-          {filtered.length === 0 && <li className="cmdk-empty">no matches</li>}
+          {filtered.length === 0 && <li className="cmdk-empty">No matching commands</li>}
           {filtered.map((c, i) => (
             <li
               key={c.id}

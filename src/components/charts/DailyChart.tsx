@@ -1,13 +1,7 @@
 /**
  * @file DailyChart.tsx
- * @brief Spend (or tokens) per day: bone bars, today in the signal colour.
+ * @brief Spend (or tokens) per day with clear semantic colors and click-to-drilldown.
  * @author Iskandar Putra <www.iskandarputra.com>
- *
- * Every past day is drawn in one quiet tone so the eye goes straight to the
- * two things that change what you do next: today (the accent) and the days
- * that ran above your own average (full-strength bone). Tokens mode stacks
- * the four token kinds, because "more tokens" alone hides whether the extra
- * was cheap cache reads or expensive output.
  */
 
 import { useState } from 'react';
@@ -47,7 +41,7 @@ function DayTip({ active, payload, avg }: DayTipProps) {
       </div>
       {vsAvg != null && (
         <div className="tip-row">
-          <span>vs your average</span>
+          <span>vs average</span>
           <b>
             {vsAvg >= 0 ? '+' : ''}
             {vsAvg.toFixed(0)}%
@@ -78,13 +72,18 @@ function DayTip({ active, payload, avg }: DayTipProps) {
   );
 }
 
-export function DailyChart({ height = 250 }: { height?: number }) {
+export function DailyChart({
+  height = 248,
+  onSelectDay,
+}: {
+  height?: number;
+  onSelectDay?: (date: string) => void;
+}) {
   const days = useUsageStore((s) => s.snapshot?.days) || [];
   const range = useUsageStore((s) => s.snapshot?.range);
   const todayKey = useUsageStore((s) => s.snapshot?.today.date);
   const [mode, setMode] = useState<'cost' | 'tokens'>('cost');
-  // a bounded range already sizes the daily series; only the unbounded default
-  // trims to the last 30 days for the at-a-glance chart
+
   const isAll = !range || range.preset === 'all';
   const data = isAll ? days.slice(-30) : days;
 
@@ -97,22 +96,24 @@ export function DailyChart({ height = 250 }: { height?: number }) {
     d.date === todayKey
       ? 'var(--accent)'
       : d.cost > avgCost
-        ? 'var(--chart-2)'
-        : withAlpha('var(--chart-2)', 0.38);
+        ? withAlpha('var(--accent)', 0.72)
+        : withAlpha('var(--chart-2)', 0.45);
 
   return (
     <Panel
-      title={isAll ? 'spend per day · 30 days' : `spend per day · ${range.label}`}
+      title={isAll ? 'Daily spend · 30 days' : `Daily spend · ${range.label}`}
       right={
         <div className="dc-head">
+          {onSelectDay && <span className="panel-note">Click a bar to inspect</span>}
           <div className="pills">
             {(['cost', 'tokens'] as const).map((m) => (
               <button
+                type="button"
                 key={m}
                 className={`pill ${mode === m ? 'is-active' : ''}`}
                 onClick={() => setMode(m)}
               >
-                {m}
+                {m === 'cost' ? 'Cost' : 'Tokens'}
               </button>
             ))}
           </div>
@@ -121,15 +122,15 @@ export function DailyChart({ height = 250 }: { height?: number }) {
     >
       <dl className="dc-readout">
         <div>
-          <dt>total</dt>
+          <dt>Total</dt>
           <dd>{fmtUSD(total)}</dd>
         </div>
         <div>
-          <dt>per active day</dt>
+          <dt>Avg / active day</dt>
           <dd>{fmtUSD(avgCost)}</dd>
         </div>
         <div>
-          <dt>active days</dt>
+          <dt>Active days</dt>
           <dd>
             {active.length}
             <span> / {data.length}</span>
@@ -137,7 +138,7 @@ export function DailyChart({ height = 250 }: { height?: number }) {
         </div>
         {peak && peak.cost > 0 && (
           <div>
-            <dt>peak</dt>
+            <dt>Peak day</dt>
             <dd>
               {fmtUSD(peak.cost)}
               <span> {dayLabel(peak.date)}</span>
@@ -149,7 +150,11 @@ export function DailyChart({ height = 250 }: { height?: number }) {
         <BarChart
           data={data}
           margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
-          barCategoryGap="22%"
+          barCategoryGap="24%"
+          onClick={(state) => {
+            if (onSelectDay && state?.activeLabel) onSelectDay(String(state.activeLabel));
+          }}
+          style={onSelectDay ? { cursor: 'pointer' } : undefined}
         >
           <CartesianGrid vertical={false} stroke="var(--line-soft)" />
           <XAxis
@@ -158,7 +163,7 @@ export function DailyChart({ height = 250 }: { height?: number }) {
             tick={AXIS_TICK}
             axisLine={{ stroke: 'var(--line)' }}
             tickLine={false}
-            minTickGap={30}
+            minTickGap={28}
           />
           <YAxis
             orientation="right"
@@ -173,7 +178,7 @@ export function DailyChart({ height = 250 }: { height?: number }) {
             <ReferenceLine
               y={avgCost}
               stroke="var(--text-faint)"
-              strokeDasharray="2 4"
+              strokeDasharray="3 4"
               label={{
                 value: 'avg',
                 position: 'insideTopLeft',
@@ -184,19 +189,20 @@ export function DailyChart({ height = 250 }: { height?: number }) {
             />
           )}
           {mode === 'cost' ? (
-            <Bar dataKey="cost" maxBarSize={22} isAnimationActive={false}>
+            <Bar dataKey="cost" maxBarSize={22} radius={[3, 3, 0, 0]} isAnimationActive={false}>
               {data.map((d) => (
                 <Cell key={d.date} fill={tone(d)} />
               ))}
             </Bar>
           ) : (
-            (['read', 'write', 'in', 'out'] as const).map((k) => (
+            (['read', 'write', 'in', 'out'] as const).map((k, idx) => (
               <Bar
                 key={k}
                 dataKey={k}
                 stackId="t"
                 fill={TOKEN_COLORS[k]}
                 maxBarSize={22}
+                radius={idx === 3 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
                 isAnimationActive={false}
               />
             ))

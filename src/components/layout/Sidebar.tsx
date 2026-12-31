@@ -1,8 +1,7 @@
 /**
  * @file Sidebar.tsx
- * @brief View navigation: the tab row inside the title bar. The file keeps its
- *        old name because scripts/promo/views.ts parses VIEWS and the render
- *        below out of it.
+ * @brief Collapsible left navigation rail. Keeps VIEWS/CORE_VIEWS/VIEW_KEYS
+ *        exports intact so scripts/promo/views.ts and hotkeys stay in lockstep.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
@@ -16,21 +15,21 @@ export interface ViewDef {
 }
 
 export const CORE_VIEWS: ViewDef[] = [
-  { id: 'overview', label: 'pulse' },
-  { id: 'insights', label: 'analytics' },
-  { id: 'projects', label: 'projects' },
-  { id: 'accounts', label: 'accounts' },
+  { id: 'overview', label: 'Pulse' },
+  { id: 'insights', label: 'Analytics' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'accounts', label: 'Accounts' },
 ];
 
 export const VIEWS: ViewDef[] = [
   ...CORE_VIEWS,
-  { id: 'spatial', label: '3d canvas' },
-  { id: 'advisor', label: 'ai advisor' },
-  { id: 'sessions', label: 'sessions' },
-  { id: 'blocks', label: 'blocks' },
-  { id: 'models', label: 'models' },
-  { id: 'links', label: 'resources' },
-  { id: 'settings', label: 'settings' },
+  { id: 'spatial', label: '3D Studio' },
+  { id: 'advisor', label: 'AI Advisor' },
+  { id: 'sessions', label: 'Sessions' },
+  { id: 'blocks', label: 'Blocks' },
+  { id: 'models', label: 'Models' },
+  { id: 'links', label: 'Resources' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 export interface NavGroup {
@@ -38,14 +37,6 @@ export interface NavGroup {
   items: ViewDef[];
 }
 
-/**
- * The key that selects VIEWS[i], and the badge NavItem prints for it. ONE
- * alphabet, exported, because the badge and `App.tsx#useViewHotkeys` used to
- * derive their own: the badge printed '0'/'-' for the last two views while the
- * handler did `Number(e.key) - 1`, which is -1 for '0' and NaN for '-'. Both
- * badges promised a key that did nothing. Anything reading a view hotkey must
- * come through here.
- */
 export const VIEW_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='] as const;
 
 /** The key for a position in VIEWS, or '' past the end of the alphabet. */
@@ -66,12 +57,13 @@ function NavItem({ view, index, active, onSelect }: NavItemProps) {
   const key = hotkeyFor(index);
   return (
     <button
+      type="button"
       className={`nav-item ${active ? 'is-active' : ''}`}
       onClick={() => onSelect(view.id)}
       title={key ? `${view.label} (${key})` : view.label}
       aria-current={active ? 'page' : undefined}
     >
-      <Glyph className="nav-icon" size={13}>
+      <Glyph className="nav-icon" size={15}>
         {VIEW_GLYPHS[view.id]}
       </Glyph>
       <span className="nav-label">{view.label}</span>
@@ -80,50 +72,62 @@ function NavItem({ view, index, active, onSelect }: NavItemProps) {
   );
 }
 
-/**
- * Position of a view in VIEWS — which is exactly the hotkey `useViewHotkeys`
- * binds it to. The secondary groups below render views out of VIEWS order, so
- * they MUST look their index up rather than count their own children: the
- * hardcoded 5/6/11 this replaces printed 6/7/= on keys that were really 5/6/-.
- */
 const viewIndex = (id: ViewId): number => VIEWS.findIndex((v) => v.id === id);
 
 export function Sidebar() {
   const view = useUsageStore((s) => s.view);
   const setView = useUsageStore((s) => s.setView);
 
+  // Map legacy orphaned hotkey views to their parent sidebar highlight so users
+  // never feel lost without an active nav indicator.
+  const activeFor = (id: ViewId) => {
+    if (view === id) return true;
+    if (id === 'insights' && (view === 'models' || view === 'blocks' || view === 'activity'))
+      return true;
+    if (id === 'projects' && view === 'sessions') return true;
+    if (id === 'settings' && view === 'links') return true;
+    return false;
+  };
+
   const groups: NavGroup[] = [{ name: 'Workspace', items: CORE_VIEWS }];
 
   return (
-    <nav className="topnav" aria-label="views" onDoubleClick={(e) => e.stopPropagation()}>
-      {groups.map((group) => (
-        <div key={group.name} className="nav-group" role="group" aria-label={group.name}>
-          {group.items.map((v, i) => (
-            <NavItem key={v.id} view={v} index={i} active={view === v.id} onSelect={setView} />
-          ))}
+    <aside className="sidebar" aria-label="Navigation">
+      <nav className="nav-stack" aria-label="views">
+        {groups.map((group) => (
+          <div key={group.name} className="nav-group" role="group" aria-label={group.name}>
+            <span className="nav-group-label">{group.name}</span>
+            {group.items.map((v, i) => (
+              <NavItem key={v.id} view={v} index={i} active={activeFor(v.id)} onSelect={setView} />
+            ))}
+          </div>
+        ))}
+
+        <div className="nav-group nav-group-secondary" role="group" aria-label="Tools">
+          <span className="nav-group-label">Tools</span>
+          <NavItem
+            view={{ id: 'spatial', label: '3D Studio' }}
+            index={viewIndex('spatial')}
+            active={activeFor('spatial')}
+            onSelect={setView}
+          />
+          <NavItem
+            view={{ id: 'advisor', label: 'AI Advisor' }}
+            index={viewIndex('advisor')}
+            active={activeFor('advisor')}
+            onSelect={setView}
+          />
         </div>
-      ))}
-      <span className="nav-sep" aria-hidden="true" />
-      <div className="nav-group nav-group-secondary" role="group" aria-label="Tools">
+      </nav>
+
+      <div className="sidebar-foot" role="group" aria-label="System">
         <NavItem
-          view={{ id: 'spatial', label: '3d canvas' }}
-          index={viewIndex('spatial')}
-          active={view === 'spatial'}
-          onSelect={setView}
-        />
-        <NavItem
-          view={{ id: 'advisor', label: 'ai advisor' }}
-          index={viewIndex('advisor')}
-          active={view === 'advisor'}
-          onSelect={setView}
-        />
-        <NavItem
-          view={{ id: 'settings', label: 'settings' }}
+          view={{ id: 'settings', label: 'Settings' }}
           index={viewIndex('settings')}
-          active={view === 'settings'}
+          active={activeFor('settings')}
           onSelect={setView}
         />
       </div>
-    </nav>
+    </aside>
   );
 }

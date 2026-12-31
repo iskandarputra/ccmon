@@ -1,14 +1,15 @@
-/* ── Spatial 3D Canvas Stage ─────────────────────────────────────────────────── */
+/* ── 3D Studio Stage (.spa- prefix) ──────────────────────────────────────── */
 
 .spa-studio {
   position: relative;
   width: 100%;
-  height: calc(100vh - 78px);
-  border-radius: 3px;
+  height: calc(100vh - 120px);
+  min-height: 520px;
+  border-radius: var(--r-lg);
   overflow: hidden;
-  background: var(--bg0);
-  border: 1px solid var(--line);
-  box-shadow: none;
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--panel-shadow);
 }
 
 .spa-studio canvas {
@@ -19,18 +20,7 @@
   border-radius: inherit;
 }
 
-/* stage vignette overlay */
-.spa-studio::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  box-shadow: none;
-}
-
-/* ── Floating Top Control Bar ────────────────────────────────────────────── */
-
+/* Floating Top Control Bar */
 .spa-control-bar {
   position: absolute;
   top: 14px;
@@ -39,46 +29,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   z-index: 20;
   pointer-events: none;
 }
 
-.spa-mode-group {
+.spa-mode-group,
+.spa-plot-pills {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
-  background: color-mix(in srgb, var(--bg1) 85%, transparent);
+  background: color-mix(in srgb, var(--bg1) 88%, transparent);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--line);
-  border-radius: 2px;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
   pointer-events: auto;
-  box-shadow: none;
-}
-
-.spa-mode-btn {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-dim);
-  padding: 4px 10px;
-  border-radius: 2px;
-  transition: all 0.15s var(--ease-out);
-  border: 1px solid transparent;
-  text-transform: capitalize;
-}
-
-.spa-mode-btn:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--bg2) 65%, transparent);
-}
-
-.spa-mode-btn.is-active {
-  background: var(--bg2);
-  color: var(--text);
-  font-weight: 600;
-  border-color: var(--line);
-  box-shadow: none;
 }
 
 .spa-view-group {
@@ -88,274 +57,138 @@
   pointer-events: auto;
 }
 
-.spa-plot-pills {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  background: color-mix(in srgb, var(--bg1) 85%, transparent);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  box-shadow: none;
-}
-
+.spa-mode-btn,
 .spa-plot-btn {
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-dim);
-  padding: 4px 9px;
-  border-radius: 2px;
-  transition: all 0.15s var(--ease-out);
-  border: 1px solid transparent;
+  padding: 5px 10px;
+  border-radius: var(--r-sm);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
   text-transform: capitalize;
 }
-
+.spa-mode-btn:hover,
 .spa-plot-btn:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--bg2) 65%, transparent);
+  background: var(--wash-2);
 }
-
+.spa-mode-btn.is-active,
 .spa-plot-btn.is-active {
-  background: var(--bg2);
-  color: var(--text);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 600;
-  border-color: var(--line);
-  box-shadow: none;
 }
 
-.spa-orbit-btn {
+.spa-orbit-btn,
+.spa-reset-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bg1) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-dim);
-  padding: 5px 12px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--bg1) 85%, transparent);
-  border: 1px solid var(--line);
-  box-shadow: none;
-  transition: all 0.15s ease;
-  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
 }
-
-.spa-orbit-btn:hover {
+.spa-orbit-btn:hover,
+.spa-reset-btn:hover {
   color: var(--text);
-  border-color: var(--text-dim);
+  border-color: var(--line-strong);
+  background: var(--bg2);
 }
-
 .spa-orbit-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: var(--text-faint);
-  transition: all 0.2s ease;
 }
-
 .spa-orbit-dot.is-on {
-  background: var(--sage);
-  box-shadow: 0 0 8px var(--sage);
+  background: var(--ok);
 }
 
-/* ── Hover Telemetry HUD (Bottom Left) ──────────────────────────────────── */
-
+/* Bottom Left Inspect HUD */
 .spa-hud {
   position: absolute;
-  bottom: 18px;
-  left: 18px;
+  left: 16px;
+  bottom: 16px;
   z-index: 20;
-  min-width: 250px;
-  max-width: 320px;
-  padding: 12px 14px;
-  background: color-mix(in srgb, var(--bg1) 90%, transparent);
+  min-width: 210px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bg1) 92%, transparent);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--line);
-  border-radius: 2px;
-  box-shadow: none;
+  box-shadow: var(--shadow-md);
+  color: var(--text);
   pointer-events: none;
-  opacity: 0.85;
-  transition:
-    opacity 0.2s ease,
-    border-color 0.2s ease;
 }
-
-.spa-hud.is-on {
-  opacity: 1;
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-}
-
 .spa-hud-title {
-  font-family: var(--mono);
-  font-size: 11.5px;
+  font-family: var(--display);
+  font-size: 14px;
   font-weight: 600;
   color: var(--text);
-  margin-bottom: 6px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 4px;
 }
-
 .spa-hud-row {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  gap: 16px;
   font-family: var(--mono);
   font-size: 11px;
-  gap: 12px;
-  margin-top: 3px;
+  line-height: 1.6;
 }
-
 .spa-hud-row span {
   color: var(--text-faint);
 }
-
 .spa-hud-row b {
   color: var(--text);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: 600;
 }
-
 .spa-hud-hint {
-  font-family: var(--mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-faint);
 }
 
-/* ── Legend & Camera Tips (Bottom Right) ─────────────────────────────────── */
-
+/* Bottom Right Legend Pill */
 .spa-legend {
   position: absolute;
-  bottom: 18px;
-  right: 18px;
+  right: 16px;
+  bottom: 16px;
   z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: 2px;
+  text-align: right;
+  padding: 9px 13px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bg1) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-soft);
+  pointer-events: none;
   font-family: var(--mono);
   font-size: 11px;
+  line-height: 1.5;
   color: var(--text-dim);
-  background: color-mix(in srgb, var(--bg0) 85%, transparent);
-  padding: 6px 12px;
-  border-radius: 2px;
-  border: 1px solid var(--line-soft);
-  box-shadow: none;
-  pointer-events: none;
 }
-
-.spa-hint {
+.spa-legend-accent {
+  color: var(--accent);
+  font-weight: 600;
+}
+.spa-hint,
+.spa-legend-hint {
   font-size: 10px;
   color: var(--text-faint);
-}
-
-/* ── Ink & Signal: a drafting table ───────────────────────────────────────────
-   The stage bleeds to the content edges under one rule; the controls read as
-   annotations on the drawing, not floating glass toolbars. */
-
-.spa-studio {
-  height: calc(100vh - 170px);
-  min-height: 520px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-}
-.spa-control-bar {
-  top: 16px;
-  left: 0;
-  right: 0;
-}
-.spa-mode-group,
-.spa-plot-pills {
-  background: none;
-  border: 0;
-  padding: 0;
-  gap: 18px;
-}
-.spa-mode-btn,
-.spa-plot-btn {
-  position: relative;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 4px 0;
-  text-transform: lowercase;
-  letter-spacing: 0.04em;
-}
-.spa-mode-btn::after,
-.spa-plot-btn::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--dur-2) var(--ease-out);
-}
-.spa-mode-btn:hover,
-.spa-plot-btn:hover {
-  background: none;
-}
-.spa-mode-btn.is-active,
-.spa-plot-btn.is-active {
-  background: none;
-  border: 0;
-  color: var(--text);
-  box-shadow: none;
-}
-.spa-mode-btn.is-active::after,
-.spa-plot-btn.is-active::after {
-  transform: scaleX(1);
-}
-.spa-orbit-btn {
-  background: none;
-  border-radius: 0;
-}
-.spa-orbit-dot,
-.spa-orbit-dot.is-on {
-  border-radius: 0;
-  box-shadow: none;
-}
-.spa-hud {
-  background: var(--text);
-  color: var(--bg0);
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-.spa-hud-title {
-  color: var(--bg0);
-  font-family: var(--display);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.spa-hud-row span,
-.spa-hud-hint {
-  color: color-mix(in srgb, var(--bg0) 60%, transparent);
-}
-.spa-hud-row b {
-  color: var(--bg0);
-}
-.spa-hud:not(.is-on) {
-  background: none;
-  color: var(--text-faint);
-}
-.spa-hud:not(.is-on) .spa-hud-hint {
-  color: var(--text-faint);
-}
-.spa-legend {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spa-mode-btn::after,
-  .spa-plot-btn::after {
-    transition: none;
-  }
 }

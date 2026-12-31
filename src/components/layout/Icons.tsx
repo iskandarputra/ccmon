@@ -1,13 +1,7 @@
 /**
  * @file Icons.tsx
- * @brief The ccmon glyph set: square-cap, mitred 16px drafting strokes.
+ * @brief Unified 16px precision icon set for ccmon shell and views.
  * @author Iskandar Putra <www.iskandarputra.com>
- *
- * One alphabet for the whole app, drawn on a 16-unit grid with square caps
- * and mitred joins, so every glyph reads as the same hand. Rounded 24px stroke
- * icons are what every generic dashboard ships; these are deliberately
- * flatter, thinner and more technical. All paths use currentColor, so a glyph
- * takes its colour from wherever it sits.
  */
 
 import type { ReactNode, SVGProps } from 'react';
@@ -18,8 +12,8 @@ interface GlyphProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
   size?: number;
 }
 
-/** A 16-unit drafting glyph. */
-export function Glyph({ children, size = 14, className = '', ...rest }: GlyphProps) {
+/** A clean 16-unit precision icon. */
+export function Glyph({ children, size = 15, className = '', ...rest }: GlyphProps) {
   return (
     <svg
       className={`glyph ${className}`}
@@ -28,9 +22,9 @@ export function Glyph({ children, size = 14, className = '', ...rest }: GlyphPro
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.35"
-      strokeLinecap="square"
-      strokeLinejoin="miter"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       {...rest}
     >
@@ -42,66 +36,65 @@ export function Glyph({ children, size = 14, className = '', ...rest }: GlyphPro
 export const VIEW_GLYPHS: Record<ViewId, ReactNode> = {
   overview: (
     <>
-      <path d="M1.5 13.5h13" />
-      <path d="M4 13.5V9M8 13.5V3M12 13.5V6.5" />
+      <path d="M2 13.5h12" />
+      <path d="M4.2 13.5V9M8 13.5V3.5M11.8 13.5V6.8" />
     </>
   ),
   activity: <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />,
   insights: (
     <>
-      <path d="M2 13l4-5 3 2.5L14 3" />
-      <rect x="12.5" y="1.5" width="3" height="3" />
+      <path d="M2.2 12.2l3.8-4.4 2.8 2.4 5-6" />
+      <path d="M10.5 4.2h3.3v3.3" />
     </>
   ),
   spatial: (
     <>
-      <path d="M8 1.5l6 3.25v6.5L8 14.5l-6-3.25v-6.5z" />
-      <path d="M2 4.75L8 8l6-3.25M8 8v6.5" />
+      <path d="M8 1.8l5.6 3.1v6.2L8 14.2l-5.6-3.1V4.9z" />
+      <path d="M2.4 4.9L8 8l5.6-3.1M8 8v6.2" />
     </>
   ),
-  sessions: <path d="M2 4h1.5M6 4h8M2 8h1.5M6 8h8M2 12h1.5M6 12h5" />,
+  sessions: <path d="M2.5 4.5h1.5M6 4.5h7.5M2.5 8h1.5M6 8h7.5M2.5 11.5h1.5M6 11.5h5" />,
   blocks: (
     <>
-      <path d="M3 2h10M3 14h10" />
-      <path d="M4.5 2c0 3.5 3.5 4 3.5 6s-3.5 2.5-3.5 6M11.5 2c0 3.5-3.5 4-3.5 6s3.5 2.5 3.5 6" />
+      <path d="M3.5 2.5h9M3.5 13.5h9" />
+      <path d="M5 2.5c0 3 3 3.6 3 5.5s-3 2.5-3 5.5M11 2.5c0 3-3 3.6-3 5.5s3 2.5 3 5.5" />
     </>
   ),
   models: (
     <>
-      <rect x="4" y="4" width="8" height="8" />
-      <path d="M6.5 1.5V4M9.5 1.5V4M6.5 12v2.5M9.5 12v2.5M1.5 6.5H4M1.5 9.5H4M12 6.5h2.5M12 9.5h2.5" />
+      <rect x="4" y="4" width="8" height="8" rx="1.5" />
+      <path d="M6.5 1.8V4M9.5 1.8V4M6.5 12v2.2M9.5 12v2.2M1.8 6.5H4M1.8 9.5H4M12 6.5h2.2M12 9.5h2.2" />
     </>
   ),
   projects: (
     <>
-      <path d="M1.5 5.5h9v9h-9z" />
-      <path d="M5.5 3.5V1.5h9v9h-2" />
+      <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.6h4.6A1.5 1.5 0 0 1 14 6.1v5.4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
     </>
   ),
   accounts: (
     <>
-      <rect x="1.5" y="3" width="13" height="10" />
-      <circle cx="5.5" cy="8" r="1.6" />
-      <path d="M9 6.75h3.5M9 9.25h2" />
+      <rect x="1.8" y="3" width="12.4" height="10" rx="1.8" />
+      <circle cx="5.6" cy="8" r="1.5" />
+      <path d="M9 6.8h3M9 9.2h2.2" />
     </>
   ),
   advisor: (
     <>
-      <path d="M2 2.5h12v8H8.5L5 13.5v-3H2z" />
-      <path d="M8 4.5v4M6 6.5h4" />
+      <path d="M8 2l1.2 3.6L12.8 6.8 9.2 8 8 11.6 6.8 8 3.2 6.8l3.6-1.2z" />
+      <path d="M12.5 11.5l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z" />
     </>
   ),
   links: (
     <>
-      <path d="M9.5 1.5h5v5M14.5 1.5L7.5 8.5" />
-      <path d="M12 9.5v5H1.5V4h5" />
+      <path d="M9.5 2h4.5v4.5M14 2L7.5 8.5" />
+      <path d="M12 9.5v4.5H2V4h4.5" />
     </>
   ),
   settings: (
     <>
-      <path d="M1.5 4.5h13M1.5 11.5h13" />
-      <rect x="8.5" y="2.75" width="3" height="3.5" className="glyph-knob" />
-      <rect x="4" y="9.75" width="3" height="3.5" className="glyph-knob" />
+      <path d="M2 4.8h12M2 11.2h12" />
+      <circle cx="10" cy="4.8" r="1.8" className="glyph-knob" />
+      <circle cx="6" cy="11.2" r="1.8" className="glyph-knob" />
     </>
   ),
 };
@@ -110,34 +103,34 @@ export const VIEW_GLYPHS: Record<ViewId, ReactNode> = {
 export const G = {
   search: (
     <>
-      <circle cx="7" cy="7" r="4.75" />
-      <path d="M10.5 10.5l4 4" />
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="M10.5 10.5l3.5 3.5" />
     </>
   ),
   eye: (
     <>
-      <path d="M1 8s2.5-4.75 7-4.75S15 8 15 8s-2.5 4.75-7 4.75S1 8 1 8z" />
-      <circle cx="8" cy="8" r="1.75" />
+      <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" />
+      <circle cx="8" cy="8" r="1.7" />
     </>
   ),
   eyeOff: (
     <>
-      <path d="M1 8s2.5-4.75 7-4.75S15 8 15 8s-2.5 4.75-7 4.75S1 8 1 8z" />
-      <path d="M2 14L14 2" />
+      <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" />
+      <path d="M2.5 13.5L13.5 2.5" />
     </>
   ),
-  spark: (
-    <path d="M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4M4 4l1.75 1.75M10.25 10.25L12 12M12 4l-1.75 1.75M5.75 10.25L4 12" />
-  ),
+  spark: <path d="M8 2l1.2 3.6L12.8 6.8 9.2 8 8 11.6 6.8 8 3.2 6.8l3.6-1.2z" />,
   rescan: (
     <>
       <path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1" />
-      <path d="M13.5 1.5v3.5H10" />
+      <path d="M13.5 2v3h-3" />
     </>
   ),
-  folder: <path d="M1.5 3h5l1.5 2h6.5v8.5h-13z" />,
+  folder: (
+    <path d="M2 4.2A1.2 1.2 0 0 1 3.2 3h3l1.3 1.5h5.3A1.2 1.2 0 0 1 14 5.7v6.1a1.2 1.2 0 0 1-1.2 1.2H3.2A1.2 1.2 0 0 1 2 11.8z" />
+  ),
   min: <path d="M3 8h10" />,
-  max: <rect x="3.5" y="3.5" width="9" height="9" />,
+  max: <rect x="3.5" y="3.5" width="9" height="9" rx="1.2" />,
   close: <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />,
   island: (
     <>
@@ -145,23 +138,53 @@ export const G = {
       <circle cx="11.5" cy="8" r="1" />
     </>
   ),
-  arrowR: <path d="M2 8h11M9.5 4.5L13 8l-3.5 3.5" />,
+  arrowR: <path d="M2.5 8h11M9.5 4.5L13.5 8l-4 3.5" />,
   calendar: (
     <>
-      <rect x="1.5" y="3" width="13" height="11.5" />
-      <path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" />
+      <rect x="2" y="3.2" width="12" height="10.8" rx="1.5" />
+      <path d="M2 6.8h12M5.2 1.8v2.6M10.8 1.8v2.6" />
+    </>
+  ),
+  sidebar: (
+    <>
+      <rect x="1.8" y="2.5" width="12.4" height="11" rx="1.6" />
+      <path d="M5.8 2.5v11" />
+    </>
+  ),
+  chevronDown: <path d="M4 6l4 4 4-4" />,
+  check: <path d="M3.2 8.4l3 3 6.6-6.8" />,
+  info: (
+    <>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 7.4v3.4M8 5.2h.01" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="3.5" cy="8" r="1" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12.5" cy="8" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  expand: (
+    <>
+      <path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="6.2" cy="5.5" r="2.2" />
+      <path d="M2.2 13c.4-2.2 1.9-3.4 4-3.4s3.6 1.2 4 3.4" />
+      <path d="M11 4.2a2 2 0 0 1 0 3.4M12 9.8c1.3.4 2.1 1.4 2.3 3.2" />
     </>
   ),
 } satisfies Record<string, ReactNode>;
 
 /**
- * The ccmon mark, kept from the original: three rounded bars (sage, amber,
- * rose) under a live dot — the same drawing as the app icon
- * (`scripts/gen-icon.ts`), whose 1024-space geometry this reproduces. Colours
- * come from the theme's sage/amber/rose tokens so it follows the palette.
+ * The ccmon mark: three rounded bars (sage, amber, rose) under a live dot —
+ * matching scripts/gen-icon.ts.
  */
 export function BrandMark({ size = 18 }: { size?: number }) {
-  // gen-icon geometry divided by 51.2 (1024 → 20), then framed on the bars
   const bars = [
     { x: 5.66, top: 10.16, cls: 'brand-bar-1' },
     { x: 8.87, top: 6.45, cls: 'brand-bar-2' },

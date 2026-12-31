@@ -7,6 +7,7 @@
 
 import './advisor.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PageHeader } from '../components/layout/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { Hint } from '../components/ui/Hint';
 import { Markdown } from '../components/ui/Markdown';
@@ -70,11 +71,6 @@ const PROMPT_HINTS = [
   'Am I about to hit my 5-hour rolling session limit?',
   'What would my spend be on Sonnet 4.6 or Haiku?',
 ];
-
-interface ChatTurn extends AdvisorMessage {
-  /** marks an assistant turn that is actually an error notice */
-  error?: boolean;
-}
 
 /** small inline SVG wrapper so all glyphs share stroke styling */
 function Glyph({ children, className }: { children: ReactNode; className?: string }) {
@@ -143,7 +139,9 @@ export function AdvisorView() {
   const accounts = useUsageStore((s) => s.accounts);
   const limits = useUsageStore((s) => s.limits);
   const sourceDirs = useUsageStore((s) => s.sourceDirs);
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const turns = useUsageStore((s) => s.advisorTurns);
+  const appendTurn = useUsageStore((s) => s.appendAdvisorTurn);
+  const clearTurns = useUsageStore((s) => s.clearAdvisorTurns);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [thinkingStage, setThinkingStage] = useState(0);
@@ -227,19 +225,19 @@ export function AdvisorView() {
     const history: AdvisorMessage[] = turns
       .filter((t) => !t.error)
       .map(({ role, content }) => ({ role, content }));
-    setTurns((t) => [...t, { role: 'user', content: q }]);
+    appendTurn({ role: 'user', content: q });
     setDraft('');
     setBusy(true);
     const r = await window.ccmon?.askAdvisor(q, history, account ?? undefined);
     setBusy(false);
     if (!r) {
-      setTurns((t) => [...t, { role: 'assistant', content: 'advisor unavailable', error: true }]);
+      appendTurn({ role: 'assistant', content: 'Advisor unavailable', error: true });
       return;
     }
-    setTurns((t) =>
+    appendTurn(
       r.ok
-        ? [...t, { role: 'assistant', content: r.answer }]
-        : [...t, { role: 'assistant', content: r.error, error: true }],
+        ? { role: 'assistant', content: r.answer }
+        : { role: 'assistant', content: r.error, error: true },
     );
   }
 
@@ -250,243 +248,253 @@ export function AdvisorView() {
   ];
 
   return (
-    <div className="grid adv-grid">
-      <div className="g12 adv-col">
-        <Panel
-          className="adv-panel"
-          title={
-            <>
-              usage advisor{' '}
-              <Hint label="how this works">
-                Asks a Claude model about a privacy-preserving summary of your usage — totals,
-                per-model and per-project spend, cache stats, tool counts, and live plan limits.
-                Your transcripts, prompts, and code never leave your machine. It reuses your Claude
-                Code login; if it's expired, sign in from the accounts view.
-              </Hint>
-            </>
-          }
-          right={
-            <span className="adv-meta">
-              {turns.length > 0 && (
-                <button
-                  type="button"
-                  className="adv-newchat"
-                  onClick={() => setTurns([])}
-                  disabled={busy}
-                  title="start a new conversation"
-                >
-                  <Glyph className="adv-newchat-icon">
-                    <path d="M12 5v14M5 12h14" />
-                  </Glyph>
-                  new chat
-                </button>
-              )}
-              {candidates.length > 1 && (
-                <label
-                  className="adv-account"
-                  title="which account's Claude Code login spends this request — pick one with headroom to avoid rate limits"
-                >
-                  <span className="adv-account-cap" aria-hidden>
-                    acct
-                  </span>
-                  <select
-                    value={account ?? ''}
+    <>
+      <PageHeader
+        title="AI Advisor"
+        subtitle="Ask questions about your usage aggregates — transcripts never leave your machine"
+        showScope={false}
+        showRange={false}
+      />
+      <div className="grid adv-grid">
+        <div className="g12 adv-col">
+          <Panel
+            className="adv-panel"
+            title={
+              <>
+                Usage advisor{' '}
+                <Hint label="How this works">
+                  Asks a Claude model about a privacy-preserving summary of your usage — totals,
+                  per-model and per-project spend, cache stats, tool counts, and live plan limits.
+                  Your transcripts, prompts, and code never leave your machine. It reuses your
+                  Claude Code login; if it&apos;s expired, sign in from the Accounts view.
+                </Hint>
+              </>
+            }
+            right={
+              <span className="adv-meta">
+                {turns.length > 0 && (
+                  <button
+                    type="button"
+                    className="adv-newchat"
+                    onClick={clearTurns}
                     disabled={busy}
-                    onChange={(e) => setAccount(e.target.value)}
+                    title="Start a new conversation"
                   >
-                    {candidates.map((c) => (
-                      <option key={c.dir} value={c.dir}>
-                        {sourceLabel(c.dir)}
-                        {c.pct != null ? ` · ${Math.round(c.pct)}%` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <span className="adv-live-tag">
-                <span className="adv-live-radar" />
-                {model}
+                    <Glyph className="adv-newchat-icon">
+                      <path d="M12 5v14M5 12h14" />
+                    </Glyph>
+                    New chat
+                  </button>
+                )}
+                {candidates.length > 1 && (
+                  <label
+                    className="adv-account"
+                    title="which account's Claude Code login spends this request — pick one with headroom to avoid rate limits"
+                  >
+                    <span className="adv-account-cap" aria-hidden>
+                      acct
+                    </span>
+                    <select
+                      value={account ?? ''}
+                      disabled={busy}
+                      onChange={(e) => setAccount(e.target.value)}
+                    >
+                      {candidates.map((c) => (
+                        <option key={c.dir} value={c.dir}>
+                          {sourceLabel(c.dir)}
+                          {c.pct != null ? ` · ${Math.round(c.pct)}%` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <span className="adv-live-tag">
+                  <span className="adv-live-radar" />
+                  {model}
+                </span>
               </span>
-            </span>
-          }
-        >
-          {!snapshot ? (
-            <div className="adv-wait">
-              <span className="adv-wait-dot" />
-              waiting for the first scan to finish…
-            </div>
-          ) : (
-            <div className="adv-shell">
-              <div className="adv-scroll" ref={scrollRef}>
-                {turns.length === 0 ? (
-                  <div className="adv-intro">
-                    {/* Live Telemetry Ribbon */}
-                    <div className="adv-live-ribbon">
-                      <div className="adv-ribbon-pill is-glow" title="Prompt Cache Efficiency">
-                        <span className="adv-ribbon-dot is-green" />
-                        <span className="adv-ribbon-key">cache hit</span>
-                        <span className="adv-ribbon-val">
-                          {((snapshot.cache?.hitRate ?? 0) * 100).toFixed(0)}%
-                        </span>
-                        {snapshot.cache?.savedUSD ? (
-                          <span className="adv-ribbon-sub">
-                            ({fmtUSD(snapshot.cache.savedUSD)} saved)
+            }
+          >
+            {!snapshot ? (
+              <div className="adv-wait">
+                <span className="adv-wait-dot" />
+                waiting for the first scan to finish…
+              </div>
+            ) : (
+              <div className="adv-shell">
+                <div className="adv-scroll" ref={scrollRef}>
+                  {turns.length === 0 ? (
+                    <div className="adv-intro">
+                      {/* Live Telemetry Ribbon */}
+                      <div className="adv-live-ribbon">
+                        <div className="adv-ribbon-pill is-glow" title="Prompt Cache Efficiency">
+                          <span className="adv-ribbon-dot is-green" />
+                          <span className="adv-ribbon-key">cache hit</span>
+                          <span className="adv-ribbon-val">
+                            {((snapshot.cache?.hitRate ?? 0) * 100).toFixed(0)}%
                           </span>
-                        ) : null}
+                          {snapshot.cache?.savedUSD ? (
+                            <span className="adv-ribbon-sub">
+                              ({fmtUSD(snapshot.cache.savedUSD)} saved)
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="adv-ribbon-pill" title="7-Day Spend Velocity">
+                          <span className="adv-ribbon-dot is-amber" />
+                          <span className="adv-ribbon-key">7d spend</span>
+                          <span className="adv-ribbon-val">{fmtUSD(snapshot.week?.cost ?? 0)}</span>
+                        </div>
+                        <div className="adv-ribbon-pill" title="Blended Unit Cost">
+                          <span className="adv-ribbon-dot is-blue" />
+                          <span className="adv-ribbon-key">unit cost</span>
+                          <span className="adv-ribbon-val">
+                            $
+                            {(snapshot.totals?.tokens
+                              ? (snapshot.totals.cost / snapshot.totals.tokens) * 1_000_000
+                              : 0
+                            ).toFixed(1)}
+                            /M
+                          </span>
+                        </div>
                       </div>
-                      <div className="adv-ribbon-pill" title="7-Day Spend Velocity">
-                        <span className="adv-ribbon-dot is-amber" />
-                        <span className="adv-ribbon-key">7d spend</span>
-                        <span className="adv-ribbon-val">{fmtUSD(snapshot.week?.cost ?? 0)}</span>
+
+                      <div className="adv-hero">
+                        <span className="adv-hero-kicker">advisor · claude</span>
+                        <h2 className="adv-hero-title">Ask about your own numbers.</h2>
+                        <p className="adv-hero-sub">
+                          The advisor reads the totals on this screen, never your transcripts, and
+                          answers with the figures it used.
+                        </p>
                       </div>
-                      <div className="adv-ribbon-pill" title="Blended Unit Cost">
-                        <span className="adv-ribbon-dot is-blue" />
-                        <span className="adv-ribbon-key">unit cost</span>
-                        <span className="adv-ribbon-val">
-                          $
-                          {(snapshot.totals?.tokens
-                            ? (snapshot.totals.cost / snapshot.totals.tokens) * 1_000_000
-                            : 0
-                          ).toFixed(1)}
-                          /M
-                        </span>
+
+                      <div className="adv-suggest">
+                        {SUGGESTIONS.map((s, i) => (
+                          <button
+                            key={s.title}
+                            type="button"
+                            className="adv-chip"
+                            onClick={() => ask(s.prompt)}
+                          >
+                            <span className="adv-chip-num">0{i + 1}</span>
+                            <div className="adv-chip-body">
+                              <span className="adv-chip-title">{s.title}</span>
+                              <span className="adv-chip-desc">{s.desc}</span>
+                            </div>
+                          </button>
+                        ))}
                       </div>
                     </div>
-
-                    <div className="adv-hero">
-                      <span className="adv-hero-kicker">advisor · claude</span>
-                      <h2 className="adv-hero-title">Ask about your own numbers.</h2>
-                      <p className="adv-hero-sub">
-                        The advisor reads the totals on this screen, never your transcripts, and
-                        answers with the figures it used.
-                      </p>
-                    </div>
-
-                    <div className="adv-suggest">
-                      {SUGGESTIONS.map((s, i) => (
-                        <button
-                          key={s.title}
-                          type="button"
-                          className="adv-chip"
-                          onClick={() => ask(s.prompt)}
+                  ) : (
+                    <div className="adv-thread">
+                      {turns.map((t, i) => (
+                        <div
+                          key={i}
+                          className={`adv-turn adv-${t.role}${t.error ? ' is-error' : ''}`}
                         >
-                          <span className="adv-chip-num">0{i + 1}</span>
-                          <div className="adv-chip-body">
-                            <span className="adv-chip-title">{s.title}</span>
-                            <span className="adv-chip-desc">{s.desc}</span>
+                          {t.role === 'assistant' && AVATAR}
+                          <div className="adv-bubble">
+                            {t.role === 'assistant' && !t.error && (
+                              <div className="adv-bubble-actions">
+                                <CopyButton text={t.content} />
+                              </div>
+                            )}
+                            {t.role === 'assistant' && !t.error ? (
+                              <Markdown content={t.content} />
+                            ) : (
+                              t.content
+                            )}
                           </div>
+                        </div>
+                      ))}
+                      {busy && (
+                        <div className="adv-turn adv-assistant">
+                          {AVATAR}
+                          <div className="adv-bubble adv-thinking-box">
+                            <div className="adv-thinking-header">
+                              <span className="adv-thinking-wave">
+                                <span className="adv-bar" />
+                                <span className="adv-bar" />
+                                <span className="adv-bar" />
+                                <span className="adv-bar" />
+                              </span>
+                              <span className="adv-thinking-label">
+                                {thinkingMessages[thinkingStage]}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Quick follow-ups when thread is active */}
+                {turns.length > 0 && !busy && (
+                  <div className="adv-followup-tray">
+                    <span className="adv-followup-cap">Suggested follow-ups:</span>
+                    <div className="adv-followup-pills">
+                      {FOLLOW_UPS.map((f) => (
+                        <button
+                          key={f.label}
+                          type="button"
+                          className="adv-followup-chip"
+                          onClick={() => ask(f.prompt)}
+                        >
+                          {f.label}
                         </button>
                       ))}
                     </div>
                   </div>
-                ) : (
-                  <div className="adv-thread">
-                    {turns.map((t, i) => (
-                      <div
-                        key={i}
-                        className={`adv-turn adv-${t.role}${t.error ? ' is-error' : ''}`}
-                      >
-                        {t.role === 'assistant' && AVATAR}
-                        <div className="adv-bubble">
-                          {t.role === 'assistant' && !t.error && (
-                            <div className="adv-bubble-actions">
-                              <CopyButton text={t.content} />
-                            </div>
-                          )}
-                          {t.role === 'assistant' && !t.error ? (
-                            <Markdown content={t.content} />
-                          ) : (
-                            t.content
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    {busy && (
-                      <div className="adv-turn adv-assistant">
-                        {AVATAR}
-                        <div className="adv-bubble adv-thinking-box">
-                          <div className="adv-thinking-header">
-                            <span className="adv-thinking-wave">
-                              <span className="adv-bar" />
-                              <span className="adv-bar" />
-                              <span className="adv-bar" />
-                              <span className="adv-bar" />
-                            </span>
-                            <span className="adv-thinking-label">
-                              {thinkingMessages[thinkingStage]}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 )}
-              </div>
 
-              {/* Quick follow-ups when thread is active */}
-              {turns.length > 0 && !busy && (
-                <div className="adv-followup-tray">
-                  <span className="adv-followup-cap">Suggested follow-ups:</span>
-                  <div className="adv-followup-pills">
-                    {FOLLOW_UPS.map((f) => (
-                      <button
-                        key={f.label}
-                        type="button"
-                        className="adv-followup-chip"
-                        onClick={() => ask(f.prompt)}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <form
-                className={`adv-composer ${busy ? 'is-busy' : ''}`}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void ask(draft);
-                }}
-              >
-                <div className="adv-composer-box">
-                  <textarea
-                    ref={inputRef}
-                    className="adv-field"
-                    value={draft}
-                    rows={1}
-                    placeholder={
-                      placeholderText ? `Ask: "${placeholderText}"` : 'Ask about your usage…'
-                    }
-                    spellCheck={false}
-                    disabled={busy}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        void ask(draft);
+                <form
+                  className={`adv-composer ${busy ? 'is-busy' : ''}`}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void ask(draft);
+                  }}
+                >
+                  <div className="adv-composer-box">
+                    <textarea
+                      ref={inputRef}
+                      className="adv-field"
+                      value={draft}
+                      rows={1}
+                      placeholder={
+                        placeholderText ? `Ask: "${placeholderText}"` : 'Ask about your usage…'
                       }
-                    }}
-                  />
-                  <div className="adv-composer-footer">
-                    <span className="adv-composer-privacy">sends totals only · no transcripts</span>
-                    <button
-                      type="submit"
-                      className="adv-send"
-                      disabled={busy || !draft.trim()}
-                      title="send (Enter)"
-                    >
-                      <Glyph className="adv-send-icon">
-                        <path d="M5 12h13M12 5l7 7-7 7" />
-                      </Glyph>
-                    </button>
+                      spellCheck={false}
+                      disabled={busy}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          void ask(draft);
+                        }
+                      }}
+                    />
+                    <div className="adv-composer-footer">
+                      <span className="adv-composer-privacy">
+                        sends totals only · no transcripts
+                      </span>
+                      <button
+                        type="submit"
+                        className="adv-send"
+                        disabled={busy || !draft.trim()}
+                        title="send (Enter)"
+                      >
+                        <Glyph className="adv-send-icon">
+                          <path d="M5 12h13M12 5l7 7-7 7" />
+                        </Glyph>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </form>
-            </div>
-          )}
-        </Panel>
+                </form>
+              </div>
+            )}
+          </Panel>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

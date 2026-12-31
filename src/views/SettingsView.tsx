@@ -5,13 +5,14 @@
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { PageHeader } from '../components/layout/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { useUsageStore } from '../store/useUsageStore';
 import { updateSettings } from '../bootstrap';
 import { useNow } from '../hooks/useNow';
 import { fmtInt, fmtTok, relTime, tildify, sourceLabel, primarySource } from '../lib/format';
 import { CRYPTO_SYMBOLS } from '../lib/format';
-import { THEMES } from '../theme/themes';
+import { getTheme, THEMES } from '../theme/themes';
 import { ADVISOR_MODELS } from '../../shared/types';
 import { dayKeyFor, systemZone } from '../../shared/daykey';
 import { accountGroups } from '../../shared/tools';
@@ -210,7 +211,8 @@ export function SettingsView() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshingCur, setRefreshingCur] = useState(false);
   const [freshMeta, setFreshMeta] = useState<PricingMeta | null>(null);
-  const [showAllThemes, setShowAllThemes] = useState(false);
+  const [showAllThemes, setShowAllThemes] = useState(true);
+  const [themeMode, setThemeMode] = useState<'all' | 'dark' | 'light'>('all');
 
   const tokenLimit = settings?.tokenLimit;
   const [draft, setDraft] = useState(typeof tokenLimit === 'number' ? String(tokenLimit) : '');
@@ -306,528 +308,578 @@ export function SettingsView() {
     }
   }
 
+  const activeTheme = getTheme(settings.theme);
+  const filteredThemes = THEMES.filter((t) =>
+    themeMode === 'all' ? true : themeMode === 'dark' ? t.dark : !t.dark,
+  );
+
   return (
-    <div className="set-studio-layout">
-      {/* Left Sidebar Nav Rail */}
-      <aside className="set-sidebar-nav">
-        <button
-          type="button"
-          className={`set-nav-btn${activeTab === 'appearance' ? ' is-active' : ''}`}
-          onClick={() => setActiveTab('appearance')}
-        >
-          <Glyph className="set-nav-icon">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 3a9 9 0 0 1 9 9h-9z" />
-          </Glyph>
-          <span>Appearance</span>
-        </button>
+    <>
+      <PageHeader
+        title="Settings"
+        subtitle="Themes, display preferences, cost calculation, currencies, and exports"
+        showScope={false}
+        showRange={false}
+      />
+      <div className="set-studio-layout">
+        {/* Left Sidebar Nav Rail */}
+        <aside className="set-sidebar-nav">
+          <button
+            type="button"
+            className={`set-nav-btn${activeTab === 'appearance' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('appearance')}
+          >
+            <Glyph className="set-nav-icon">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3a9 9 0 0 1 9 9h-9z" />
+            </Glyph>
+            <span>Appearance</span>
+          </button>
 
-        <button
-          type="button"
-          className={`set-nav-btn${activeTab === 'limits' ? ' is-active' : ''}`}
-          onClick={() => setActiveTab('limits')}
-        >
-          <Glyph className="set-nav-icon">
-            <circle cx="12" cy="12" r="9" />
-            <polyline points="12 7 12 12 15.5 14" />
-          </Glyph>
-          <span>Limits &amp; Engine</span>
-        </button>
+          <button
+            type="button"
+            className={`set-nav-btn${activeTab === 'limits' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('limits')}
+          >
+            <Glyph className="set-nav-icon">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15.5 14" />
+            </Glyph>
+            <span>Limits &amp; Engine</span>
+          </button>
 
-        <button
-          type="button"
-          className={`set-nav-btn${activeTab === 'providers' ? ' is-active' : ''}`}
-          onClick={() => setActiveTab('providers')}
-        >
-          <Glyph className="set-nav-icon">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-          </Glyph>
-          <span>Currencies &amp; AI</span>
-        </button>
+          <button
+            type="button"
+            className={`set-nav-btn${activeTab === 'providers' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('providers')}
+          >
+            <Glyph className="set-nav-icon">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </Glyph>
+            <span>Currencies &amp; AI</span>
+          </button>
 
-        <button
-          type="button"
-          className={`set-nav-btn${activeTab === 'resources' ? ' is-active' : ''}`}
-          onClick={() => setActiveTab('resources')}
-        >
-          <Glyph className="set-nav-icon">
-            <path d="M4 4h16v16H4z" />
-            <path d="M4 9h16M9 4v16" />
-          </Glyph>
-          <span>Exports &amp; Data</span>
-        </button>
-      </aside>
+          <button
+            type="button"
+            className={`set-nav-btn${activeTab === 'resources' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('resources')}
+          >
+            <Glyph className="set-nav-icon">
+              <path d="M4 4h16v16H4z" />
+              <path d="M4 9h16M9 4v16" />
+            </Glyph>
+            <span>Exports &amp; Data</span>
+          </button>
+        </aside>
 
-      {/* Right Stage */}
-      <main className="set-stage">
-        {/* Tab 1: Appearance & Themes */}
-        {activeTab === 'appearance' && (
-          <div className="set-stage-grid">
-            <div style={{ gridColumn: '1 / -1' }}>
-              <Panel
-                title="themes &amp; color palette"
-                right={
-                  <div className="set-head">
-                    <span className="panel-note">{settings.theme}</span>
-                    <button
-                      type="button"
-                      className="set-reveal"
-                      onClick={() => setShowAllThemes((v) => !v)}
-                      aria-expanded={showAllThemes}
-                    >
-                      <span>{showAllThemes ? 'collapse' : `all themes · ${THEMES.length}`}</span>
-                      <Glyph className={`set-reveal-icon${showAllThemes ? ' is-open' : ''}`}>
-                        <path d="M6 9l6 6 6-6" />
-                      </Glyph>
-                    </button>
-                  </div>
-                }
-              >
-                <div className="set-themes">
-                  {THEMES.map((t, i) => {
-                    const active = t.id === settings.theme;
-                    if (!showAllThemes && i >= 8 && !active) return null;
-
-                    return (
+        {/* Right Stage */}
+        <main className="set-stage">
+          {/* Tab 1: Appearance & Themes */}
+          {activeTab === 'appearance' && (
+            <div className="set-stage-grid">
+              <div style={{ gridColumn: '1 / -1' }}>
+                <Panel
+                  title="Themes & color palette"
+                  right={
+                    <div className="set-head">
+                      <span className="panel-note">{activeTheme.name}</span>
+                      <div className="pills">
+                        {(['all', 'dark', 'light'] as const).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            className={`pill${themeMode === m ? ' is-active' : ''}`}
+                            onClick={() => {
+                              setThemeMode(m);
+                              setShowAllThemes(true);
+                            }}
+                          >
+                            {m === 'all'
+                              ? `All (${THEMES.length})`
+                              : m === 'dark'
+                                ? `Dark (${THEMES.filter((t) => t.dark).length})`
+                                : `Light (${THEMES.filter((t) => !t.dark).length})`}
+                          </button>
+                        ))}
+                      </div>
                       <button
-                        key={t.id}
                         type="button"
-                        className={`set-theme-card${active ? ' is-active' : ''}`}
-                        onClick={() => updateSettings({ theme: t.id })}
-                        title={`Switch to ${t.name}`}
+                        className="set-reveal"
+                        onClick={() => setShowAllThemes((v) => !v)}
+                        aria-expanded={showAllThemes}
                       >
-                        <span
-                          className="set-theme-strip"
-                          style={{ backgroundColor: t.tokens.bg0 }}
-                          aria-hidden="true"
-                        >
-                          <b style={{ color: t.tokens.text }}>Aa</b>
-                          <span className="set-theme-bars">
-                            {SWATCH_KEYS.map((k) => (
-                              <i key={k} style={{ backgroundColor: t.tokens[k] }} />
-                            ))}
-                          </span>
-                        </span>
-                        <span className="set-theme-meta">
-                          <span className="set-theme-name">
-                            {t.name}
-                            {active && <em>active</em>}
-                          </span>
-                          <span className="set-theme-desc">{t.description}</span>
-                        </span>
+                        <span>{showAllThemes ? 'Compact' : `All · ${THEMES.length}`}</span>
+                        <Glyph className={`set-reveal-icon${showAllThemes ? ' is-open' : ''}`}>
+                          <path d="M6 9l6 6 6-6" />
+                        </Glyph>
                       </button>
-                    );
-                  })}
-                </div>
-              </Panel>
-            </div>
+                    </div>
+                  }
+                >
+                  <div className="set-themes">
+                    {filteredThemes.map((t, i) => {
+                      const active = t.id === settings.theme;
+                      if (!showAllThemes && i >= 8 && !active) return null;
 
-            <div className="set-col">
-              <Panel title="display preferences">
-                <Toggle
-                  checked={settings.compactNumbers}
-                  onChange={(v) => updateSettings({ compactNumbers: v })}
-                  label="compact numbers"
-                  note="Abbreviate large figures (e.g. 1.2M tokens instead of 1,234,567)"
-                />
-                <div className="set-divider" />
-                <Toggle
-                  checked={settings.privacyMode}
-                  onChange={(v) => updateSettings({ privacyMode: v })}
-                  label="privacy mode (⌘P)"
-                  note="Blank money figures ($•••) for screen sharing, streams, and screenshots"
-                />
-              </Panel>
-            </div>
-
-            <div className="set-col">
-              <Panel title="window &amp; desktop behavior">
-                <Toggle
-                  checked={settings.closeToTray}
-                  onChange={(v) => updateSettings({ closeToTray: v })}
-                  label="close to system tray"
-                  note="Closing the main window keeps ccmon monitoring in the background"
-                />
-                <div className="set-divider" />
-                <Toggle
-                  checked={settings.island}
-                  onChange={(v) => updateSettings({ island: v })}
-                  label="island"
-                  note="A small always-on-top pill at the top centre of the screen; hover it for the detail. It stays running when you close the main window."
-                />{' '}
-                <div className="set-divider" />
-                <Toggle
-                  checked={settings.notifyNearCap}
-                  onChange={(v) => updateSettings({ notifyNearCap: v })}
-                  label="desktop near-cap alerts"
-                  note="Send a desktop notification when an account reaches 90% of its rate limit"
-                />
-              </Panel>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 2: Limits & Engine */}
-        {activeTab === 'limits' && (
-          <div className="set-stage-grid">
-            <div className="set-col">
-              <Panel title="cost calculation mode">
-                {!hasRecordedCosts && settings.costMode === 'display' && (
-                  <div className="set-err">
-                    Every figure reads $0.00: this mode shows only costs recorded by the CLI, and
-                    your transcripts contain none. Switch to calculate.
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          className={`set-theme-card${active ? ' is-active' : ''}`}
+                          onClick={() => updateSettings({ theme: t.id })}
+                          title={`Switch to ${t.name}`}
+                        >
+                          <span
+                            className="set-theme-strip"
+                            style={{
+                              backgroundColor: t.tokens.bg0,
+                              borderBottomColor: t.tokens.line,
+                            }}
+                            aria-hidden="true"
+                          >
+                            <span
+                              className="set-theme-preview-card"
+                              style={{
+                                backgroundColor: t.tokens.bg1,
+                                borderColor: t.tokens.line,
+                              }}
+                            >
+                              <b style={{ color: t.tokens.text }}>Aa</b>
+                              <span
+                                className="set-theme-preview-pill"
+                                style={{ backgroundColor: t.tokens['chart-1'] }}
+                              />
+                            </span>
+                            <span className="set-theme-bars">
+                              {SWATCH_KEYS.map((k) => (
+                                <i key={k} style={{ backgroundColor: t.tokens[k] }} />
+                              ))}
+                            </span>
+                          </span>
+                          <span className="set-theme-meta">
+                            <span className="set-theme-name">
+                              {t.name}
+                              {active && <em>Active</em>}
+                            </span>
+                            <span className="set-theme-desc">{t.description}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-                <div className="set-radios">
-                  {COST_MODES.map((m) => (
-                    <Radio
-                      key={m.value}
-                      name="set-costmode"
-                      value={m.value}
-                      current={settings.costMode}
-                      onSelect={(v) => updateSettings({ costMode: v })}
-                      label={m.label}
-                      note={costModeNote(m.value, hasRecordedCosts)}
-                    />
-                  ))}
-                </div>
-              </Panel>
+                </Panel>
+              </div>
 
-              <Panel title="5-hour block window">
-                <div className="set-kv">
-                  <div>
-                    <span>window length</span>
-                    <select
-                      className="set-input set-currency"
-                      value={String(settings.blockHours ?? 5)}
-                      onChange={(e) =>
-                        updateSettings({
-                          blockHours: Number(e.target.value) === 5 ? null : Number(e.target.value),
-                        })
-                      }
-                    >
-                      {[1, 2, 3, 4, 5, 6, 8, 12, 24].map((h) => (
-                        <option key={h} value={h}>
-                          {h}h{h === 5 ? ' · Anthropic billing default' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="set-note">
-                  Only 5h matches Anthropic's rolling rate limit window. Other lengths reframe
-                  blocks as custom pacing sessions.
-                </div>
-              </Panel>
-            </div>
-
-            <div className="set-col">
-              <Panel title="token limit gauge">
-                <div className="set-radios">
-                  <Radio
-                    name="set-limit"
-                    value="max"
-                    current={limitMode}
-                    onSelect={selectLimit}
-                    label="max"
-                    note={
-                      maxBlockTokens
-                        ? `Largest completed block (${fmtTok(maxBlockTokens)} tok)`
-                        : 'Largest completed block'
-                    }
+              <div className="set-col">
+                <Panel title="display preferences">
+                  <Toggle
+                    checked={settings.compactNumbers}
+                    onChange={(v) => updateSettings({ compactNumbers: v })}
+                    label="compact numbers"
+                    note="Abbreviate large figures (e.g. 1.2M tokens instead of 1,234,567)"
                   />
-                  <div className="set-radio-row">
-                    <Radio
-                      name="set-limit"
-                      value="custom"
-                      current={limitMode}
-                      onSelect={selectLimit}
-                      label="custom"
-                      note="Fixed token budget per block"
-                    />
-                    <input
-                      className="set-input"
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="tokens"
-                      value={draft}
-                      disabled={limitMode !== 'custom'}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onBlur={commitDraft}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') e.currentTarget.blur();
-                      }}
-                    />
-                  </div>
-                  <Radio
-                    name="set-limit"
-                    value="off"
-                    current={limitMode}
-                    onSelect={selectLimit}
-                    label="off"
-                    note="Hide the limit gauge"
+                  <div className="set-divider" />
+                  <Toggle
+                    checked={settings.privacyMode}
+                    onChange={(v) => updateSettings({ privacyMode: v })}
+                    label="privacy mode (⌘P)"
+                    note="Blank money figures ($•••) for screen sharing, streams, and screenshots"
                   />
-                </div>
-                <div className="set-divider" />
-                <Toggle
-                  checked={settings.notifyNearCap}
-                  onChange={(v) => updateSettings({ notifyNearCap: v })}
-                  label="near-cap alerts"
-                  note="Desktop notification when an account reaches 90% of limit"
-                />
-              </Panel>
+                </Panel>
+              </div>
 
-              <Panel title="timezone &amp; day boundary">
-                <div className="set-kv">
-                  <div>
-                    <span>timezone</span>
-                    <select
-                      className="set-input set-currency"
-                      value={settings.timezone || ''}
-                      onChange={(e) => updateSettings({ timezone: e.target.value })}
-                    >
-                      <option value="">system · {SYSTEM_ZONE}</option>
-                      {ZONE_GROUPS.map(([region, zones]) => (
-                        <optgroup key={region} label={region}>
-                          {zones.map((z) => (
-                            <option key={z} value={z}>
-                              {z}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <span>today is</span>
-                    <b>{dayKeyFor(now, settings.timezone || null)}</b>
-                  </div>
-                </div>
-              </Panel>
+              <div className="set-col">
+                <Panel title="window &amp; desktop behavior">
+                  <Toggle
+                    checked={settings.closeToTray}
+                    onChange={(v) => updateSettings({ closeToTray: v })}
+                    label="close to system tray"
+                    note="Closing the main window keeps ccmon monitoring in the background"
+                  />
+                  <div className="set-divider" />
+                  <Toggle
+                    checked={settings.island}
+                    onChange={(v) => updateSettings({ island: v })}
+                    label="island"
+                    note="A small always-on-top pill at the top centre of the screen; hover it for the detail. It stays running when you close the main window."
+                  />{' '}
+                  <div className="set-divider" />
+                  <Toggle
+                    checked={settings.notifyNearCap}
+                    onChange={(v) => updateSettings({ notifyNearCap: v })}
+                    label="desktop near-cap alerts"
+                    note="Send a desktop notification when an account reaches 90% of its rate limit"
+                  />
+                </Panel>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Tab 3: Currencies & AI */}
-        {activeTab === 'providers' && (
-          <div className="set-stage-grid">
-            <div className="set-col">
-              <Panel title="display currency &amp; rates">
-                <div className="set-kv">
-                  <div>
-                    <span>currency</span>
-                    <select
-                      className="set-input set-currency"
-                      value={curCode}
-                      onChange={(e) => updateSettings({ currency: e.target.value })}
-                    >
-                      <optgroup label="fiat">
-                        {fiatCodes.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
+          {/* Tab 2: Limits & Engine */}
+          {activeTab === 'limits' && (
+            <div className="set-stage-grid">
+              <div className="set-col">
+                <Panel title="cost calculation mode">
+                  {!hasRecordedCosts && settings.costMode === 'display' && (
+                    <div className="set-err">
+                      Every figure reads $0.00: this mode shows only costs recorded by the CLI, and
+                      your transcripts contain none. Switch to calculate.
+                    </div>
+                  )}
+                  <div className="set-radios">
+                    {COST_MODES.map((m) => (
+                      <Radio
+                        key={m.value}
+                        name="set-costmode"
+                        value={m.value}
+                        current={settings.costMode}
+                        onSelect={(v) => updateSettings({ costMode: v })}
+                        label={m.label}
+                        note={costModeNote(m.value, hasRecordedCosts)}
+                      />
+                    ))}
+                  </div>
+                </Panel>
+
+                <Panel title="5-hour block window">
+                  <div className="set-kv">
+                    <div>
+                      <span>window length</span>
+                      <select
+                        className="set-input set-currency"
+                        value={String(settings.blockHours ?? 5)}
+                        onChange={(e) =>
+                          updateSettings({
+                            blockHours:
+                              Number(e.target.value) === 5 ? null : Number(e.target.value),
+                          })
+                        }
+                      >
+                        {[1, 2, 3, 4, 5, 6, 8, 12, 24].map((h) => (
+                          <option key={h} value={h}>
+                            {h}h{h === 5 ? ' · Anthropic billing default' : ''}
                           </option>
                         ))}
-                      </optgroup>
-                      {cryptoCodes.length > 0 && (
-                        <optgroup label="crypto">
-                          {cryptoCodes.map((c) => (
+                      </select>
+                    </div>
+                  </div>
+                  <div className="set-note">
+                    Only 5h matches Anthropic's rolling rate limit window. Other lengths reframe
+                    blocks as custom pacing sessions.
+                  </div>
+                </Panel>
+              </div>
+
+              <div className="set-col">
+                <Panel title="token limit gauge">
+                  <div className="set-radios">
+                    <Radio
+                      name="set-limit"
+                      value="max"
+                      current={limitMode}
+                      onSelect={selectLimit}
+                      label="max"
+                      note={
+                        maxBlockTokens
+                          ? `Largest completed block (${fmtTok(maxBlockTokens)} tok)`
+                          : 'Largest completed block'
+                      }
+                    />
+                    <div className="set-radio-row">
+                      <Radio
+                        name="set-limit"
+                        value="custom"
+                        current={limitMode}
+                        onSelect={selectLimit}
+                        label="custom"
+                        note="Fixed token budget per block"
+                      />
+                      <input
+                        className="set-input"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="tokens"
+                        value={draft}
+                        disabled={limitMode !== 'custom'}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onBlur={commitDraft}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') e.currentTarget.blur();
+                        }}
+                      />
+                    </div>
+                    <Radio
+                      name="set-limit"
+                      value="off"
+                      current={limitMode}
+                      onSelect={selectLimit}
+                      label="off"
+                      note="Hide the limit gauge"
+                    />
+                  </div>
+                  <div className="set-divider" />
+                  <Toggle
+                    checked={settings.notifyNearCap}
+                    onChange={(v) => updateSettings({ notifyNearCap: v })}
+                    label="near-cap alerts"
+                    note="Desktop notification when an account reaches 90% of limit"
+                  />
+                </Panel>
+
+                <Panel title="timezone &amp; day boundary">
+                  <div className="set-kv">
+                    <div>
+                      <span>timezone</span>
+                      <select
+                        className="set-input set-currency"
+                        value={settings.timezone || ''}
+                        onChange={(e) => updateSettings({ timezone: e.target.value })}
+                      >
+                        <option value="">system · {SYSTEM_ZONE}</option>
+                        {ZONE_GROUPS.map(([region, zones]) => (
+                          <optgroup key={region} label={region}>
+                            {zones.map((z) => (
+                              <option key={z} value={z}>
+                                {z}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <span>today is</span>
+                      <b>{dayKeyFor(now, settings.timezone || null)}</b>
+                    </div>
+                  </div>
+                </Panel>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 3: Currencies & AI */}
+          {activeTab === 'providers' && (
+            <div className="set-stage-grid">
+              <div className="set-col">
+                <Panel title="display currency &amp; rates">
+                  <div className="set-kv">
+                    <div>
+                      <span>currency</span>
+                      <select
+                        className="set-input set-currency"
+                        value={curCode}
+                        onChange={(e) => updateSettings({ currency: e.target.value })}
+                      >
+                        <optgroup label="fiat">
+                          {fiatCodes.map((c) => (
                             <option key={c} value={c}>
                               {c}
                             </option>
                           ))}
                         </optgroup>
-                      )}
-                    </select>
-                  </div>
-                  <div>
-                    <span>rate</span>
-                    <b>
-                      {curCode === 'USD'
-                        ? '1 · base'
-                        : curRate
-                          ? `${curRate < 0.01 ? curRate.toExponential(3) : curRate.toFixed(curRate < 10 ? 4 : 2)} per usd`
-                          : 'usd'}
-                    </b>
-                  </div>
-                  <button
-                    type="button"
-                    className="set-btn set-btn-icon"
-                    onClick={refreshCurrency}
-                    disabled={refreshingCur}
-                  >
-                    <Glyph className={`set-btn-glyph${refreshingCur ? ' is-spin' : ''}`}>
-                      {ICON_REFRESH}
-                    </Glyph>
-                    {refreshingCur ? 'refreshing…' : 'refresh rates'}
-                  </button>
-                </div>
-              </Panel>
-
-              <Panel title="pricing catalog">
-                <div className="set-kv">
-                  <div>
-                    <span>source</span>
-                    <b>{meta ? PRICING_SOURCES[meta.source] || meta.source : '—'}</b>
-                  </div>
-                  <div>
-                    <span>fetched</span>
-                    <b>{meta?.fetchedAt ? relTime(meta.fetchedAt, now) : '—'}</b>
-                  </div>
-                  <div>
-                    <span>models</span>
-                    <b>{meta ? fmtInt(meta.modelCount) : '—'}</b>
-                  </div>
-                  <button
-                    type="button"
-                    className="set-btn set-btn-icon"
-                    onClick={refreshPricing}
-                    disabled={refreshing}
-                  >
-                    <Glyph className={`set-btn-glyph${refreshing ? ' is-spin' : ''}`}>
-                      {ICON_REFRESH}
-                    </Glyph>
-                    {refreshing ? 'refreshing…' : 'update catalog'}
-                  </button>
-                </div>
-                <div className="set-divider" />
-                <Toggle
-                  checked={settings.pricingOffline}
-                  onChange={(v) => updateSettings({ pricingOffline: v })}
-                  label="offline mode"
-                  note="Use bundled snapshot, skipping daily background pricing fetch"
-                />
-              </Panel>
-            </div>
-
-            <div className="set-col">
-              <Panel title="ai advisor model">
-                <div className="set-kv">
-                  <div>
-                    <span>model</span>
-                    <select
-                      className="set-input"
-                      value={settings.aiModel}
-                      onChange={(e) => updateSettings({ aiModel: e.target.value })}
-                    >
-                      {ADVISOR_MODELS.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <p className="set-note">
-                  The Advisor answers queries about your aggregated usage. It uses your Claude Code
-                  login and sends zero raw code or prompts.
-                </p>
-              </Panel>
-
-              <Panel title="data directories">
-                {sourceGroups.length > 1 ? (
-                  <div className="set-radios">
-                    {sourceGroups.map(({ root, tool, dirs }) => {
-                      const acct = accounts?.[dirs[0]];
-                      const detail = [
-                        tildify(root),
-                        tool.label,
-                        acct?.plan ? `${acct.plan}${acct.tier ? ` ${acct.tier}` : ''}` : null,
-                        acct?.email,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ');
-                      return (
-                        <Toggle
-                          key={root}
-                          checked={dirs.some((d) => activeSources.has(d))}
-                          onChange={(v) => toggleSource(dirs, v)}
-                          label={sourceLabel(dirs[0])}
-                          note={detail}
-                        />
-                      );
-                    })}
-                  </div>
-                ) : sourceDirs?.length ? (
-                  <ul className="set-dirs">
-                    {sourceDirs.map((d) => (
-                      <li key={d}>{tildify(d)}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="set-empty">no source directories detected</p>
-                )}
-                <div className="set-actions">
-                  <button
-                    type="button"
-                    className="set-btn set-btn-icon"
-                    onClick={() => window.ccmon?.openDataDir()}
-                  >
-                    <Glyph className="set-btn-glyph">
-                      <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.2h6a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-                    </Glyph>
-                    open folder
-                  </button>
-                  <button
-                    type="button"
-                    className="set-btn set-btn-icon"
-                    onClick={() => window.ccmon?.rescan()}
-                  >
-                    <Glyph className="set-btn-glyph">{ICON_REFRESH}</Glyph>
-                    rescan
-                  </button>
-                </div>
-              </Panel>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 4: Exports & Resources */}
-        {activeTab === 'resources' && (
-          <div className="set-stage-grid">
-            <div className="set-col">
-              <ExportPanel />
-
-              <Panel title="about ccmon">
-                <div className="set-about">
-                  <span className="set-about-name">ccmon</span>
-                  <span className="set-about-ver">v{version || '1.13.0'}</span>
-                </div>
-                <p className="set-note">
-                  Live monitoring, rate limit forecasting, and multi-tenant analytics for Claude
-                  Code and OpenAI Codex CLI.
-                </p>
-                <div className="set-actions" style={{ marginTop: '12px' }}>
-                  <button
-                    type="button"
-                    className="set-btn"
-                    onClick={() => window.ccmon?.openUrl('https://github.com/iskandarputra/ccmon')}
-                  >
-                    GitHub Repository
-                  </button>
-                </div>
-              </Panel>
-            </div>
-
-            <div className="set-col">
-              <Panel title="official resources &amp; status">
-                <div className="set-links-grid">
-                  {OFFICIAL_LINKS.map((link) => (
+                        {cryptoCodes.length > 0 && (
+                          <optgroup label="crypto">
+                            {cryptoCodes.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    </div>
+                    <div>
+                      <span>rate</span>
+                      <b>
+                        {curCode === 'USD'
+                          ? '1 · base'
+                          : curRate
+                            ? `${curRate < 0.01 ? curRate.toExponential(3) : curRate.toFixed(curRate < 10 ? 4 : 2)} per usd`
+                            : 'usd'}
+                      </b>
+                    </div>
                     <button
                       type="button"
-                      key={link.url}
-                      className="set-link-card"
-                      onClick={() => window.ccmon?.openUrl(link.url)}
+                      className="set-btn set-btn-icon"
+                      onClick={refreshCurrency}
+                      disabled={refreshingCur}
                     >
-                      <b>{link.title}</b>
-                      <span>{link.host} ↗</span>
+                      <Glyph className={`set-btn-glyph${refreshingCur ? ' is-spin' : ''}`}>
+                        {ICON_REFRESH}
+                      </Glyph>
+                      {refreshingCur ? 'refreshing…' : 'refresh rates'}
                     </button>
-                  ))}
-                </div>
-              </Panel>
+                  </div>
+                </Panel>
+
+                <Panel title="pricing catalog">
+                  <div className="set-kv">
+                    <div>
+                      <span>source</span>
+                      <b>{meta ? PRICING_SOURCES[meta.source] || meta.source : '—'}</b>
+                    </div>
+                    <div>
+                      <span>fetched</span>
+                      <b>{meta?.fetchedAt ? relTime(meta.fetchedAt, now) : '—'}</b>
+                    </div>
+                    <div>
+                      <span>models</span>
+                      <b>{meta ? fmtInt(meta.modelCount) : '—'}</b>
+                    </div>
+                    <button
+                      type="button"
+                      className="set-btn set-btn-icon"
+                      onClick={refreshPricing}
+                      disabled={refreshing}
+                    >
+                      <Glyph className={`set-btn-glyph${refreshing ? ' is-spin' : ''}`}>
+                        {ICON_REFRESH}
+                      </Glyph>
+                      {refreshing ? 'refreshing…' : 'update catalog'}
+                    </button>
+                  </div>
+                  <div className="set-divider" />
+                  <Toggle
+                    checked={settings.pricingOffline}
+                    onChange={(v) => updateSettings({ pricingOffline: v })}
+                    label="offline mode"
+                    note="Use bundled snapshot, skipping daily background pricing fetch"
+                  />
+                </Panel>
+              </div>
+
+              <div className="set-col">
+                <Panel title="ai advisor model">
+                  <div className="set-kv">
+                    <div>
+                      <span>model</span>
+                      <select
+                        className="set-input"
+                        value={settings.aiModel}
+                        onChange={(e) => updateSettings({ aiModel: e.target.value })}
+                      >
+                        {ADVISOR_MODELS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <p className="set-note">
+                    The Advisor answers queries about your aggregated usage. It uses your Claude
+                    Code login and sends zero raw code or prompts.
+                  </p>
+                </Panel>
+
+                <Panel title="data directories">
+                  {sourceGroups.length > 1 ? (
+                    <div className="set-radios">
+                      {sourceGroups.map(({ root, tool, dirs }) => {
+                        const acct = accounts?.[dirs[0]];
+                        const detail = [
+                          tildify(root),
+                          tool.label,
+                          acct?.plan ? `${acct.plan}${acct.tier ? ` ${acct.tier}` : ''}` : null,
+                          acct?.email,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ');
+                        return (
+                          <Toggle
+                            key={root}
+                            checked={dirs.some((d) => activeSources.has(d))}
+                            onChange={(v) => toggleSource(dirs, v)}
+                            label={sourceLabel(dirs[0])}
+                            note={detail}
+                          />
+                        );
+                      })}
+                    </div>
+                  ) : sourceDirs?.length ? (
+                    <ul className="set-dirs">
+                      {sourceDirs.map((d) => (
+                        <li key={d}>{tildify(d)}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="set-empty">no source directories detected</p>
+                  )}
+                  <div className="set-actions">
+                    <button
+                      type="button"
+                      className="set-btn set-btn-icon"
+                      onClick={() => window.ccmon?.openDataDir()}
+                    >
+                      <Glyph className="set-btn-glyph">
+                        <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.2h6a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+                      </Glyph>
+                      open folder
+                    </button>
+                    <button
+                      type="button"
+                      className="set-btn set-btn-icon"
+                      onClick={() => window.ccmon?.rescan()}
+                    >
+                      <Glyph className="set-btn-glyph">{ICON_REFRESH}</Glyph>
+                      rescan
+                    </button>
+                  </div>
+                </Panel>
+              </div>
             </div>
-          </div>
-        )}
-      </main>
-    </div>
+          )}
+
+          {/* Tab 4: Exports & Resources */}
+          {activeTab === 'resources' && (
+            <div className="set-stage-grid">
+              <div className="set-col">
+                <ExportPanel />
+
+                <Panel title="about ccmon">
+                  <div className="set-about">
+                    <span className="set-about-name">ccmon</span>
+                    <span className="set-about-ver">v{version || '1.18.0'}</span>
+                  </div>
+                  <p className="set-note">
+                    Live monitoring, rate limit forecasting, and multi-tenant analytics for Claude
+                    Code and OpenAI Codex CLI.
+                  </p>
+                  <div className="set-actions" style={{ marginTop: '12px' }}>
+                    <button
+                      type="button"
+                      className="set-btn"
+                      onClick={() =>
+                        window.ccmon?.openUrl('https://github.com/iskandarputra/ccmon')
+                      }
+                    >
+                      GitHub Repository
+                    </button>
+                  </div>
+                </Panel>
+              </div>
+
+              <div className="set-col">
+                <Panel title="official resources &amp; status">
+                  <div className="set-links-grid">
+                    {OFFICIAL_LINKS.map((link) => (
+                      <button
+                        type="button"
+                        key={link.url}
+                        className="set-link-card"
+                        onClick={() => window.ccmon?.openUrl(link.url)}
+                      >
+                        <b>{link.title}</b>
+                        <span>{link.host} ↗</span>
+                      </button>
+                    ))}
+                  </div>
+                </Panel>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </>
   );
 }

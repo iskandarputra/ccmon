@@ -1,283 +1,168 @@
-/* ── sessions view ─────────────────────────────────────────────────────────
-   table of recent sessions: search, sortable columns, context gauges.
-   all classes prefixed .ses-
-   ──────────────────────────────────────────────────────────────────────── */
+/* ── Sessions Table (.ses- prefix) ───────────────────────────────────────── */
 
-/* header row: search + count + filtered total */
-
-.ses-head {
+.ses-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px 16px;
-  min-width: 0;
+  gap: 10px;
 }
-
-/* search field — icon + input wrapped in a single pill */
 
 .ses-search {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--bg0);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  padding: 5px 12px;
-  width: clamp(180px, 26vw, 280px);
-  transition: all 0.15s ease;
-}
-.ses-search:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 .ses-search-icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
+  position: absolute;
+  left: 9px;
+  width: 13px;
+  height: 13px;
   color: var(--text-faint);
-  transition: color 0.15s ease;
+  pointer-events: none;
 }
-.ses-search:focus-within .ses-search-icon {
-  color: var(--accent);
-}
-.ses-search-input {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
+.ses-input {
+  height: 30px;
+  width: 220px;
+  padding: 0 10px 0 28px;
+  border-radius: var(--r-sm);
+  background: var(--bg0);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
   color: var(--text);
-  background: transparent;
-  border: none;
-  padding: 0;
+}
+.ses-input:focus {
   outline: none;
+  border-color: var(--accent);
 }
-.ses-search-input::placeholder {
-  color: var(--text-faint);
-}
-
-.ses-meta {
-  font-family: var(--mono);
+.ses-clear {
+  position: absolute;
+  right: 7px;
   font-size: 11px;
-  letter-spacing: 0.04em;
   color: var(--text-faint);
-  white-space: nowrap;
+}
+.ses-clear:hover {
+  color: var(--text);
 }
 
-.ses-total {
-  font-family: var(--sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  white-space: nowrap;
+.ses-wrap {
+  max-height: 62vh;
+  overflow-y: auto;
 }
-
-/* scroll container — table scrolls within the view */
-
-.ses-tbl-wrap {
-  overflow: auto;
-  max-height: max(320px, calc(100vh - 226px));
-  margin: 0 -4px;
-  padding: 0 4px;
-}
-
 .ses-tbl {
-  min-width: 780px;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
 }
-
-.ses-tbl th {
-  user-select: none;
-}
-
-/* sticky, framed header band */
 .ses-tbl thead th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 5;
   background: var(--bg1);
   border-bottom: 1px solid var(--line);
-  padding-bottom: 9px;
-}
-
-/* numeric columns right-align both header and cells */
-.ses-tbl th.ses-num,
-.ses-tbl td.ses-num {
-  text-align: right;
-}
-.ses-tbl th.ses-num .ses-th {
-  flex-direction: row-reverse;
-}
-
-/* sortable header buttons */
-
-.ses-th {
-  font-family: var(--mono);
+  padding: 0 10px 10px;
+  text-align: left;
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: lowercase;
   color: var(--text-faint);
-  padding: 0;
+  white-space: nowrap;
+}
+.ses-tbl thead th.is-num,
+.ses-tbl tbody td.is-num {
+  text-align: right;
+}
+.ses-sort {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  cursor: pointer;
-  transition: color var(--dur-1) var(--ease-out);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-faint);
+  text-transform: capitalize;
 }
-.ses-th:hover {
-  color: var(--text-dim);
-}
-.ses-th.is-sorted {
+.ses-sort:hover,
+.ses-sort.is-active {
   color: var(--text);
 }
 
-.ses-arrow {
-  flex: none;
-  width: 11px;
-  height: 11px;
-  color: var(--accent);
-}
-
-/* rows */
-
-.ses-tbl tbody tr td {
-  transition:
-    background var(--dur-1) var(--ease-out),
-    color var(--dur-1) var(--ease-out);
-}
-
-/* fixed row height keeps the virtualizer's spacer math exact (SES_ROW_H = 49) */
 .ses-tbl tbody tr {
   height: 49px;
 }
-.ses-tbl tbody tr td {
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
+.ses-tbl tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
 }
-
 .ses-tbl tbody tr:hover td {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: var(--wash);
+  color: var(--text);
 }
 
 .ses-proj {
-  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 240px;
 }
-.ses-proj-name {
+.ses-proj b {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ses-proj-id {
-  font-size: 10px;
-  letter-spacing: 0.08em;
+.ses-proj span {
+  font-family: var(--mono);
+  font-size: 10.5px;
   color: var(--text-faint);
-  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
-/* cost emphasis */
-.ses-tbl td.t-cost {
-  color: var(--text);
-  font-weight: 500;
-}
-
-/* model chips */
 
 .ses-chips {
-  display: flex;
-  justify-content: flex-end;
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
+  justify-content: flex-end;
 }
 .ses-chip {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  padding: 1.5px 6px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--blue) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--blue) 25%, transparent);
-  color: color-mix(in srgb, var(--blue) 85%, var(--text));
-  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--bg0);
+  border: 1px solid var(--line-soft);
+  font-size: 10.5px;
+  color: var(--text-dim);
 }
 .ses-chip-more {
-  background: var(--bg0);
-  border: 1px solid var(--line-soft);
+  border-color: transparent;
+  background: transparent;
   color: var(--text-faint);
 }
-
-/* context gauge */
 
 .ses-ctx {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
 }
-.ses-ctx-label {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-.ses-gauge {
-  width: 60px;
+.ses-ctx-track {
+  width: 56px;
   height: 5px;
-  border-radius: 2px;
-  background: var(--bg0);
-  border: 1px solid var(--line-soft);
+  border-radius: var(--r-full);
+  background: var(--bg2);
   overflow: hidden;
-  flex: none;
 }
-.ses-gauge i {
+.ses-ctx-fill {
   display: block;
   height: 100%;
-  border-radius: 0;
-  transition: width 0.3s ease;
+  border-radius: var(--r-full);
 }
-
-.ses-none {
-  color: var(--text-faint);
-}
-
-/* empty states */
 
 .ses-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  padding: 36px 16px;
   text-align: center;
-  gap: 8px;
-  padding: 40px 16px;
-}
-.ses-empty-icon {
-  width: 22px;
-  height: 22px;
+  font-size: 12.5px;
   color: var(--text-faint);
-  margin-bottom: 2px;
-}
-.ses-empty-lead {
-  font-family: var(--sans);
-  font-size: 14px;
-  color: var(--text-dim);
-  margin: 0;
-}
-.ses-empty-sub {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: var(--text-faint);
-  margin: 0;
-}
-.ses-empty-center {
-  width: 100%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ses-gauge i {
-    transition: none;
-  }
 }

@@ -6,8 +6,10 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { ResponsiveContainer, AreaChart, Area, Tooltip } from 'recharts';
+import { PageHeader } from '../components/layout/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { Hint } from '../components/ui/Hint';
+import { SessionsView } from './SessionsView';
 import { useUsageStore } from '../store/useUsageStore';
 import { useNow } from '../hooks/useNow';
 import {
@@ -29,7 +31,7 @@ import type { ProjectRow } from '../../shared/types';
 import './projects.css';
 
 type SortKey = 'recent' | 'total' | 'week' | 'sessions' | 'cache';
-type ViewMode = 'split' | 'grid' | 'table' | 'graph';
+type ViewMode = 'split' | 'grid' | 'table' | 'graph' | 'sessions';
 
 const SORTS: Array<{ value: SortKey; label: string }> = [
   { value: 'recent', label: 'most recent' },
@@ -208,7 +210,8 @@ export function ProjectsView() {
   const [sessionQuery, setSessionQuery] = useState('');
   const [sort, setSort] = useState<SortKey>('recent');
   const [mode, setMode] = useState<ViewMode>('split');
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const selectedPath = useUsageStore((s) => s.selectedProjectPath);
+  const setSelectedPath = useUsageStore((s) => s.setSelectedProjectPath);
   const [graphProjectScope, setGraphProjectScope] = useState<'project' | 'all'>('project');
 
   const projects = snapshot.projects || [];
@@ -273,501 +276,522 @@ export function ProjectsView() {
   }, [filtered]);
 
   return (
-    <div className="grid">
-      {/* 1. Hero KPI Telemetry Deck */}
-      <div className="g12">
-        <div className="prj-hero-banner">
-          <div className="prj-hero-card">
-            <span className="prj-h-lbl">Total Project Spend</span>
-            <span className="prj-h-val">{fmtUSD(summary.totalCost)}</span>
-            <span className="prj-h-sub">{filtered.length} active workspace directories</span>
-          </div>
+    <>
+      <PageHeader
+        title="Projects"
+        subtitle="Workspace spend, file hotspots, change coupling, and session history"
+      />
+      <div className="grid">
+        {/* 1. Hero KPI Telemetry Deck */}
+        <div className="g12">
+          <div className="prj-hero-banner">
+            <div className="prj-hero-card">
+              <span className="prj-h-lbl">Total Project Spend</span>
+              <span className="prj-h-val">{fmtUSD(summary.totalCost)}</span>
+              <span className="prj-h-sub">{filtered.length} active workspace directories</span>
+            </div>
 
-          <div className="prj-hero-card">
-            <span className="prj-h-lbl">7-Day Velocity</span>
-            <span className="prj-h-val">{fmtUSD(summary.weekCost)}</span>
-            <span className="prj-h-sub">across all workspace projects</span>
-          </div>
+            <div className="prj-hero-card">
+              <span className="prj-h-lbl">7-Day Velocity</span>
+              <span className="prj-h-val">{fmtUSD(summary.weekCost)}</span>
+              <span className="prj-h-sub">across all workspace projects</span>
+            </div>
 
-          <div className="prj-hero-card">
-            <span className="prj-h-lbl">Total Sessions &amp; Runs</span>
-            <span className="prj-h-val">{fmtInt(summary.totalSessions)}</span>
-            <span className="prj-h-sub">{fmtTok(summary.totalTokens)} total tokens</span>
-          </div>
+            <div className="prj-hero-card">
+              <span className="prj-h-lbl">Total Sessions &amp; Runs</span>
+              <span className="prj-h-val">{fmtInt(summary.totalSessions)}</span>
+              <span className="prj-h-sub">{fmtTok(summary.totalTokens)} total tokens</span>
+            </div>
 
-          <div className="prj-hero-card">
-            <span className="prj-h-lbl">Primary Spender</span>
-            <span className="prj-h-val prj-h-top">
-              {summary.topProject ? projectName(summary.topProject.path) : '—'}
-            </span>
-            <span className="prj-h-sub">
-              {summary.topProject ? fmtUSD(summary.topProject.cost) : 'No project data'}
-            </span>
+            <div className="prj-hero-card">
+              <span className="prj-h-lbl">Primary Spender</span>
+              <span className="prj-h-val prj-h-top">
+                {summary.topProject ? projectName(summary.topProject.path) : '—'}
+              </span>
+              <span className="prj-h-sub">
+                {summary.topProject ? fmtUSD(summary.topProject.cost) : 'No project data'}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* 2. Main Directory Table / Grid / Master-Detail Panel */}
-      <div className="g12">
-        <Panel
-          title={
-            <>
-              project &amp; session explorer
-              <Hint label="what is this?">
-                Unified workspace directory and session explorer. Inspect LLM costs, cache
-                efficiency, context limits, and session runs.
-              </Hint>
-            </>
-          }
-          right={
-            <div className="prj-toolbar">
-              <label className="prj-search-box">
-                <Glyph className="prj-search-icon">
+        {/* 2. Main Directory Table / Grid / Master-Detail Panel */}
+        <div className="g12">
+          <Panel
+            title={
+              <>
+                project &amp; session explorer
+                <Hint label="what is this?">
+                  Unified workspace directory and session explorer. Inspect LLM costs, cache
+                  efficiency, context limits, and session runs.
+                </Hint>
+              </>
+            }
+            right={
+              <div className="prj-toolbar">
+                <label className="prj-search-box">
+                  <Glyph className="prj-search-icon">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="21" y1="21" x2="16.5" y2="16.5" />
+                  </Glyph>
+                  <input
+                    className="prj-input"
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Filter projects…"
+                    spellCheck={false}
+                  />
+                </label>
+
+                <select
+                  className="prj-select"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortKey)}
+                >
+                  {SORTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="pills">
+                  <button
+                    type="button"
+                    className={`pill${mode === 'split' ? ' is-active' : ''}`}
+                    onClick={() => setMode('split')}
+                    title="Master-Detail split view"
+                  >
+                    split
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill${mode === 'grid' ? ' is-active' : ''}`}
+                    onClick={() => setMode('grid')}
+                    title="Grid cards"
+                  >
+                    grid
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill${mode === 'table' ? ' is-active' : ''}`}
+                    onClick={() => setMode('table')}
+                    title="Table view"
+                  >
+                    table
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill${mode === 'graph' ? ' is-active' : ''}`}
+                    onClick={() => setMode('graph')}
+                    title="Which files the agent changed, and which ones change together"
+                  >
+                    change map
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill${mode === 'sessions' ? ' is-active' : ''}`}
+                    onClick={() => setMode('sessions')}
+                    title="All sessions with context window usage"
+                  >
+                    sessions
+                  </button>
+                </div>
+              </div>
+            }
+          >
+            {mode === 'sessions' ? (
+              <div style={{ marginTop: '4px' }}>
+                <SessionsView />
+              </div>
+            ) : projects.length === 0 ? (
+              <div className="prj-empty">
+                <Glyph className="prj-empty-icon">
+                  <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h5l2 2.5h8A1.5 1.5 0 0 1 21 10v7.5A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" />
+                </Glyph>
+                <p className="prj-empty-lead">No project directories detected</p>
+                <p className="prj-empty-sub">
+                  Usage in local project directories will automatically appear here
+                </p>
+              </div>
+            ) : mode === 'graph' ? (
+              <div
+                style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '10px' }}
+              >
+                {/* Project Focus Toolbar */}
+                <div className="prj-graph-selector-bar">
+                  <div
+                    style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: 'var(--text-faint)',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                      }}
+                    >
+                      Project Focus:
+                    </span>
+                    <select
+                      className="prj-select"
+                      value={
+                        graphProjectScope === 'all'
+                          ? 'all'
+                          : (selectedPath ?? activeProject?.path ?? 'all')
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === 'all') {
+                          setGraphProjectScope('all');
+                        } else {
+                          setGraphProjectScope('project');
+                          setSelectedPath(e.target.value);
+                        }
+                      }}
+                      style={{ minWidth: '220px' }}
+                    >
+                      <option value="all">
+                        All projects ({fmtInt(snapshot.knowledge?.totals.changedFiles ?? 0)} files
+                        changed)
+                      </option>
+                      {filtered.map((p) => (
+                        <option key={p.path} value={p.path}>
+                          {projectName(p.path)} ({fmtInt(p.knowledge?.totals.changedFiles ?? 0)}{' '}
+                          files changed · {fmtUSD(p.cost)})
+                        </option>
+                      ))}
+                    </select>
+
+                    <div
+                      className="pills"
+                      style={{ overflowX: 'auto', maxWidth: 'calc(100vw - 480px)' }}
+                    >
+                      {filtered.slice(0, 6).map((p) => {
+                        const isSel =
+                          graphProjectScope !== 'all' &&
+                          (selectedPath === p.path ||
+                            (!selectedPath && activeProject?.path === p.path));
+                        return (
+                          <button
+                            key={p.path}
+                            type="button"
+                            className={`pill${isSel ? ' is-active' : ''}`}
+                            onClick={() => {
+                              setGraphProjectScope('project');
+                              setSelectedPath(p.path);
+                            }}
+                          >
+                            {projectName(p.path)}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        className={`pill${graphProjectScope === 'all' ? ' is-active' : ''}`}
+                        onClick={() => setGraphProjectScope('all')}
+                      >
+                        all projects
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Active Project Meta Pill */}
+                  {graphProjectScope !== 'all' && activeProject && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        fontSize: '12px',
+                        color: 'var(--text-dim)',
+                      }}
+                    >
+                      <span>
+                        <b>{fmtInt(activeProject.knowledge?.totals.changedFiles ?? 0)}</b> files
+                        changed
+                      </span>
+                      <span>·</span>
+                      <span>
+                        <b>{fmtInt(activeProject.knowledge?.areas.length ?? 0)}</b> folders
+                      </span>
+                      <span>·</span>
+                      <span>
+                        <b>{fmtUSD(activeProject.cost)}</b> spend
+                      </span>
+                      <span>·</span>
+                      <span>
+                        <b>{fmtInt(activeProject.sessions)}</b> sessions
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {(() => {
+                  const k =
+                    graphProjectScope === 'all' ? snapshot.knowledge : activeProject?.knowledge;
+                  return k ? (
+                    <WorkBreakdown
+                      key={graphProjectScope === 'all' ? 'all' : activeProject?.path}
+                      data={k}
+                      mapHeight={600}
+                      defaultView="map"
+                    />
+                  ) : null;
+                })()}
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="prj-empty">
+                <Glyph className="prj-empty-icon">
                   <circle cx="11" cy="11" r="7" />
                   <line x1="21" y1="21" x2="16.5" y2="16.5" />
                 </Glyph>
-                <input
-                  className="prj-input"
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter projects…"
-                  spellCheck={false}
-                />
-              </label>
-
-              <select
-                className="prj-select"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-
-              <div className="pills">
-                <button
-                  type="button"
-                  className={`pill${mode === 'split' ? ' is-active' : ''}`}
-                  onClick={() => setMode('split')}
-                  title="Master-Detail split view"
-                >
-                  split
-                </button>
-                <button
-                  type="button"
-                  className={`pill${mode === 'grid' ? ' is-active' : ''}`}
-                  onClick={() => setMode('grid')}
-                  title="Grid cards"
-                >
-                  grid
-                </button>
-                <button
-                  type="button"
-                  className={`pill${mode === 'table' ? ' is-active' : ''}`}
-                  onClick={() => setMode('table')}
-                  title="Table view"
-                >
-                  table
-                </button>
-                <button
-                  type="button"
-                  className={`pill${mode === 'graph' ? ' is-active' : ''}`}
-                  onClick={() => setMode('graph')}
-                  title="which files the agent changed, and which ones change together"
-                >
-                  change map
-                </button>
+                <p className="prj-empty-lead">No matching projects found</p>
+                <p className="prj-empty-sub">
+                  Try searching for a different directory name or path
+                </p>
               </div>
-            </div>
-          }
-        >
-          {projects.length === 0 ? (
-            <div className="prj-empty">
-              <Glyph className="prj-empty-icon">
-                <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h5l2 2.5h8A1.5 1.5 0 0 1 21 10v7.5A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" />
-              </Glyph>
-              <p className="prj-empty-lead">No project directories detected</p>
-              <p className="prj-empty-sub">
-                Usage in local project directories will automatically appear here
-              </p>
-            </div>
-          ) : mode === 'graph' ? (
-            <div
-              style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '10px' }}
-            >
-              {/* Project Focus Toolbar */}
-              <div className="prj-graph-selector-bar">
-                <div
-                  style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}
-                >
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: 'var(--text-faint)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                    }}
-                  >
-                    Project Focus:
-                  </span>
-                  <select
-                    className="prj-select"
-                    value={
-                      graphProjectScope === 'all'
-                        ? 'all'
-                        : (selectedPath ?? activeProject?.path ?? 'all')
-                    }
-                    onChange={(e) => {
-                      if (e.target.value === 'all') {
-                        setGraphProjectScope('all');
-                      } else {
-                        setGraphProjectScope('project');
-                        setSelectedPath(e.target.value);
-                      }
-                    }}
-                    style={{ minWidth: '220px' }}
-                  >
-                    <option value="all">
-                      All projects ({fmtInt(snapshot.knowledge?.totals.changedFiles ?? 0)} files
-                      changed)
-                    </option>
-                    {filtered.map((p) => (
-                      <option key={p.path} value={p.path}>
-                        {projectName(p.path)} ({fmtInt(p.knowledge?.totals.changedFiles ?? 0)} files
-                        changed · {fmtUSD(p.cost)})
-                      </option>
-                    ))}
-                  </select>
-
-                  <div
-                    className="pills"
-                    style={{ overflowX: 'auto', maxWidth: 'calc(100vw - 480px)' }}
-                  >
-                    {filtered.slice(0, 6).map((p) => {
-                      const isSel =
-                        graphProjectScope !== 'all' &&
-                        (selectedPath === p.path ||
-                          (!selectedPath && activeProject?.path === p.path));
-                      return (
-                        <button
-                          key={p.path}
-                          type="button"
-                          className={`pill${isSel ? ' is-active' : ''}`}
-                          onClick={() => {
-                            setGraphProjectScope('project');
-                            setSelectedPath(p.path);
-                          }}
-                        >
-                          {projectName(p.path)}
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      className={`pill${graphProjectScope === 'all' ? ' is-active' : ''}`}
-                      onClick={() => setGraphProjectScope('all')}
-                    >
-                      all projects
-                    </button>
-                  </div>
-                </div>
-
-                {/* Active Project Meta Pill */}
-                {graphProjectScope !== 'all' && activeProject && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      fontSize: '12px',
-                      color: 'var(--text-dim)',
-                    }}
-                  >
-                    <span>
-                      <b>{fmtInt(activeProject.knowledge?.totals.changedFiles ?? 0)}</b> files
-                      changed
-                    </span>
-                    <span>·</span>
-                    <span>
-                      <b>{fmtInt(activeProject.knowledge?.areas.length ?? 0)}</b> folders
-                    </span>
-                    <span>·</span>
-                    <span>
-                      <b>{fmtUSD(activeProject.cost)}</b> spend
-                    </span>
-                    <span>·</span>
-                    <span>
-                      <b>{fmtInt(activeProject.sessions)}</b> sessions
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {(() => {
-                const k =
-                  graphProjectScope === 'all' ? snapshot.knowledge : activeProject?.knowledge;
-                return k ? (
-                  <WorkBreakdown
-                    key={graphProjectScope === 'all' ? 'all' : activeProject?.path}
-                    data={k}
-                    mapHeight={600}
-                    defaultView="map"
-                  />
-                ) : null;
-              })()}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="prj-empty">
-              <Glyph className="prj-empty-icon">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.5" y2="16.5" />
-              </Glyph>
-              <p className="prj-empty-lead">No matching projects found</p>
-              <p className="prj-empty-sub">Try searching for a different directory name or path</p>
-            </div>
-          ) : mode === 'split' ? (
-            <div className="prj-split-layout">
-              {/* Left Pane: Master Projects List */}
-              <div className="prj-master-list">
-                {filtered.map((p) => {
-                  const isSel = activeProject?.path === p.path;
-                  const cacheHit = p.read + p.in > 0 ? (p.read / (p.read + p.in)) * 100 : null;
-                  return (
-                    <div
-                      key={p.path}
-                      className={`prj-master-item${isSel ? ' is-selected' : ''}`}
-                      onClick={() => setSelectedPath(p.path)}
-                    >
-                      <div className="prj-m-head">
-                        <div className="prj-m-title">
-                          <span
-                            className="dot"
-                            style={{
-                              background: p.todayCost > 0 ? 'var(--accent)' : 'var(--text-faint)',
-                            }}
-                          />
-                          <b title={projectName(p.path)}>{projectName(p.path)}</b>
-                        </div>
-                        <span className="prj-m-cost">{fmtUSD(p.cost)}</span>
-                      </div>
-                      <div className="prj-m-foot">
-                        <span>
-                          {fmtInt(p.sessions)} sessions ·{' '}
-                          {cacheHit != null ? `${fmtPct(cacheHit)} cache` : '—'}
-                        </span>
-                        <span>{relTime(p.lastTs, now)}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Right Pane: Detail Project & Sessions View */}
-              {activeProject ? (
-                <div className="prj-detail-pane">
-                  <div className="prj-detail-head">
-                    <div className="prj-d-info">
-                      <h3>{projectName(activeProject.path)}</h3>
-                      <div className="prj-d-path">{pathLabel(activeProject.path)}</div>
-                    </div>
-                    <div className="prj-d-actions">
-                      <button
-                        type="button"
-                        className="sb-btn"
-                        onClick={() => {
-                          setGraphProjectScope('project');
-                          setSelectedPath(activeProject.path);
-                          setMode('graph');
-                        }}
-                        title="Open this project's change map full width"
-                      >
-                        open map
-                      </button>
-                      <button
-                        type="button"
-                        className="sb-btn"
-                        onClick={() => window.ccmon?.openDataDir()}
-                        title="Open project data folder"
-                      >
-                        open dir
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="prj-d-stats">
-                    <div className="prj-d-stat">
-                      <span className="prj-d-lbl">Total Spend</span>
-                      <span className="prj-d-val">{fmtUSD(activeProject.cost)}</span>
-                    </div>
-                    <div className="prj-d-stat">
-                      <span className="prj-d-lbl">Today's Spend</span>
-                      <span
-                        className={`prj-d-val ${activeProject.todayCost > 0 ? 'is-amber' : ''}`}
-                      >
-                        {fmtUSD(activeProject.todayCost)}
-                      </span>
-                    </div>
-                    <div className="prj-d-stat">
-                      <span className="prj-d-lbl">7-Day Spend</span>
-                      <span className="prj-d-val">{fmtUSD(activeProject.weekCost)}</span>
-                    </div>
-                    <div className="prj-d-stat">
-                      <span className="prj-d-lbl">Cache Hit Rate</span>
-                      <span className="prj-d-val">
-                        {activeProject.read + activeProject.in > 0
-                          ? fmtPct(
-                              (activeProject.read / (activeProject.read + activeProject.in)) * 100,
-                            )
-                          : '—'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 30-Day Activity Sparkline */}
-                  <div className="prj-spark-wrap">
-                    <Sparkline daily={activeProject.daily} />
-                  </div>
-
-                  {activeProject.knowledge && (
-                    <WorkBreakdown key={activeProject.path} data={activeProject.knowledge} />
-                  )}
-
-                  <div className="prj-sessions-sec">
-                    <div className="prj-ses-head">
-                      <span>Sessions in this project ({activeSessions.length})</span>
-                      <input
-                        type="text"
-                        className="prj-input"
-                        style={{ width: '180px', padding: '4px 8px', fontSize: '11px' }}
-                        placeholder="Search sessions..."
-                        value={sessionQuery}
-                        onChange={(e) => setSessionQuery(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="prj-ses-list">
-                      {activeSessions.length === 0 ? (
-                        <div className="prj-spark-empty">No sessions matching query</div>
-                      ) : (
-                        activeSessions.map((s) => {
-                          const pct = s.context?.pct ?? 0;
-                          return (
-                            <div className="prj-ses-item" key={s.id}>
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  minWidth: 0,
-                                }}
-                              >
-                                <span className="prj-ses-id" title={s.id}>
-                                  #{s.id.slice(0, 8)}
-                                </span>
-                                <CopyButton text={s.id} label="copy" />
-                              </div>
-                              <div className="prj-ses-ctx">
-                                <div className="prj-ses-ctx-meta">
-                                  <span>
-                                    {s.context
-                                      ? `${fmtTok(s.context.tokens)} / ${fmtTok(s.context.limit)}`
-                                      : `${fmtTok((s.in || 0) + (s.out || 0))} tok`}
-                                  </span>
-                                  <span>{s.context ? `${pct.toFixed(0)}% ctx` : ''}</span>
-                                </div>
-                                {s.context && (
-                                  <div className="prj-ses-ctx-bar">
-                                    <i
-                                      style={{
-                                        width: `${Math.min(100, Math.max(pct, 2))}%`,
-                                        background: ctxColor(pct),
-                                      }}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                              <span title={(s.models || []).join(', ')}>
-                                {s.models && s.models.length ? shortModel(s.models[0]) : '—'}
-                              </span>
-                              <span>{fmtDuration(s.durationMs || 0)}</span>
-                              <b style={{ textAlign: 'right' }}>{fmtUSD(s.cost || 0)}</b>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : mode === 'grid' ? (
-            <div className="prj-grid-container">
-              {filtered.map((p) => (
-                <ProjectCard
-                  key={p.path}
-                  p={p}
-                  now={now}
-                  onSelect={() => {
-                    setSelectedPath(p.path);
-                    setMode('split');
-                  }}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="tbl-wrap">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>Project Workspace</th>
-                    <th>Total Cost</th>
-                    <th>Today</th>
-                    <th>7-Day</th>
-                    <th>Sessions</th>
-                    <th>Tokens</th>
-                    <th>Cache Hit</th>
-                    <th>Last Active</th>
-                  </tr>
-                </thead>
-                <tbody>
+            ) : mode === 'split' ? (
+              <div className="prj-split-layout">
+                {/* Left Pane: Master Projects List */}
+                <div className="prj-master-list">
                   {filtered.map((p) => {
+                    const isSel = activeProject?.path === p.path;
                     const cacheHit = p.read + p.in > 0 ? (p.read / (p.read + p.in)) * 100 : null;
                     return (
-                      <tr
+                      <div
                         key={p.path}
-                        onClick={() => {
-                          setSelectedPath(p.path);
-                          setMode('split');
-                        }}
-                        style={{ cursor: 'pointer' }}
+                        className={`prj-master-item${isSel ? ' is-selected' : ''}`}
+                        onClick={() => setSelectedPath(p.path)}
                       >
-                        <td className="t-name">
-                          <div className="tbl-prj-title">
-                            <b>{projectName(p.path)}</b>
-                            <span>{pathLabel(p.path)}</span>
+                        <div className="prj-m-head">
+                          <div className="prj-m-title">
+                            <span
+                              className="dot"
+                              style={{
+                                background: p.todayCost > 0 ? 'var(--accent)' : 'var(--text-faint)',
+                              }}
+                            />
+                            <b title={projectName(p.path)}>{projectName(p.path)}</b>
                           </div>
-                        </td>
-                        <td className="t-cost">{fmtUSD(p.cost)}</td>
-                        <td>{fmtUSD(p.todayCost)}</td>
-                        <td>{fmtUSD(p.weekCost)}</td>
-                        <td>{fmtInt(p.sessions)}</td>
-                        <td>{fmtTok(p.tokens)}</td>
-                        <td>{cacheHit != null ? fmtPct(cacheHit) : '—'}</td>
-                        <td>{relTime(p.lastTs, now)}</td>
-                      </tr>
+                          <span className="prj-m-cost">{fmtUSD(p.cost)}</span>
+                        </div>
+                        <div className="prj-m-foot">
+                          <span>
+                            {fmtInt(p.sessions)} sessions ·{' '}
+                            {cacheHit != null ? `${fmtPct(cacheHit)} cache` : '—'}
+                          </span>
+                          <span>{relTime(p.lastTs, now)}</span>
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
+                </div>
+
+                {/* Right Pane: Detail Project & Sessions View */}
+                {activeProject ? (
+                  <div className="prj-detail-pane">
+                    <div className="prj-detail-head">
+                      <div className="prj-d-info">
+                        <h3>{projectName(activeProject.path)}</h3>
+                        <div className="prj-d-path">{pathLabel(activeProject.path)}</div>
+                      </div>
+                      <div className="prj-d-actions">
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => {
+                            setGraphProjectScope('project');
+                            setSelectedPath(activeProject.path);
+                            setMode('graph');
+                          }}
+                          title="Open this project's change map full width"
+                        >
+                          Open map
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => window.ccmon?.openDataDir()}
+                          title="Open project data folder"
+                        >
+                          Open folder
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="prj-d-stats">
+                      <div className="prj-d-stat">
+                        <span className="prj-d-lbl">Total Spend</span>
+                        <span className="prj-d-val">{fmtUSD(activeProject.cost)}</span>
+                      </div>
+                      <div className="prj-d-stat">
+                        <span className="prj-d-lbl">Today's Spend</span>
+                        <span
+                          className={`prj-d-val ${activeProject.todayCost > 0 ? 'is-amber' : ''}`}
+                        >
+                          {fmtUSD(activeProject.todayCost)}
+                        </span>
+                      </div>
+                      <div className="prj-d-stat">
+                        <span className="prj-d-lbl">7-Day Spend</span>
+                        <span className="prj-d-val">{fmtUSD(activeProject.weekCost)}</span>
+                      </div>
+                      <div className="prj-d-stat">
+                        <span className="prj-d-lbl">Cache Hit Rate</span>
+                        <span className="prj-d-val">
+                          {activeProject.read + activeProject.in > 0
+                            ? fmtPct(
+                                (activeProject.read / (activeProject.read + activeProject.in)) *
+                                  100,
+                              )
+                            : '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 30-Day Activity Sparkline */}
+                    <div className="prj-spark-wrap">
+                      <Sparkline daily={activeProject.daily} />
+                    </div>
+
+                    {activeProject.knowledge && (
+                      <WorkBreakdown key={activeProject.path} data={activeProject.knowledge} />
+                    )}
+
+                    <div className="prj-sessions-sec">
+                      <div className="prj-ses-head">
+                        <span>Sessions in this project ({activeSessions.length})</span>
+                        <input
+                          type="text"
+                          className="prj-input"
+                          style={{ width: '180px', padding: '4px 8px', fontSize: '11px' }}
+                          placeholder="Search sessions..."
+                          value={sessionQuery}
+                          onChange={(e) => setSessionQuery(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="prj-ses-list">
+                        {activeSessions.length === 0 ? (
+                          <div className="prj-spark-empty">No sessions matching query</div>
+                        ) : (
+                          activeSessions.map((s) => {
+                            const pct = s.context?.pct ?? 0;
+                            return (
+                              <div className="prj-ses-item" key={s.id}>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    minWidth: 0,
+                                  }}
+                                >
+                                  <span className="prj-ses-id" title={s.id}>
+                                    #{s.id.slice(0, 8)}
+                                  </span>
+                                  <CopyButton text={s.id} label="copy" />
+                                </div>
+                                <div className="prj-ses-ctx">
+                                  <div className="prj-ses-ctx-meta">
+                                    <span>
+                                      {s.context
+                                        ? `${fmtTok(s.context.tokens)} / ${fmtTok(s.context.limit)}`
+                                        : `${fmtTok((s.in || 0) + (s.out || 0))} tok`}
+                                    </span>
+                                    <span>{s.context ? `${pct.toFixed(0)}% ctx` : ''}</span>
+                                  </div>
+                                  {s.context && (
+                                    <div className="prj-ses-ctx-bar">
+                                      <i
+                                        style={{
+                                          width: `${Math.min(100, Math.max(pct, 2))}%`,
+                                          background: ctxColor(pct),
+                                        }}
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                                <span title={(s.models || []).join(', ')}>
+                                  {s.models && s.models.length ? shortModel(s.models[0]) : '—'}
+                                </span>
+                                <span>{fmtDuration(s.durationMs || 0)}</span>
+                                <b style={{ textAlign: 'right' }}>{fmtUSD(s.cost || 0)}</b>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : mode === 'grid' ? (
+              <div className="prj-grid-container">
+                {filtered.map((p) => (
+                  <ProjectCard
+                    key={p.path}
+                    p={p}
+                    now={now}
+                    onSelect={() => {
+                      setSelectedPath(p.path);
+                      setMode('split');
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>Project Workspace</th>
+                      <th>Total Cost</th>
+                      <th>Today</th>
+                      <th>7-Day</th>
+                      <th>Sessions</th>
+                      <th>Tokens</th>
+                      <th>Cache Hit</th>
+                      <th>Last Active</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((p) => {
+                      const cacheHit = p.read + p.in > 0 ? (p.read / (p.read + p.in)) * 100 : null;
+                      return (
+                        <tr
+                          key={p.path}
+                          onClick={() => {
+                            setSelectedPath(p.path);
+                            setMode('split');
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <td className="t-name">
+                            <div className="tbl-prj-title">
+                              <b>{projectName(p.path)}</b>
+                              <span>{pathLabel(p.path)}</span>
+                            </div>
+                          </td>
+                          <td className="t-cost">{fmtUSD(p.cost)}</td>
+                          <td>{fmtUSD(p.todayCost)}</td>
+                          <td>{fmtUSD(p.weekCost)}</td>
+                          <td>{fmtInt(p.sessions)}</td>
+                          <td>{fmtTok(p.tokens)}</td>
+                          <td>{cacheHit != null ? fmtPct(cacheHit) : '—'}</td>
+                          <td>{relTime(p.lastTs, now)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

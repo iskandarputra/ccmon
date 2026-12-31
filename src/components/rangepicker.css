@@ -1,29 +1,28 @@
-/* Global time-range picker (.rp- prefix) — lives in the title bar */
+/* Global time-range picker (.rp- prefix) */
 
 .rp {
   position: relative;
-  -webkit-app-region: no-drag;
 }
 
 .rp-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 2px;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
   background: var(--bg1);
   border: 1px solid var(--line);
-  color: var(--text-dim);
-  font-family: var(--mono);
-  font-size: 11px;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition:
+    border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
 }
 .rp-trigger:hover,
 .rp-trigger.is-open {
-  color: var(--text);
-  border-color: var(--text-dim);
+  border-color: var(--line-strong);
   background: var(--bg2);
 }
 .rp-cal {
@@ -43,31 +42,22 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 60;
-  min-width: 220px;
+  z-index: 90;
+  min-width: 240px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 120px);
   overflow-y: auto;
   padding: 6px;
-  border-radius: 2px;
+  border-radius: var(--r-md);
   background: var(--bg1);
   border: 1px solid var(--line);
-  box-shadow: none;
-  animation: rp-in 0.15s var(--ease-out);
+  box-shadow: var(--shadow-lg);
+  animation: rp-in var(--dur-1) var(--ease-out);
 }
 @keyframes rp-in {
   from {
     opacity: 0;
     transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rp-pop {
-    animation: none;
   }
 }
 
@@ -80,26 +70,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 2px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-dim);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
   text-align: left;
-  cursor: pointer;
-  transition: all 0.12s ease;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out);
 }
 .rp-item:hover {
-  background: var(--bg0);
-  border-color: var(--line-soft);
+  background: var(--wash-2);
   color: var(--text);
 }
 .rp-item.is-active {
-  color: var(--text);
-  background: var(--bg2);
-  border-color: var(--line);
+  color: var(--accent);
+  background: var(--accent-soft);
   font-weight: 600;
 }
 .rp-item.is-active::after {
@@ -114,13 +102,11 @@
   border-top: 1px solid var(--line-soft);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .rp-custom-head {
-  font-family: var(--mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-faint);
   padding: 0 4px;
 }
@@ -132,8 +118,9 @@
 .rp-dates input {
   flex: 1;
   min-width: 0;
-  padding: 4px 8px;
-  border-radius: 2px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
   background: var(--bg0);
   border: 1px solid var(--line);
   color: var(--text);
@@ -150,24 +137,25 @@
   font-size: 11px;
 }
 .rp-apply {
-  padding: 6px;
-  border-radius: 2px;
-  background: var(--bg0);
+  height: 30px;
+  border-radius: var(--r-sm);
+  background: var(--bg2);
   border: 1px solid var(--line);
   color: var(--text);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.12s ease;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
 }
 .rp-apply:hover:not(:disabled) {
-  background: var(--bg2);
-  border-color: var(--text-dim);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 .rp-apply.is-active {
-  background: var(--bg2);
-  border-color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
   color: var(--accent);
 }
 .rp-apply:disabled {

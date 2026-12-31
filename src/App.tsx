@@ -1,6 +1,6 @@
 /**
  * @file App.tsx
- * @brief Root layout: title bar with view tabs, ledger strip, the view.
+ * @brief Root layout: slim title bar, collapsible left sidebar + main stage, quiet bottom footer.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
@@ -8,11 +8,12 @@ import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 
 import { useBootstrap, updateSettings } from './bootstrap';
 import { useUsageStore, type ViewId } from './store/useUsageStore';
 import { TitleBar } from './components/layout/TitleBar';
+import { Sidebar, VIEWS, viewIndexForKey } from './components/layout/Sidebar';
 import { StatusBar } from './components/layout/StatusBar';
-import { VIEWS, viewIndexForKey } from './components/layout/Sidebar';
 import { ScanOverlay } from './components/overlays/ScanOverlay';
 import { CommandPalette } from './components/CommandPalette';
 import { EmptyState } from './components/overlays/EmptyState';
+import { AdvisorDrawer } from './components/advisor/AdvisorDrawer';
 import { OverviewView } from './views/OverviewView';
 import { ActivityView } from './views/ActivityView';
 import { InsightsView } from './views/InsightsView';
@@ -45,6 +46,16 @@ const VIEW_COMPONENTS: Record<ViewId, ComponentType> = {
   settings: SettingsView,
 };
 
+const SIDEBAR_KEY = 'ccmon.sidebar.collapsed';
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function useViewHotkeys(): void {
   const setView = useUsageStore((s) => s.setView);
   useEffect(() => {
@@ -52,8 +63,6 @@ function useViewHotkeys(): void {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      // VIEW_KEYS is the sidebar's own badge alphabet — see Sidebar.tsx. Doing
-      // the arithmetic here instead is what made '0' and '-' dead keys.
       const idx = viewIndexForKey(e.key);
       if (idx >= 0 && idx < VIEWS.length) setView(VIEWS[idx].id);
     };
@@ -75,8 +84,6 @@ function usePrivacyHotkey(): void {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 }
-
-import { AdvisorDrawer } from './components/advisor/AdvisorDrawer';
 
 function useAdvisorHotkey(onToggle: () => void): void {
   useEffect(() => {
@@ -101,7 +108,20 @@ export default function App() {
   useViewHotkeys();
   usePrivacyHotkey();
   const [advisorOpen, setAdvisorOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
   useAdvisorHotkey(() => setAdvisorOpen((o) => !o));
+
+  const toggleSidebar = () => {
+    setCollapsed((c) => {
+      const next = !c;
+      try {
+        localStorage.setItem(SIDEBAR_KEY, next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   const status = useUsageStore((s) => s.status);
   const hasData = useUsageStore((s) => (s.snapshot?.entryCount ?? 0) > 0);
@@ -114,7 +134,6 @@ export default function App() {
   }, [view]);
 
   const ViewComponent = VIEW_COMPONENTS[view] || OverviewView;
-  // Settings and active dashboard stay visible with low opacity ScanOverlay floating on top during startup/indexing
   const body = (
     <>
       {hasData || view === 'settings' ? (
@@ -130,16 +149,22 @@ export default function App() {
 
   return (
     <div className="app">
-      <TitleBar onToggleAdvisor={() => setAdvisorOpen((o) => !o)} />
+      <TitleBar
+        collapsed={collapsed}
+        onToggleSidebar={toggleSidebar}
+        onToggleAdvisor={() => setAdvisorOpen((o) => !o)}
+      />
+      <div className={`app-body ${collapsed ? 'is-collapsed' : ''}`}>
+        <Sidebar />
+        <main className="content" ref={contentRef} data-view={view}>
+          <Suspense fallback={<div className="view-placeholder">Loading 3D Studio…</div>}>
+            <div className="view-anim" key={`${view}-${status}-${hasData}`}>
+              {body}
+            </div>
+          </Suspense>
+        </main>
+      </div>
       <StatusBar />
-      <main className="content" ref={contentRef} data-view={view}>
-        <Suspense fallback={<div className="view-placeholder">loading the 3d canvas</div>}>
-          {/* keyed per view+status so every switch replays the entrance motion */}
-          <div className="view-anim" key={`${view}-${status}-${hasData}`}>
-            {body}
-          </div>
-        </Suspense>
-      </main>
       <CommandPalette />
       <AdvisorDrawer open={advisorOpen} onClose={() => setAdvisorOpen(false)} />
     </div>

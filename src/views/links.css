@@ -1,13 +1,9 @@
-/**
- * @file links.css
- * @brief Links view — official Claude / Anthropic channel cards.
- * @author Iskandar Putra <www.iskandarputra.com>
- */
+/* Official Resources / Links (.lnk- prefix) */
 
 .lnk-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
 }
 
 .lnk-card {
@@ -15,63 +11,37 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  text-align: left;
-  border-radius: 2px;
+  border-radius: var(--r-md);
   background: var(--bg0);
-  border: 1px solid var(--line);
-  color: var(--text);
-  cursor: pointer;
-  transition: all 0.15s ease;
+  border: 1px solid var(--line-soft);
+  text-align: left;
+  transition:
+    border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
 }
-
 .lnk-card:hover {
-  background: var(--bg1);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-color: var(--accent-border);
+  background: var(--bg2);
 }
-
-.lnk-glyph {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--text-dim);
-  transition: color 0.15s ease;
-}
-
-.lnk-card:hover .lnk-glyph {
+.lnk-icon {
+  width: 16px;
+  height: 16px;
   color: var(--accent);
+  flex: none;
 }
-
-.lnk-text {
+.lnk-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1;
 }
-
 .lnk-title {
-  font-family: var(--sans);
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text);
 }
-
 .lnk-host {
   font-family: var(--mono);
   font-size: 11px;
   color: var(--text-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lnk-arrow {
-  flex: none;
-  font-size: 13px;
-  color: var(--text-faint);
-  transition: all 0.15s ease;
-}
-
-.lnk-card:hover .lnk-arrow {
-  color: var(--accent);
 }

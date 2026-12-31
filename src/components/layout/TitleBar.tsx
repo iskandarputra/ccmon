@@ -1,13 +1,12 @@
 /**
  * @file TitleBar.tsx
- * @brief The one bar: brand, view tabs, instruments and window controls.
+ * @brief Slim top bar: sidebar toggle, brand + live status, centered command trigger, quick tools, window controls.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
 import '../deepseek/deepseek.css';
 import { useUsageStore } from '../../store/useUsageStore';
 import { useNow } from '../../hooks/useNow';
-import { Sidebar } from './Sidebar';
 import { BrandMark, G, Glyph } from './Icons';
 import { fmtUSD } from '../../lib/format';
 import { deriveRunway, fmtNative, nativeToUSD, runwayLabel } from '../../lib/deepseek';
@@ -15,19 +14,12 @@ import { updateSettings } from '../../bootstrap';
 
 const LIVE_WINDOW_MS = 90_000;
 
-/**
- * Always-visible DeepSeek balance. A prepaid balance running out stops work
- * dead with no warning from Claude Code itself, which is exactly the kind of
- * thing worth a permanent chip rather than a card you have to go look at.
- * Renders nothing until a key is connected and a balance has landed; clicking
- * it opens the accounts view where the full card lives.
- */
 function DeepseekLogo({ className }: { className?: string }) {
   return (
     <svg
       className={className}
-      width="14"
-      height="14"
+      width="13"
+      height="13"
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
@@ -59,7 +51,7 @@ function DeepseekChip() {
       type="button"
       className={`tb-ds ${level}`}
       onClick={() => setView('accounts')}
-      title={`DeepSeek balance${runway ? ` · ~${runwayLabel(runway.days)} left at ${runway.source === 'measured' ? 'measured' : 'estimated'} burn` : ''}${result.stale ? ' · last refresh failed' : ''}`}
+      title={`DeepSeek balance${runway ? ` · ~${runwayLabel(runway.days)} left (${runway.source})` : ''}${result.stale ? ' · last refresh failed' : ''}`}
     >
       <DeepseekLogo className="tb-ds-logo" />
       <span className="tb-ds-name">DeepSeek</span>
@@ -70,10 +62,12 @@ function DeepseekChip() {
 }
 
 interface TitleBarProps {
+  collapsed: boolean;
+  onToggleSidebar: () => void;
   onToggleAdvisor?: () => void;
 }
 
-export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
+export function TitleBar({ collapsed, onToggleSidebar, onToggleAdvisor }: TitleBarProps) {
   const lastEventTs = useUsageStore((s) => s.lastEventTs);
   const now = useNow(5000);
   const live = !!lastEventTs && now - lastEventTs < LIVE_WINDOW_MS;
@@ -96,25 +90,34 @@ export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
 
   return (
     <header className="titlebar" onDoubleClick={() => window.ccmon?.toggleMaximize()}>
-      <div className="tb-brand">
-        <BrandMark />
-        <span className="tb-name">ccmon</span>
-        <span
-          className={`tb-live ${live ? 'is-live' : ''}`}
-          title={
-            live
-              ? 'a transcript changed in the last 90 seconds'
-              : 'no transcript activity in the last 90 seconds'
-          }
+      <div className="tb-left">
+        <button
+          type="button"
+          className="tb-collapse-btn"
+          onClick={onToggleSidebar}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          <span className="dot" />
-          {live ? 'live' : 'idle'}
-        </span>
+          <Glyph size={14}>{G.sidebar}</Glyph>
+        </button>
+        <div className="tb-brand">
+          <BrandMark size={17} />
+          <span className="tb-name">ccmon</span>
+          <span
+            className={`tb-live ${live ? 'is-live' : ''}`}
+            title={
+              live
+                ? 'A transcript changed in the last 90 seconds'
+                : 'No transcript activity in the last 90 seconds'
+            }
+          >
+            <span className="dot" />
+            {live ? 'Live' : 'Idle'}
+          </span>
+        </div>
       </div>
 
-      <Sidebar />
-
-      <div className="tb-right" onDoubleClick={(e) => e.stopPropagation()}>
+      <div className="tb-center" onDoubleClick={(e) => e.stopPropagation()}>
         <button
           className="tb-search"
           onClick={openCmdk}
@@ -122,19 +125,22 @@ export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
           title="Command palette (Ctrl+K / ⌘K)"
         >
           <Glyph size={13}>{G.search}</Glyph>
-          <span className="tb-search-placeholder">jump to</span>
+          <span className="tb-search-placeholder">Search views &amp; actions…</span>
           <kbd className="tb-kbd">⌘K</kbd>
         </button>
+      </div>
+
+      <div className="tb-right" onDoubleClick={(e) => e.stopPropagation()}>
         <DeepseekChip />
         {onToggleAdvisor && (
           <button
             type="button"
             className="tb-tool"
             onClick={onToggleAdvisor}
-            title="Ask the usage advisor (⌘J)"
+            title="Ask AI Advisor (⌘J)"
           >
-            <Glyph size={13}>{G.spark}</Glyph>
-            <span>ask</span>
+            <Glyph size={14}>{G.spark}</Glyph>
+            <span>Ask AI</span>
             <kbd className="tb-kbd">⌘J</kbd>
           </button>
         )}
@@ -149,27 +155,26 @@ export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
               : 'Click or press ⌘P to hide money figures'
           }
         >
-          <Glyph size={13}>{privacy ? G.eyeOff : G.eye}</Glyph>
-          <span>{privacy ? 'hidden' : '$'}</span>
+          <Glyph size={14}>{privacy ? G.eyeOff : G.eye}</Glyph>
+          <span>{privacy ? 'Hidden' : 'Privacy'}</span>
         </button>
         <button
           type="button"
           className={`tb-tool tb-island ${island ? 'is-on' : ''}`}
           onClick={toggleIsland}
           aria-pressed={island}
-          title={
-            island ? 'Hide the island' : 'Show the island: a small pill at the top of the screen'
-          }
+          title={island ? 'Hide floating island' : 'Show floating island pill at top of screen'}
         >
-          <Glyph size={13}>{G.island}</Glyph>
+          <Glyph size={14}>{G.island}</Glyph>
         </button>
         <button
+          type="button"
           className="tb-tool tb-github"
           onClick={() => window.ccmon?.openUrl('https://github.com/iskandarputra/ccmon')}
           aria-label="GitHub repository"
           title="View on GitHub"
         >
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path
               d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
               0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52
@@ -182,20 +187,27 @@ export function TitleBar({ onToggleAdvisor }: TitleBarProps) {
           </svg>
         </button>
         <div className="tb-controls">
-          <button className="tb-btn" onClick={() => window.ccmon?.minimize()} aria-label="minimize">
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => window.ccmon?.minimize()}
+            aria-label="Minimize"
+          >
             <Glyph size={12}>{G.min}</Glyph>
           </button>
           <button
+            type="button"
             className="tb-btn"
             onClick={() => window.ccmon?.toggleMaximize()}
-            aria-label="maximize"
+            aria-label="Maximize"
           >
             <Glyph size={12}>{G.max}</Glyph>
           </button>
           <button
+            type="button"
             className="tb-btn tb-close"
             onClick={() => window.ccmon?.close()}
-            aria-label="close"
+            aria-label="Close"
           >
             <Glyph size={12}>{G.close}</Glyph>
           </button>

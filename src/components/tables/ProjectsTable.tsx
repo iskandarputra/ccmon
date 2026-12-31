@@ -1,6 +1,6 @@
 /**
  * @file ProjectsTable.tsx
- * @brief Overview projects table with per-project sparklines.
+ * @brief Overview projects table — clicking any row drills straight into that project.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
@@ -12,16 +12,18 @@ import { fmtUSD, fmtTok, relTime, projectName, tildify } from '../../lib/format'
 export function ProjectsTable() {
   const projects = useUsageStore((s) => s.snapshot?.projects) || [];
   const setView = useUsageStore((s) => s.setView);
+  const openProject = useUsageStore((s) => s.openProject);
   const now = useNow(30000);
 
   return (
     <Panel
-      title="projects"
+      title="Projects"
       right={
         <button
+          type="button"
           className="panel-link"
           onClick={() => setView('projects')}
-          title="open the projects view"
+          title="Open Projects explorer"
         >
           {projects.length} tracked →
         </button>
@@ -31,20 +33,23 @@ export function ProjectsTable() {
         <table className="tbl">
           <thead>
             <tr>
-              <th>project</th>
-              <th>last active</th>
-              <th>today</th>
+              <th>Project</th>
+              <th>Last active</th>
+              <th>Today</th>
               <th>7 days</th>
-              <th>all time</th>
-              <th>tokens</th>
+              <th>Total</th>
+              <th>Tokens</th>
             </tr>
           </thead>
           <tbody>
-            {projects.map((p) => (
-              <tr key={p.path}>
-                <td className="t-name" title={tildify(p.path)}>
-                  {projectName(p.path)}
-                </td>
+            {projects.slice(0, 12).map((p) => (
+              <tr
+                key={p.path}
+                className="is-clickable"
+                onClick={() => openProject(p.path)}
+                title={`Inspect ${tildify(p.path)}`}
+              >
+                <td className="t-name">{projectName(p.path)}</td>
                 <td>{relTime(p.lastTs, now)}</td>
                 <td>{p.todayCost > 0 ? fmtUSD(p.todayCost) : '—'}</td>
                 <td>{p.weekCost > 0 ? fmtUSD(p.weekCost) : '—'}</td>

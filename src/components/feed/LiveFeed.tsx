@@ -1,6 +1,6 @@
 /**
  * @file LiveFeed.tsx
- * @brief Live entry feed — the newest usage events as they land.
+ * @brief Live entry feed — clean 2-line rows with untruncated token metrics and click-to-project.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
@@ -10,35 +10,48 @@ import { fmtTok, fmtUSDPrecise, feedTime, shortModel, projectName } from '../../
 
 export function LiveFeed() {
   const feed = useUsageStore((s) => s.feed);
+  const openProject = useUsageStore((s) => s.openProject);
 
   return (
     <Panel
-      title="live feed"
+      title="Live feed"
       right={feed.length > 0 && <span className="panel-note">{feed.length} recent</span>}
     >
       {feed.length === 0 ? (
         <div className="feed-empty">
           <span className="dot" />
-          waiting for activity — open a Claude Code session
+          Waiting for activity — start a coding session to see live events
         </div>
       ) : (
         <ul className="feed">
           {feed.map((e) => (
-            <li className="feed-item" key={e.key}>
-              <span className="f-time">{feedTime(e.ts)}</span>
-              <span className="f-proj" title={e.project}>
-                {projectName(e.project)}
-              </span>
-              <span className={`f-model ${e.sidechain ? 'is-side' : ''}`} title={e.model}>
-                {shortModel(e.model)}
-              </span>
-              <span
-                className="f-tok"
-                title={`cache: ${fmtTok(e.read)} read · ${fmtTok(e.write)} write`}
-              >
-                {fmtTok(e.in)} in · {fmtTok(e.out)} out
-              </span>
-              <span className="f-cost">{fmtUSDPrecise(e.cost)}</span>
+            <li
+              className="feed-item"
+              key={e.key}
+              onClick={() => e.project && openProject(e.project)}
+              style={e.project ? { cursor: 'pointer' } : undefined}
+              title={
+                e.project
+                  ? `Open ${projectName(e.project)} · cache: ${fmtTok(e.read)} read / ${fmtTok(e.write)} write`
+                  : undefined
+              }
+            >
+              <div className="feed-row-top">
+                <span className="feed-row-left">
+                  <span className="f-proj">{projectName(e.project)}</span>
+                  <span className={`f-model ${e.sidechain ? 'is-side' : ''}`} title={e.model}>
+                    {shortModel(e.model)}
+                  </span>
+                </span>
+                <span className="f-cost">{fmtUSDPrecise(e.cost)}</span>
+              </div>
+              <div className="feed-row-bot">
+                <span className="f-time">{feedTime(e.ts)}</span>
+                <span className="f-tok">
+                  {fmtTok(e.in)} in · {fmtTok(e.out)} out
+                  {e.read > 0 ? ` · ${fmtTok(e.read)} cache` : ''}
+                </span>
+              </div>
             </li>
           ))}
         </ul>

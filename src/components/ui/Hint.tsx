@@ -1,6 +1,6 @@
 /**
  * @file Hint.tsx
- * @brief Collapsed methodology note — a quiet "why?" disclosure.
+ * @brief Subtle methodology note — crisp inline info trigger or foldable disclosure.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
@@ -10,27 +10,20 @@ import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 
 interface HintProps {
-  /** collapsed button label, e.g. 'why?' or 'how it works' */
+  /** label shown as tooltip / dialog title, e.g. 'How it is computed' */
   label?: string;
   children: ReactNode;
   /**
-   * 'popup' (default) opens the note in a centred window. 'inline' folds it
-   * open in place under the button, collapsed until clicked: for notes that
-   * belong to the panel's flow rather than interrupting it.
+   * 'popup' (default) renders a subtle (?) trigger that opens a centred modal.
+   * 'inline' folds open in place under a clean disclosure button.
    */
   mode?: 'popup' | 'inline';
 }
 
-/**
- * Collapsed methodology note (docs/v2-spec.md §6): a quiet disclosure button
- * that expands a short explanation as a popup. Keeps analysis panels clean
- * while the reasoning stays one click away.
- */
-export function Hint({ label = 'why?', children, mode = 'popup' }: HintProps) {
+export function Hint({ label = 'Methodology', children, mode = 'popup' }: HintProps) {
   const [open, setOpen] = useState(false);
   const regionId = useId();
 
-  // Close on Escape
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -50,7 +43,7 @@ export function Hint({ label = 'why?', children, mode = 'popup' }: HintProps) {
           aria-expanded={open}
           aria-controls={regionId}
         >
-          <svg className="hint-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+          <svg className="hint-chev" width="11" height="11" viewBox="0 0 10 10" aria-hidden>
             <path
               d="M3.5 2l3 3-3 3"
               fill="none"
@@ -73,21 +66,41 @@ export function Hint({ label = 'why?', children, mode = 'popup' }: HintProps) {
 
   return (
     <>
-      <div className="hint">
+      <span className="hint">
         <button
           type="button"
-          className="hint-btn"
+          className="hint-icon-btn"
           onClick={() => setOpen(true)}
           aria-expanded={open}
+          aria-label={label}
+          title={label}
         >
-          {label}
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="8" r="6.2" />
+            <path d="M8 7.5v3.3M8 5.1h.01" />
+          </svg>
         </button>
-      </div>
+      </span>
 
       {open &&
         createPortal(
           <div className="hint-overlay" onClick={() => setOpen(false)}>
-            <div className="hint-popup panel" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="hint-popup"
+              role="dialog"
+              aria-modal
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="hint-popup-header">
                 <h3 className="hint-popup-title">{label}</h3>
                 <button
@@ -96,19 +109,12 @@ export function Hint({ label = 'why?', children, mode = 'popup' }: HintProps) {
                   onClick={() => setOpen(false)}
                   aria-label="Close"
                 >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 12 12"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                     <path
                       d="M9 3L3 9M3 3L9 9"
                       stroke="currentColor"
                       strokeWidth="1.5"
                       strokeLinecap="round"
-                      strokeLinejoin="round"
                     />
                   </svg>
                 </button>

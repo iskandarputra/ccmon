@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import './accounts.css';
+import { PageHeader } from '../components/layout/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { Hint } from '../components/ui/Hint';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -741,191 +742,199 @@ export function AccountsView() {
   }, [sourceDirs, spend]);
 
   return (
-    <div className="grid">
-      {/* 1. Fleet Hero Summary Cards */}
-      <div className="g12">
-        <div className="acc-fleet-grid">
-          <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">spend · 30 days</span>
-            <span className="acc-fleet-val">{fmtUSD(fleetSummary.total30d)}</span>
-            <span className="acc-fleet-sub">{fmtTok(fleetSummary.totalTokens)} total tokens</span>
-          </div>
+    <>
+      <PageHeader
+        title="Accounts"
+        subtitle="Manage connected CLI logins, live limits, shell wrappers, and cross-account resume"
+        showScope={false}
+        showRange={false}
+      />
+      <div className="grid">
+        {/* 1. Fleet Hero Summary Cards */}
+        <div className="g12">
+          <div className="acc-fleet-grid">
+            <div className="acc-fleet-card">
+              <span className="acc-fleet-lbl">Spend · 30 days</span>
+              <span className="acc-fleet-val">{fmtUSD(fleetSummary.total30d)}</span>
+              <span className="acc-fleet-sub">{fmtTok(fleetSummary.totalTokens)} total tokens</span>
+            </div>
 
-          <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">accounts</span>
-            <span className="acc-fleet-val">{groups.length}</span>
-            <span className="acc-fleet-sub">
-              {groups.filter((g) => g.dirs.some((d) => scopedSet.has(d))).length} in active scope
-            </span>
-          </div>
+            <div className="acc-fleet-card">
+              <span className="acc-fleet-lbl">Accounts</span>
+              <span className="acc-fleet-val">{groups.length}</span>
+              <span className="acc-fleet-sub">
+                {groups.filter((g) => g.dirs.some((d) => scopedSet.has(d))).length} in active scope
+              </span>
+            </div>
 
-          <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">busiest limit window</span>
-            <span
-              className="acc-fleet-val"
-              style={{ color: top?.urgent ? 'var(--rose)' : undefined }}
-            >
-              {top ? `${Math.round(top.fromPct)}%` : '—'}
-            </span>
-            <span className="acc-fleet-sub">
-              {top
-                ? top.urgent
-                  ? 'near its cap · move work below'
-                  : 'used, with room elsewhere'
-                : 'no account near a cap'}
-            </span>
-          </div>
+            <div className="acc-fleet-card">
+              <span className="acc-fleet-lbl">Busiest limit window</span>
+              <span
+                className="acc-fleet-val"
+                style={{ color: top?.urgent ? 'var(--rose)' : undefined }}
+              >
+                {top ? `${Math.round(top.fromPct)}%` : '—'}
+              </span>
+              <span className="acc-fleet-sub">
+                {top
+                  ? top.urgent
+                    ? 'Near its cap · move work below'
+                    : 'Used, with room elsewhere'
+                  : 'No account near a cap'}
+              </span>
+            </div>
 
-          <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">deepseek balance</span>
-            <span className="acc-fleet-val">
-              {deepseek?.ok ? fmtUSD(deepseek.primary.total) : '—'}
-            </span>
-            <span className="acc-fleet-sub">
-              {deepseekAuth?.connected ? 'api key linked' : 'no key linked'}
-            </span>
+            <div className="acc-fleet-card">
+              <span className="acc-fleet-lbl">DeepSeek balance</span>
+              <span className="acc-fleet-val">
+                {deepseek?.ok ? fmtUSD(deepseek.primary.total) : '—'}
+              </span>
+              <span className="acc-fleet-sub">
+                {deepseekAuth?.connected ? 'API key linked' : 'No key linked'}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* 2. Command Toolbar */}
-      <div className="g12 acc-toolbar">
-        <div className="acc-toolbar-left">
-          <span className="acc-toolbar-label">
-            <b>{groups.length}</b> connected accounts
-          </span>
+        {/* 2. Command Toolbar */}
+        <div className="g12 acc-toolbar">
+          <div className="acc-toolbar-left">
+            <span className="acc-toolbar-label">
+              <b>{groups.length}</b> connected accounts
+            </span>
 
-          {top && (
+            {top && (
+              <button
+                type="button"
+                className={`acc-tool-btn ${showHeadroom ? 'is-active' : ''} ${top.urgent ? 'is-urgent' : ''}`}
+                onClick={() => setShowHeadroom((v) => !v)}
+                title="Switch active sessions to an account with more rate headroom"
+              >
+                <span>
+                  {top.urgent
+                    ? 'move a session · one account is near its cap'
+                    : 'move a session to another account'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
-              className={`acc-tool-btn ${showHeadroom ? 'is-active' : ''} ${top.urgent ? 'is-urgent' : ''}`}
-              onClick={() => setShowHeadroom((v) => !v)}
-              title="Switch active sessions to an account with more rate headroom"
+              className={`acc-setup-btn ${showWizard ? 'is-active' : ''}`}
+              onClick={() => setShowWizard((v) => !v)}
+              aria-expanded={showWizard}
+              title="Add an account, create shell aliases like claude-work, or point a tool at another endpoint"
             >
-              <span>
-                {top.urgent
-                  ? 'move a session · one account is near its cap'
-                  : 'move a session to another account'}
-              </span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+                <rect
+                  x="1.5"
+                  y="2.5"
+                  width="13"
+                  height="11"
+                  rx="2"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                />
+                <path
+                  d="M4.5 6.5l2 1.5-2 1.5M8 10h3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>{showWizard ? 'Close setup' : 'Add account & shell aliases'}</span>
+              {needsSetup.length > 0 && !showWizard && (
+                <span className="acc-setup-count" aria-label={`${needsSetup.length} need setup`}>
+                  {needsSetup.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {canScope && (
+            <button
+              type="button"
+              className={`acc-viewall ${allInView ? 'is-active' : ''}`}
+              onClick={() => updateSettings({ sources: sourceDirs })}
+              disabled={allInView}
+            >
+              view all together
             </button>
           )}
-
-          <button
-            type="button"
-            className={`acc-setup-btn ${showWizard ? 'is-active' : ''}`}
-            onClick={() => setShowWizard((v) => !v)}
-            aria-expanded={showWizard}
-            title="Add an account, create shell aliases like claude-work, or point a tool at another endpoint"
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
-              <rect
-                x="1.5"
-                y="2.5"
-                width="13"
-                height="11"
-                rx="2"
-                stroke="currentColor"
-                strokeWidth="1.3"
-              />
-              <path
-                d="M4.5 6.5l2 1.5-2 1.5M8 10h3.5"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>{showWizard ? 'Close setup' : 'Add account & shell aliases'}</span>
-            {needsSetup.length > 0 && !showWizard && (
-              <span className="acc-setup-count" aria-label={`${needsSetup.length} need setup`}>
-                {needsSetup.length}
-              </span>
-            )}
-          </button>
         </div>
 
-        {canScope && (
-          <button
-            type="button"
-            className={`acc-viewall ${allInView ? 'is-active' : ''}`}
-            onClick={() => updateSettings({ sources: sourceDirs })}
-            disabled={allInView}
-          >
-            view all together
-          </button>
-        )}
-      </div>
-
-      {/* 2.5 New Account Detected Banner */}
-      {needsSetup.length > 0 && (
-        <div className="g12 acc-hidden-bar">
-          <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--accent)' }}>
-            {needsSetup.length} account{needsSetup.length === 1 ? '' : 's'} found without a shell
-            alias yet — {needsSetup.map((g) => sourceLabel(g.dirs[0])).join(', ')}
-          </span>
-          <button type="button" className="acc-btn-subtle" onClick={() => setShowWizard(true)}>
-            Set up shell alias
-          </button>
-        </div>
-      )}
-
-      {/* 3. Collapsible Headroom & Pacing Drawer */}
-      {(showHeadroom || top?.urgent) && (
-        <div className="g12">
-          <HeadroomBanner />
-        </div>
-      )}
-
-      {/* 4. Collapsible Setup Wizard Drawer */}
-      {showWizard && (
-        <div className="g12">
-          <SetupWizard />
-        </div>
-      )}
-
-      {/* 5. Hidden Profiles Notice */}
-      {hiddenGroups.length > 0 && (
-        <div className="g12 acc-hidden-bar">
-          <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--text-dim)' }}>
-            {hiddenGroups.length} hidden {hiddenGroups.length === 1 ? 'profile' : 'profiles'}
-          </span>
-          {hiddenGroups.map((g) => (
-            <button
-              key={g.root}
-              type="button"
-              className="acc-btn-subtle"
-              onClick={() => unhide(g.root)}
-            >
-              Unhide {sourceLabel(g.dirs[0])}
+        {/* 2.5 New Account Detected Banner */}
+        {needsSetup.length > 0 && (
+          <div className="g12 acc-hidden-bar">
+            <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--accent)' }}>
+              {needsSetup.length} account{needsSetup.length === 1 ? '' : 's'} found without a shell
+              alias yet — {needsSetup.map((g) => sourceLabel(g.dirs[0])).join(', ')}
+            </span>
+            <button type="button" className="acc-btn-subtle" onClick={() => setShowWizard(true)}>
+              Set up shell alias
             </button>
-          ))}
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* 6. Primary Profile Cards Grid */}
-      <div className="g12">
-        <div className="acc-grid">
-          {groups.map((group, i) => (
-            <AccountCard
-              key={group.root}
-              dir={group.dirs[0]}
-              tool={group.tool}
-              acct={accounts[group.dirs[0]]}
-              limit={limits[group.dirs[0]]}
-              recorded={group.dirs.map((d) => toolLimits[d]).find(Boolean)}
-              running={group.dirs.flatMap((d) => liveSessions[d] ?? [])}
-              spend={spend?.[group.dirs[0]]}
-              inScope={group.dirs.some((d) => scopedSet.has(d))}
-              canScope={canScope}
-              accent={accentFor(i)}
-              now={now}
-              onSetup={() => setShowWizard(true)}
-            />
-          ))}
+        {/* 3. Collapsible Headroom & Pacing Drawer */}
+        {(showHeadroom || top?.urgent) && (
+          <div className="g12">
+            <HeadroomBanner />
+          </div>
+        )}
 
-          {showDeepseek && <DeepseekCard />}
+        {/* 4. Collapsible Setup Wizard Drawer */}
+        {showWizard && (
+          <div className="g12">
+            <SetupWizard />
+          </div>
+        )}
+
+        {/* 5. Hidden Profiles Notice */}
+        {hiddenGroups.length > 0 && (
+          <div className="g12 acc-hidden-bar">
+            <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--text-dim)' }}>
+              {hiddenGroups.length} hidden {hiddenGroups.length === 1 ? 'profile' : 'profiles'}
+            </span>
+            {hiddenGroups.map((g) => (
+              <button
+                key={g.root}
+                type="button"
+                className="acc-btn-subtle"
+                onClick={() => unhide(g.root)}
+              >
+                Unhide {sourceLabel(g.dirs[0])}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* 6. Primary Profile Cards Grid */}
+        <div className="g12">
+          <div className="acc-grid">
+            {groups.map((group, i) => (
+              <AccountCard
+                key={group.root}
+                dir={group.dirs[0]}
+                tool={group.tool}
+                acct={accounts[group.dirs[0]]}
+                limit={limits[group.dirs[0]]}
+                recorded={group.dirs.map((d) => toolLimits[d]).find(Boolean)}
+                running={group.dirs.flatMap((d) => liveSessions[d] ?? [])}
+                spend={spend?.[group.dirs[0]]}
+                inScope={group.dirs.some((d) => scopedSet.has(d))}
+                canScope={canScope}
+                accent={accentFor(i)}
+                now={now}
+                onSetup={() => setShowWizard(true)}
+              />
+            ))}
+
+            {showDeepseek && <DeepseekCard />}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

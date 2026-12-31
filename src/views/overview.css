@@ -1,47 +1,48 @@
-/* ───────────────────────────────────────────────────────────────────────────
-   Pulse (.ovr- prefix)
-   The four metrics stand as four soft tiles; today leads in a larger setting
-   because it is the number you open the app for.
-   ─────────────────────────────────────────────────────────────────────────── */
+/* Pulse (.ovr- prefix) */
 
 .ovr {
-  row-gap: 24px;
+  row-gap: 16px;
 }
 
-/* metric strip: four soft tiles; today leads in a larger setting */
-.ovr-metric.is-hero .stat-value {
-  font-size: 60px;
-  letter-spacing: -0.055em;
+.ovr-metric.is-hero .stat-card {
+  border-color: var(--accent-border);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 6%, var(--bg1)) 0%,
+    var(--bg1) 70%
+  );
 }
 .ovr-metric.is-hero .stat-label {
   color: var(--accent);
+  font-weight: 600;
 }
 
-/* ── empty state ─────────────────────────────────────────────────────────── */
-
+/* Empty state */
 .ovr-empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 18vh 0 0;
-  max-width: 560px;
+  padding: 16vh 0 0;
+  max-width: 520px;
   margin: 0 auto;
 }
 .ovr-empty-rule {
   display: block;
   width: 100%;
-  height: 1px;
+  height: 2px;
+  border-radius: var(--r-full);
   background: var(--line);
   position: relative;
   overflow: hidden;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .ovr-empty-rule::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 30%;
+  border-radius: var(--r-full);
   background: var(--accent);
   animation: ovr-scan 1.6s var(--ease-in-out) infinite;
 }
@@ -55,11 +56,11 @@
 }
 .ovr-empty-lead {
   font-family: var(--display);
-  font-size: 34px;
-  font-weight: 500;
-  letter-spacing: -0.04em;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   color: var(--text);
-  line-height: 1;
+  line-height: 1.1;
 }
 .ovr-empty-sub {
   font-size: 13px;

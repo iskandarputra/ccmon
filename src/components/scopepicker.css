@@ -1,0 +1,171 @@
+/* Multi-account scope selector (.sp- prefix) */
+
+.sp {
+  position: relative;
+}
+
+.sp-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition:
+    border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+.sp-trigger:hover,
+.sp-trigger.is-open {
+  border-color: var(--line-strong);
+  background: var(--bg2);
+}
+.sp-icon {
+  color: var(--accent);
+}
+.sp-label {
+  white-space: nowrap;
+}
+.sp-chev {
+  color: var(--text-faint);
+}
+
+.sp-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 90;
+  min-width: 248px;
+  padding: 6px;
+  border-radius: var(--r-md);
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  animation: sp-in var(--dur-1) var(--ease-out);
+}
+@keyframes sp-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.sp-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 4px;
+}
+
+.sp-all-btn {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+  padding: 1px 4px;
+  border-radius: var(--r-xs);
+}
+.sp-all-btn:hover {
+  background: var(--accent-soft);
+}
+
+.sp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sp-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-sm);
+  padding-right: 4px;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.sp-row:hover {
+  background: var(--wash-2);
+}
+
+.sp-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  text-align: left;
+}
+.sp-row-main:disabled {
+  cursor: default;
+}
+
+.sp-check {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line-strong);
+  background: var(--bg0);
+  color: var(--accent-ink);
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+.sp-check.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.sp-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-row-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-row-tool {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.sp-only-btn {
+  opacity: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  padding: 3px 7px;
+  border-radius: var(--r-xs);
+  background: var(--bg0);
+  border: 1px solid var(--line);
+  transition:
+    opacity var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+.sp-row:hover .sp-only-btn,
+.sp-only-btn:focus-visible {
+  opacity: 1;
+}
+.sp-only-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}

@@ -1,41 +1,36 @@
-/* confirm dialog (.cfd- prefix) */
+/* Confirm dialog (.cfd- prefix) */
 
 .cfd-overlay {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 280;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: color-mix(in srgb, var(--bg0) 85%, transparent);
-  animation: cfd-fade 0.15s var(--ease-out);
+  padding: 20px;
+  background: color-mix(in srgb, var(--bg0) 70%, transparent);
+  backdrop-filter: blur(4px);
+  animation: cfd-fade var(--dur-1) var(--ease-out);
 }
 @keyframes cfd-fade {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
 .cfd {
-  width: min(420px, 92%);
+  width: min(440px, 92%);
   background: var(--bg1);
-  border-radius: 3px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--line);
-  box-shadow: none;
+  box-shadow: var(--shadow-lg);
   padding: 20px 22px;
-  animation: cfd-rise 0.18s var(--ease-out);
+  animation: cfd-rise var(--dur-2) var(--ease-out);
 }
 @keyframes cfd-rise {
   from {
-    transform: translateY(-8px) scale(0.98);
+    transform: translateY(6px) scale(0.985);
     opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
   }
 }
 
@@ -50,7 +45,7 @@
 .cfd-body {
   font-family: var(--sans);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--text-dim);
 }
 .cfd-body code {
@@ -58,8 +53,8 @@
   font-size: 12px;
   color: var(--text);
   background: var(--bg0);
-  padding: 1px 5px;
-  border-radius: 2px;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--line-soft);
 }
 
@@ -72,13 +67,18 @@
 
 .cfd-cancel,
 .cfd-confirm {
+  height: 32px;
   font-family: var(--sans);
   font-size: 12.5px;
   font-weight: 500;
-  padding: 6px 14px;
-  border-radius: 2px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    filter var(--dur-1) var(--ease-out);
 }
 .cfd-cancel {
   background: var(--bg0);
@@ -88,28 +88,28 @@
 .cfd-cancel:hover {
   background: var(--bg2);
   color: var(--text);
-  border-color: var(--text-dim);
+  border-color: var(--line-strong);
 }
 
 .cfd-confirm {
   background: var(--accent);
-  color: #000000;
+  color: var(--accent-ink);
   font-weight: 600;
   border: 1px solid var(--accent);
 }
 .cfd-confirm:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.07);
 }
 .cfd-confirm.is-danger {
-  background: var(--rose);
+  background: var(--bad);
   color: #ffffff;
-  border-color: var(--rose);
+  border-color: var(--bad);
 }
 .cfd-confirm.is-danger:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
 }
 .cfd-confirm:disabled,
 .cfd-cancel:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }

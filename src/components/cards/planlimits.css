@@ -1,11 +1,49 @@
-/* ───────────────────────────────────────────────────────────────────────────
-   Live Plan Limits (.plim- prefix)
-   Realtime Quota Gauges, Rolling Windows, Rate Limit Retrospective & Sparklines
-   ─────────────────────────────────────────────────────────────────────────── */
+/* Live Plan Limits (.plim- prefix) — Clean layered quota cards */
+
+.plim-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-full);
+  background: var(--ok);
+  flex: none;
+}
+
+.plim-panel-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plim-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: var(--bg0);
+  border: 1px solid var(--line);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+.plim-refresh:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--bg2);
+}
+.plim-refresh:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 .plim-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
   gap: 14px;
 }
 
@@ -14,22 +52,11 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 16px 18px;
-  background: var(--bg1);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  box-shadow: none;
-  transition:
-    border-color 0.2s var(--ease-out),
-    box-shadow 0.2s var(--ease-out);
+  padding: 14px 16px;
+  background: var(--bg0);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
 }
-
-.plim-account:hover {
-  border-color: color-mix(in srgb, var(--text-dim) 40%, var(--line));
-  box-shadow: none;
-}
-
-/* ── Account Header ──────────────────────────────────────────────────────── */
 
 .plim-head {
   display: flex;
@@ -37,8 +64,6 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line-soft);
 }
 
 .plim-head-left {
@@ -48,41 +73,39 @@
   min-width: 0;
 }
 
-.plim-name {
-  font-family: var(--sans);
-  font-size: 13.5px;
-  font-weight: 700;
+.plim-name-btn {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.plim-name-btn:hover {
+  color: var(--accent);
 }
 
 .plim-tool {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--text-dim);
-  padding: 1.5px 7px;
-  border-radius: 2px;
-  background: var(--bg0);
-  border: 1px solid var(--line-soft);
+  font-size: 11.5px;
+  color: var(--text-faint);
   white-space: nowrap;
 }
 
 .plim-plan {
   font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--pc, var(--accent));
-  border-radius: 2px;
-  padding: 2px 7px;
+  background: color-mix(in srgb, var(--pc, var(--accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 32%, transparent);
+  border-radius: var(--r-xs);
+  padding: 1px 6px;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--pc, var(--accent)) 14%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 35%, transparent);
 }
 
 .plim-head-right {
@@ -94,84 +117,43 @@
 
 .plim-recorded {
   font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-dim);
-  background: var(--bg0);
-  padding: 2px 7px;
-  border-radius: 2px;
-  border: 1px solid var(--line-soft);
+  font-size: 10.5px;
+  color: var(--text-faint);
   white-space: nowrap;
-}
-
-/* ── Refresh Control ─────────────────────────────────────────────────────── */
-
-.plim-refresh {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-dim);
-  padding: 3px 9px;
-  background: var(--bg0);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.plim-refresh:hover:not(:disabled) {
-  color: var(--text);
-  border-color: var(--text-dim);
-  background: var(--bg2);
-}
-
-.plim-refresh:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .plim-err {
   font-family: var(--mono);
   font-size: 10.5px;
-  font-weight: 600;
-  color: var(--rose);
-  background: color-mix(in srgb, var(--rose) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent);
-  padding: 2px 6px;
-  border-radius: 2px;
+  font-weight: 500;
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bad) 28%, transparent);
+  padding: 2px 7px;
+  border-radius: var(--r-xs);
   white-space: nowrap;
 }
-
-/* ── Stale / Rate Limit Warning Banner ───────────────────────────────────── */
 
 .plim-stale {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--mono);
+  gap: 7px;
   font-size: 11.5px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  padding: 6px 10px;
-  border-radius: 2px;
-  line-height: 1.4;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent);
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
 }
-
 .plim-stale-icon {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   flex: none;
 }
 
-/* ── Window Limit Tiles Grid ─────────────────────────────────────────────── */
-
 .plim-wins {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
 }
 
@@ -179,32 +161,27 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  padding: 12px 14px;
-  background: var(--bg0);
-  border: 1px solid var(--line);
-  border-radius: 2px;
+  padding: 10px 12px;
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
   min-width: 0;
-  transition: all 0.15s ease;
+  transition: border-color var(--dur-1) var(--ease-out);
 }
-
 .plim-win:hover {
-  border-color: color-mix(in srgb, var(--text-dim) 35%, var(--line));
-  background: color-mix(in srgb, var(--bg2) 40%, var(--bg0));
+  border-color: var(--line);
 }
 
 .plim-win-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
 
 .plim-win-label {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -212,81 +189,58 @@
 }
 
 .plim-win-pct {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   line-height: 1;
-  padding: 2px 7px;
-  border-radius: 2px;
-  background: var(--bg1);
-  border: 1px solid var(--line);
-}
-
-.plim-win-pct.is-capped {
-  animation: plim-heartbeat 2s ease-in-out infinite;
-  border-color: color-mix(in srgb, var(--rose) 60%, transparent);
-  background: color-mix(in srgb, var(--rose) 15%, var(--bg0));
-}
-
-@keyframes plim-heartbeat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  15% {
-    transform: scale(1.08);
-  }
-  30% {
-    transform: scale(1);
-  }
 }
 
 .plim-win-track {
-  height: 6px;
-  background: var(--bg1);
-  border: 1px solid var(--line-soft);
-  border-radius: 2px;
+  height: 5px;
+  background: var(--bg2);
+  border-radius: var(--r-full);
   overflow: hidden;
 }
-
 .plim-win-track i {
   display: block;
   height: 100%;
-  border-radius: 0;
-  transition: width 0.6s var(--ease-out);
+  border-radius: var(--r-full);
+  transition: width 0.5s var(--ease-out);
+}
+
+.plim-win-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .plim-win-meta {
   font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-dim);
-  line-height: 1.35;
-  word-break: normal;
+  font-size: 10.5px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .plim-win-eta {
   font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-dim);
-  line-height: 1.35;
-  word-break: normal;
+  font-size: 10.5px;
+  color: var(--text-faint);
 }
-
 .plim-win-eta.is-warn {
-  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  color: var(--warn);
   font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  padding: 2px 6px;
-  border-radius: 2px;
-  display: inline-block;
-  max-width: 100%;
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  padding: 2px 7px;
+  border-radius: var(--r-full);
 }
-
-/* ── Footer Telemetry & Sparkline ────────────────────────────────────────── */
 
 .plim-foot {
   display: flex;
@@ -298,114 +252,33 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.plim-caps {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-dim);
-  padding: 3px 8px;
-  border-radius: 2px;
-  background: var(--bg0);
-  border: 1px solid var(--line-soft);
-  line-height: 1.4;
-}
-
 .plim-spark-wrap {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
 }
-
 .plim-spark-label {
-  font-family: var(--mono);
   font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-dim);
+  font-weight: 500;
+  color: var(--text-faint);
 }
-
 .plim-spark svg {
   display: block;
-  width: 100px;
-  height: 16px;
+  width: 112px;
+  height: 18px;
 }
-
-.plim-spark path {
+.plim-spark-area {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.plim-spark-line {
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
 
-/* ── Ink & Signal ─────────────────────────────────────────────────────────── */
-
-.plim-grid {
-  gap: 0 40px;
-}
-.plim-account,
-.plim-account:hover {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  gap: 16px;
-}
-.plim-head {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.plim-name {
-  font-family: var(--display);
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.plim-tool,
-.plim-recorded {
-  background: none;
-  border: 0;
-  padding: 0;
+.plim-caps {
+  font-family: var(--mono);
+  font-size: 10.5px;
   color: var(--text-faint);
-}
-.plim-plan {
-  background: none;
-  border-color: color-mix(in srgb, var(--pc, var(--accent)) 45%, transparent);
-  border-radius: 0;
-}
-.plim-wins {
-  gap: 18px 22px;
-}
-.plim-win-pct {
-  font-family: var(--display);
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-.plim-win-pct.is-capped {
-  background: none;
-  animation: none;
-}
-.plim-win-track {
-  height: 2px;
-  background: var(--line);
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-  position: relative;
-}
-.plim-win-track i {
-  height: 2px;
-}
-.plim-win-eta.is-warn::before {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: 6px;
-  vertical-align: 1px;
-  background: currentColor;
 }

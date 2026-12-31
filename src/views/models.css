@@ -1,281 +1,240 @@
-/* ModelsView — per-model economics (.mdl- prefix) */
+/* ── Models & What-If View (.mdl- prefix) ────────────────────────────────── */
 
-/* stacked area legend */
 .mdl-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  margin-top: 10px;
-  padding: 0 4px;
+  gap: 8px 16px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
 }
 .mdl-legend-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: var(--text-dim);
 }
 .mdl-swatch {
   width: 8px;
   height: 8px;
-  border-radius: 0;
+  border-radius: 2px;
   flex: none;
 }
 
-/* what-if: all traffic re-priced onto one model */
-.mdl-whatif {
+.mdl-donut-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mdl-donut-list {
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-family: var(--mono);
-  font-size: 12px;
-  padding: 2px 0 4px;
 }
-.mdl-wi-row {
-  display: grid;
-  grid-template-columns: 160px 1fr 92px 100px;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 12px;
-  border-radius: 2px;
-  background: var(--bg0);
-  border: 1px solid var(--line);
-  transition: all 0.15s ease;
-}
-.mdl-wi-row.is-cheaper {
-  background: color-mix(in srgb, var(--ok) 5%, var(--bg0));
-  border-color: color-mix(in srgb, var(--ok) 25%, transparent);
-}
-.mdl-wi-row.is-pricier {
-  background: color-mix(in srgb, var(--rose) 4%, var(--bg0));
-  border-color: color-mix(in srgb, var(--rose) 20%, transparent);
-}
-.mdl-wi-row:hover {
-  border-color: color-mix(in srgb, var(--text-dim) 50%, var(--line));
-  background: var(--bg1);
-}
-.mdl-wi-row.is-cheaper:hover {
-  background: color-mix(in srgb, var(--ok) 10%, var(--bg1));
-}
-.mdl-wi-row.is-pricier:hover {
-  background: color-mix(in srgb, var(--rose) 9%, var(--bg1));
-}
-.mdl-wi-name {
-  color: var(--text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 500;
-}
-.mdl-wi-track {
-  height: 6px;
-  background: var(--bg1);
-  border: 1px solid var(--line-soft);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.mdl-wi-track i {
-  display: block;
-  height: 100%;
-  border-radius: 0;
-}
-.mdl-wi-row b {
-  color: var(--text);
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.mdl-wi-delta {
-  color: var(--text-faint);
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-/* cache economics */
-.mdl-cache {
+.mdl-donut-list li {
   display: flex;
   align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding: 4px 0;
+  gap: 8px;
+  font-size: 12px;
+}
+.mdl-donut-name {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mdl-donut-pct {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.mdl-donut-val {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  min-width: 60px;
+  text-align: right;
+}
+
+/* Cache Economics inside Models */
+.mdl-cache {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 .mdl-cache-hero {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-width: 220px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ok) 7%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--ok) 22%, var(--line-soft));
 }
 .mdl-cache-hero-icon {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--ok);
-  padding: 10px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ok) 10%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--ok) 25%, transparent);
-  box-sizing: content-box;
+  display: none;
 }
-.mdl-cache-hero-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.mdl-cache-hero-cap {
-  font-family: var(--mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-faint);
-}
-.mdl-cache-saved {
-  font-family: var(--sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--ok);
-}
-.mdl-cache-sub {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  color: var(--text-faint);
-}
-.mdl-cache-bar {
-  flex: 1;
-  min-width: 220px;
-}
-.mdl-bar {
-  height: 6px;
-  border-radius: 2px;
-  background: var(--bg0);
-  border: 1px solid var(--line-soft);
-  overflow: hidden;
-}
-.mdl-bar-fill {
-  height: 100%;
-  border-radius: 0;
-  background: var(--accent);
-}
-.mdl-bar-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  color: var(--text-faint);
-}
-.mdl-bar-caption .mdl-saved-pct {
-  color: var(--ok);
+.mdl-cache-hero-val {
+  font-family: var(--display);
+  font-size: 32px;
   font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ok);
 }
-.mdl-cache-stats {
-  display: flex;
+.mdl-cache-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
-  flex-wrap: wrap;
 }
 .mdl-tile {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 2px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
   background: var(--bg0);
-  border: 1px solid var(--line);
-  transition: all 0.15s ease;
-}
-.mdl-tile:hover {
-  background: var(--bg1);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  border: 1px solid var(--line-soft);
 }
 .mdl-tile-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--accent);
+  display: none;
 }
-.mdl-tile-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.mdl-tile-cap {
-  font-family: var(--mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.mdl-tile-lbl {
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-faint);
+  text-transform: capitalize;
 }
 .mdl-tile-val {
-  font-family: var(--sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 16px;
+  font-family: var(--display);
+  font-size: 20px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
+.mdl-tile-sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
 
-/* models table */
-.mdl-tbl-wrap {
-  max-height: none;
-  overflow-x: auto;
+/* What-If Re-pricing Rows */
+.mdl-wi {
+  display: flex;
+  flex-direction: column;
 }
-.mdl-tbl-wrap .tbl {
-  min-width: 920px;
+.mdl-wi-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 210px) 1fr 90px 110px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  border-radius: var(--r-sm);
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12.5px;
+  transition: background-color var(--dur-1) var(--ease-out);
 }
-.mdl-tbl-wrap .tbl th {
-  background: var(--bg1);
+.mdl-wi-row:last-child {
+  border-bottom: 0;
 }
-/* display numerals in the cost column read in the sans tabular face */
-.mdl-tbl-wrap .tbl td.t-cost {
-  font-family: var(--sans);
-  font-variant-numeric: tabular-nums;
+.mdl-wi-row:hover {
+  background: var(--wash);
+}
+.mdl-wi-name {
+  font-family: var(--mono);
+  font-size: 12px;
   font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.mdl-wi-bar {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--bg2);
+  overflow: hidden;
+}
+.mdl-wi-bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+.mdl-wi-row.is-cheaper .mdl-wi-bar i {
+  background: var(--ok);
+}
+.mdl-wi-row.is-pricier .mdl-wi-bar i {
+  background: var(--warn);
+}
+.mdl-wi-cost {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+}
+.mdl-wi-delta {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: right;
+}
+.mdl-wi-row.is-cheaper .mdl-wi-delta {
+  color: var(--ok);
+}
+.mdl-wi-row.is-pricier .mdl-wi-delta {
+  color: var(--warn);
+}
+
 .mdl-chip {
   display: inline-block;
-  margin-left: 7px;
+  margin-left: 6px;
   padding: 1px 6px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: var(--r-xs);
+  font-family: var(--mono);
   font-size: 10px;
-  letter-spacing: 0.04em;
+  font-weight: 600;
   color: var(--accent);
-  vertical-align: middle;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
 }
 
-/* pricing meta footer */
 .mdl-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 6px;
-  padding: 12px 6px 4px;
-  border-top: 1px solid var(--line-soft);
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
   font-family: var(--mono);
   font-size: 11px;
-  letter-spacing: 0.02em;
   color: var(--text-faint);
 }
+.mdl-meta b {
+  color: var(--text);
+}
 .mdl-meta-icon {
-  flex: none;
   width: 14px;
   height: 14px;
-  color: var(--text-dim);
-  margin-right: 2px;
-}
-.mdl-meta b {
-  font-weight: 500;
-  color: var(--text-dim);
+  color: var(--text-faint);
 }
 .mdl-meta-sep {
-  opacity: 0.45;
+  opacity: 0.4;
+}
+
+.mdl-empty {
+  padding: 28px 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-faint);
 }

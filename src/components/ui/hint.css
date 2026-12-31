@@ -1,148 +1,135 @@
-/* collapsed methodology notes (.hint- prefix) — shared by analysis panels */
+/* Methodology notes (.hint- prefix) — quiet inline info trigger & foldable disclosure */
 
 .hint {
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-soft);
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
 }
 
-.hint-btn {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  color: var(--text-dim);
-  padding: 2px 8px;
-  background: var(--bg0);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  transition: all 0.15s ease;
+.hint-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-full);
+  color: var(--text-faint);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
 }
-.hint-btn:hover {
-  color: var(--text);
-  border-color: var(--text-dim);
-  background: var(--bg1);
+.hint-icon-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
-/* Modal Popup Styles */
+/* Modal Popup */
 .hint-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999;
-  background: color-mix(in srgb, var(--bg0) 78%, transparent);
+  z-index: 300;
+  background: color-mix(in srgb, var(--bg0) 70%, transparent);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: hint-fade-in 0.15s var(--ease-out);
+  padding: 20px;
+  animation: hint-fade var(--dur-1) var(--ease-out);
+}
+@keyframes hint-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .hint-popup {
   width: 100%;
-  max-width: 480px;
-  margin: 20px;
-  padding: 20px 24px;
+  max-width: 460px;
   background: var(--bg1);
-  border-radius: 3px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--line);
-  box-shadow: none;
-  animation: hint-pop-in 0.18s var(--ease-out);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: hint-rise var(--dur-2) var(--ease-out);
+}
+@keyframes hint-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
 }
 
 .hint-popup-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
+  padding: 15px 18px 12px;
   border-bottom: 1px solid var(--line-soft);
 }
 
 .hint-popup-title {
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text);
-  text-transform: capitalize;
   margin: 0;
+}
+.hint-popup-title::first-letter {
+  text-transform: uppercase;
 }
 
 .hint-close-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
   color: var(--text-dim);
-  padding: 4px;
-  border-radius: 2px;
-  transition: all 0.15s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  cursor: pointer;
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
 }
-
 .hint-close-btn:hover {
   color: var(--text);
-  background: var(--bg0);
+  background: var(--wash-2);
 }
 
 .hint-popup-body {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: var(--text-faint);
+  padding: 14px 18px 18px;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-dim);
 }
-
 .hint-popup-body b,
 .hint-popup-body strong {
   color: var(--text);
-  font-weight: 500;
+  font-weight: 600;
+}
+.hint-popup-body code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
+  background: var(--bg0);
+  padding: 1px 5px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line-soft);
 }
 
-/* ── Ink & Signal: the "why?" control is a footnote, not a button ─────────── */
-
-.hint {
-  border-top: 0;
-  padding-top: 6px;
+/* Inline fold */
+.hint-inline {
+  display: block;
+  margin-top: 8px;
 }
-.hint-btn {
-  background: none;
-  border: 0;
-  padding: 0;
-  font-size: 10.5px;
-  color: var(--text-faint);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-.hint-btn:hover {
-  background: none;
-  color: var(--accent);
-}
-.panel h3 .hint,
-.panel-title .hint {
-  display: inline;
-  margin: 0 0 0 6px;
-  padding: 0;
-}
-.hint-overlay {
-  background: color-mix(in srgb, var(--bg0) 78%, transparent);
-}
-.hint-popup {
-  border: 0;
-  border-top: 2px solid var(--accent);
-  background: var(--bg1);
-}
-
-/* ── inline fold: collapsed by default, opens in place ─────────────────────── */
 
 .hint-fold-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 0;
-  font-family: var(--mono);
-  font-size: 11px;
+  padding: 4px 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-dim);
-  background: none;
-  border: 0;
-  cursor: pointer;
   transition: color var(--dur-1) var(--ease-out);
 }
 .hint-fold-btn:hover {
@@ -178,16 +165,22 @@
 }
 .hint-fold-body {
   margin-top: 8px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   font-family: var(--sans);
   font-size: 12.5px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--text-dim);
   background: var(--bg0);
-  border-radius: var(--radius-tile);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
 }
 .hint-fold-body b,
 .hint-fold-body strong {
   color: var(--text);
   font-weight: 600;
+}
+.hint-fold-body code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
 }

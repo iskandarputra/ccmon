@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import type {
   AccountsMap,
+  AdvisorMessage,
   AppSettings,
   CurrencyRates,
   DeepseekAuth,
@@ -37,6 +38,12 @@ export type ViewId =
   | 'links'
   | 'settings';
 
+export type AnalyticsTab = 'intelligence' | 'models' | 'blocks' | 'timeline' | 'all';
+
+export interface AdvisorTurn extends AdvisorMessage {
+  error?: boolean;
+}
+
 export type StoreStatus = 'connecting' | 'scanning' | 'ready' | 'error';
 
 export interface UsageState {
@@ -53,6 +60,12 @@ export interface UsageState {
   /** every discovered dir, hidden included — the shell-wrapper controls use it */
   allSourceDirs: string[];
   view: ViewId;
+  /** selected project when drilling from Pulse into Projects */
+  selectedProjectPath: string | null;
+  /** active lens inside Analytics */
+  analyticsTab: AnalyticsTab;
+  /** unified conversation shared between AdvisorDrawer and AdvisorView */
+  advisorTurns: AdvisorTurn[];
   /** loaded from main on boot */
   settings: AppSettings | null;
   /** {source, fetchedAt, modelCount} from main */
@@ -78,6 +91,11 @@ export interface UsageState {
   range: TimeRange;
 
   setView: (view: ViewId) => void;
+  openProject: (path: string) => void;
+  setSelectedProjectPath: (path: string | null) => void;
+  setAnalyticsTab: (tab: AnalyticsTab) => void;
+  appendAdvisorTurn: (turn: AdvisorTurn) => void;
+  clearAdvisorTurns: () => void;
   setRange: (range: TimeRange) => void;
   setSettings: (settings: AppSettings | null) => void;
   setProgress: (progress: ScanProgress) => void;
@@ -103,6 +121,9 @@ export const useUsageStore = create<UsageState>((set) => ({
   sourceDirs: [],
   allSourceDirs: [],
   view: 'overview',
+  selectedProjectPath: null,
+  analyticsTab: 'intelligence',
+  advisorTurns: [],
   settings: null,
   pricingMeta: null,
   accounts: {},
@@ -115,6 +136,11 @@ export const useUsageStore = create<UsageState>((set) => ({
   range: { preset: 'all' },
 
   setView: (view) => set({ view }),
+  openProject: (path) => set({ selectedProjectPath: path, view: 'projects' }),
+  setSelectedProjectPath: (path) => set({ selectedProjectPath: path }),
+  setAnalyticsTab: (analyticsTab) => set({ analyticsTab }),
+  appendAdvisorTurn: (turn) => set((st) => ({ advisorTurns: [...st.advisorTurns, turn] })),
+  clearAdvisorTurns: () => set({ advisorTurns: [] }),
   // optimistic local update; main re-scopes and pushes a fresh snapshot
   setRange: (range) => {
     set({ range });

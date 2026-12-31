@@ -80,10 +80,6 @@ const PROMPT_HINTS = [
   'What would my spend be on Sonnet 4.6 or Haiku?',
 ];
 
-interface ChatTurn extends AdvisorMessage {
-  error?: boolean;
-}
-
 function Glyph({
   children,
   className,
@@ -163,7 +159,10 @@ export function AdvisorDrawer({ open, onClose }: AdvisorDrawerProps) {
   const accounts = useUsageStore((s) => s.accounts);
   const limits = useUsageStore((s) => s.limits);
   const sourceDirs = useUsageStore((s) => s.sourceDirs);
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const setView = useUsageStore((s) => s.setView);
+  const turns = useUsageStore((s) => s.advisorTurns);
+  const appendTurn = useUsageStore((s) => s.appendAdvisorTurn);
+  const clearTurns = useUsageStore((s) => s.clearAdvisorTurns);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [thinkingStage, setThinkingStage] = useState(0);
@@ -258,19 +257,19 @@ export function AdvisorDrawer({ open, onClose }: AdvisorDrawerProps) {
     const history: AdvisorMessage[] = turns
       .filter((t) => !t.error)
       .map(({ role, content }) => ({ role, content }));
-    setTurns((t) => [...t, { role: 'user', content: q }]);
+    appendTurn({ role: 'user', content: q });
     setDraft('');
     setBusy(true);
     const r = await window.ccmon?.askAdvisor(q, history, account ?? undefined);
     setBusy(false);
     if (!r) {
-      setTurns((t) => [...t, { role: 'assistant', content: 'advisor unavailable', error: true }]);
+      appendTurn({ role: 'assistant', content: 'Advisor unavailable', error: true });
       return;
     }
-    setTurns((t) =>
+    appendTurn(
       r.ok
-        ? [...t, { role: 'assistant', content: r.answer }]
-        : [...t, { role: 'assistant', content: r.error, error: true }],
+        ? { role: 'assistant', content: r.answer }
+        : { role: 'assistant', content: r.error, error: true },
     );
   }
 
@@ -297,14 +296,38 @@ export function AdvisorDrawer({ open, onClose }: AdvisorDrawerProps) {
               {model}
             </span>
           </div>
-          <button
-            type="button"
-            className="adv-drawer-close"
-            onClick={onClose}
-            aria-label="Close advisor"
-          >
-            ✕
-          </button>
+          <div className="adv-drawer-actions">
+            {turns.length > 0 && (
+              <button
+                type="button"
+                className="adv-drawer-btn"
+                onClick={clearTurns}
+                disabled={busy}
+                title="New chat"
+              >
+                New
+              </button>
+            )}
+            <button
+              type="button"
+              className="adv-drawer-btn"
+              onClick={() => {
+                setView('advisor');
+                onClose();
+              }}
+              title="Expand to full AI Advisor view"
+            >
+              Expand
+            </button>
+            <button
+              type="button"
+              className="adv-drawer-close"
+              onClick={onClose}
+              aria-label="Close advisor"
+            >
+              ✕
+            </button>
+          </div>
         </header>
 
         <div className="adv-drawer-body">

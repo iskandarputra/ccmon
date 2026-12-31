@@ -12,11 +12,6 @@ import { limitColor, bindingWeek } from '../../lib/limits';
 import { CountUp } from '../ui/CountUp';
 import { Hint } from '../ui/Hint';
 
-/**
- * This week's spend, plus the real weekly plan limit (binding account) when
- * live data is available — the weekly cap is the one that actually locks
- * people out, so it earns a spot on the overview.
- */
 export function WeekCard() {
   const week = useUsageStore((s) => s.snapshot?.week);
   const limits = useUsageStore((s) => s.limits);
@@ -32,34 +27,38 @@ export function WeekCard() {
 
   return (
     <div className="panel stat-card">
-      <div className="stat-label">this week</div>
+      <div className="stat-top">
+        <span className="stat-label">This week</span>
+        <Hint label="Why 7 days?">
+          Your Anthropic account is subject to a rolling 7-day plan limit. This tracks your rolling
+          7-day estimated spend alongside the binding weekly cap utilization.
+        </Hint>
+      </div>
       <div className="stat-value">
         <CountUp value={week?.cost || 0} format={fmtUSD} />
       </div>
       {pct != null && (
-        <div className="bar">
-          <div
-            className="bar-fill"
-            style={{
-              width: `${Math.min(100, Math.max(pct, 1.5))}%`,
-              background: limitColor(pct),
-            }}
-          />
+        <div className="stat-mid">
+          <div className="bar">
+            <div
+              className="bar-fill"
+              style={{
+                width: `${Math.min(100, Math.max(pct, 1.5))}%`,
+                background: limitColor(pct),
+              }}
+            />
+          </div>
         </div>
       )}
       <div className="stat-foot">
         <span className="stat-sub">{fmtTok(week?.tokens)} tok · 7d</span>
         {pct != null && (
-          <span className="stat-sub" title="weekly plan limit · all models">
+          <span className="stat-delta" title="Weekly plan limit · all models">
             <span style={{ color: limitColor(pct) }}>{Math.round(pct)}%</span>
-            {resetDay ? ` · resets ${resetDay}` : ' of week limit'}
+            {resetDay ? ` · ${resetDay}` : ''}
           </span>
         )}
       </div>
-      <Hint label="why 7d?">
-        Your Anthropic account is subject to a hard weekly spend limit. This tracks your rolling
-        7-day cost and resets at the exact hour specified.
-      </Hint>
     </div>
   );
 }
