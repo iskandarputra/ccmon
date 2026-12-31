@@ -510,6 +510,19 @@ that never happened.
 `parseLimits` is a separate seam hook rather than a `ParsedLine` kind because
 one `token_count` line yields BOTH a usage entry and a limits reading.
 
+**agy limits come from asking agy.** agy keeps its quota on the server and
+writes none of it to disk, but `agy usage --json` reports it, fetched by agy
+with its own sign-in. `services/agy-usage.ts` runs that command (15 s timeout,
+`spawn` injectable for tests) and main polls it every 5 min for the DEFAULT
+agy home only. The reply is model groups ("Gemini Models", "Claude and GPT
+models"), each with `5h` and `weekly` buckets carrying `remaining_fraction` and
+an ISO `reset_time`. It lands as a `LimitsMarker` with `groups` (USED percent
+per group), `polled: true`, and `primary`/`secondary` set to the busiest
+group's pair; it rides `toolLimits` under the agy source dir. A failed ask
+keeps the last good windows and sets `error` (not installed / signed out / not
+JSON / timed out). `windowRows` gives each group its own rows ("agy · Gemini")
+and treats a polled reading as live (`asOf: null`) until it carries an error.
+
 **Sessions running right now** come from each tool's own registry, exposed as
 `AppState.liveSessions` (dir → `LiveSession[]`) and polled locally every 10 s:
 

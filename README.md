@@ -145,6 +145,11 @@ call at all. Those carry an "as of" time, because they are only as fresh as
 your last real turn, and the card marks them with a still dot instead of the
 live one.
 
+agy keeps its limits on Google's side, so every 5 minutes ccmon asks agy itself
+(`agy usage --json`), the same way agy's own `/usage` screen does. agy makes
+that request with its own sign-in; ccmon never sees agy's credentials. Each
+model group gets its own 5-hour and weekly windows.
+
 </details>
 
 <details>
@@ -261,7 +266,8 @@ and this is all of them:
 | DeepSeek balance | every 5 min, only if you add a key | nothing; read only |
 
 Codex adds none of these. Its limits, plan and identity all come from files it
-already wrote to your disk.
+already wrote to your disk. For agy's limits, ccmon runs `agy usage --json`
+every 5 minutes, and agy makes that request itself with its own sign-in.
 
 Turn on **offline pricing** and ccmon runs from the prices bundled with it.
 There is no telemetry, no analytics and no crash reporting.

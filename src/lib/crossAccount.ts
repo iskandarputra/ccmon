@@ -213,8 +213,11 @@ export function effectiveWrapperAccounts(
   // groups, not source dirs: a Codex home contributes two source dirs but is
   // ONE account, and emitting it twice would be a duplicate function name that
   // validateAccounts rejects on apply.
+  // and only tools that HAVE wrappers: agy is read-only, and an agy spec
+  // reaching account-setup fails validation ("unknown tool"), which broke
+  // every rename/unlink on a machine with agy installed
   return accountGroups(sourceDirs)
-    .filter(({ root }) => !prefs[root]?.disabled)
+    .filter(({ root, tool }) => tool.wrappers !== false && !prefs[root]?.disabled)
     .map(({ root, tool }) => {
       const env = prefs[root]?.env;
       return {

@@ -17,7 +17,7 @@ import { useNow } from '../hooks/useNow';
 import { useScopedDirs } from '../hooks/useScopedDirs';
 import { refreshAccounts, updateSettings } from '../bootstrap';
 import { countdown, fmtPct, fmtTok, fmtUSD, relTime, sourceLabel, tildify } from '../lib/format';
-import { limitColor, windowLabel } from '../lib/limits';
+import { limitColor, shortGroupName, windowLabel } from '../lib/limits';
 import { planBadgeColor, planLabel } from '../lib/plans';
 import {
   accountRoot,
@@ -119,6 +119,27 @@ interface AccountCardProps {
 }
 
 /** Executive Profile Card */
+/**
+ * The meters for a tool-reported reading: one pair for Codex, one pair per
+ * model group for agy ("Gemini · session · 5h").
+ */
+function recordedMeters(m: LimitsMarker): { key: string; label: string; win: LimitWindow }[] {
+  const groups = m.groups?.length
+    ? m.groups
+    : [{ name: '', primary: m.primary, secondary: m.secondary }];
+  return groups.flatMap((g) =>
+    [g.primary, g.secondary]
+      .filter((w): w is NonNullable<typeof w> => !!w)
+      .map((w) => ({
+        key: `${g.name}:${w.windowMinutes}`,
+        label: g.name
+          ? `${shortGroupName(g.name)} · ${windowLabel(w.windowMinutes)}`
+          : windowLabel(w.windowMinutes),
+        win: { pct: w.usedPercent, resetsAt: w.resetsAt },
+      })),
+  );
+}
+
 function AccountCard({
   dir,
   tool,
@@ -368,24 +389,19 @@ function AccountCard({
 
       {/* Rate Limits Section */}
       <div className="acc-limits-sec">
-        {recorded ? (
-          <div className="acc-limits-grid">
-            {(
-              [
-                ['primary', recorded.primary],
-                ['secondary', recorded.secondary],
-              ] as const
-            )
-              .filter(([, w]) => w)
-              .map(([slot, w]) => (
-                <MeterCard
-                  key={slot}
-                  label={windowLabel(w!.windowMinutes)}
-                  win={{ pct: w!.usedPercent, resetsAt: w!.resetsAt }}
-                  now={now}
-                />
+        {recorded && (recorded.primary || recorded.secondary) ? (
+          <>
+            <div className="acc-limits-grid">
+              {recordedMeters(recorded).map((m) => (
+                <MeterCard key={m.key} label={m.label} win={m.win} now={now} />
               ))}
-          </div>
+            </div>
+            {recorded.error && (
+              <div className="acc-limits-note" title={recorded.error}>
+                showing the reading from {relTime(recorded.observedAt, now)}: {recorded.error}
+              </div>
+            )}
+          </>
         ) : loggedIn && limit?.ok ? (
           <div className="acc-limits-grid">
             <MeterCard label="Session (5h)" win={limit.session} now={now} />
@@ -397,7 +413,7 @@ function AccountCard({
           <div className="acc-meter-card" style={{ textAlign: 'center', padding: '14px' }}>
             <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--text-dim)' }}>
               {tool.id === 'agy'
-                ? 'agy keeps its quota on the server (/usage in agy)'
+                ? recorded?.error || 'Asking agy for its limits'
                 : tool.id !== 'claude'
                   ? 'Telemetry recorded per turn in logs'
                   : !loggedIn
@@ -436,22 +452,28 @@ function AccountCard({
         </div>
       ) : null}
 
-      {/* CLI Command Launcher Bar */}
+      {/* CLI Command Launcher Bar — read-only tools (agy) get no wrapper, so
+          nothing to copy, rename or unlink; Hide still applies */}
       <div className="acc-launcher-bar">
-        <div className={`acc-cmd-pill${wrapperLinked ? '' : ' is-unlinked'}`}>
-          <span className="acc-cmd-prompt">$</span>
-          <code className="acc-cmd-text">{wrapperName}</code>
-          {wrapperLinked ? (
-            <CopyButton text={wrapperName} label="copy" />
-          ) : (
-            <span className="acc-cmd-unlinked" title="This command doesn't exist in your shell yet">
-              not linked
-            </span>
-          )}
-        </div>
+        {tool.wrappers !== false && (
+          <div className={`acc-cmd-pill${wrapperLinked ? '' : ' is-unlinked'}`}>
+            <span className="acc-cmd-prompt">$</span>
+            <code className="acc-cmd-text">{wrapperName}</code>
+            {wrapperLinked ? (
+              <CopyButton text={wrapperName} label="copy" />
+            ) : (
+              <span
+                className="acc-cmd-unlinked"
+                title="This command doesn't exist in your shell yet"
+              >
+                not linked
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="acc-card-actions">
-          {!wrapperLinked && (
+          {tool.wrappers !== false && !wrapperLinked && (
             <button
               type="button"
               className="acc-btn-subtle acc-btn-setup"
@@ -461,23 +483,27 @@ function AccountCard({
               Set up alias
             </button>
           )}
-          <button
-            type="button"
-            className="acc-btn-subtle"
-            onClick={openRenameForm}
-            title="Rename alias or folder suffix"
-          >
-            Rename
-          </button>
-          <button
-            type="button"
-            className="acc-btn-subtle"
-            onClick={() => setConfirmOpen(true)}
-            disabled={wrapperBusy}
-            title="Remove wrapper command from shell"
-          >
-            Unlink
-          </button>
+          {tool.wrappers !== false && (
+            <>
+              <button
+                type="button"
+                className="acc-btn-subtle"
+                onClick={openRenameForm}
+                title="Rename alias or folder suffix"
+              >
+                Rename
+              </button>
+              <button
+                type="button"
+                className="acc-btn-subtle"
+                onClick={() => setConfirmOpen(true)}
+                disabled={wrapperBusy}
+                title="Remove wrapper command from shell"
+              >
+                Unlink
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="acc-btn-subtle"

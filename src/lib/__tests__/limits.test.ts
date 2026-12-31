@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { windowRows } from '../limits';
+import { shortGroupName, windowRows } from '../limits';
 import type { LimitsMap, LimitsMarker } from '../../../shared/types';
 
 const NOW = 1_800_000_000_000;
@@ -79,5 +79,55 @@ describe('windowRows', () => {
   it('skips accounts whose poll failed', () => {
     const failed = { ok: false, error: 'no login' } as unknown as LimitsMap[string];
     expect(windowRows({ '/h/.claude/projects': failed }, {}, NOW)).toEqual([]);
+  });
+});
+
+describe('windowRows: agy model groups', () => {
+  const AGY = '/home/isz/.gemini/antigravity-cli/brain';
+  const agy = (extra: Partial<LimitsMarker> = {}): LimitsMarker => ({
+    kind: 'limits',
+    ts: NOW,
+    observedAt: NOW,
+    primary: { usedPercent: 23, windowMinutes: 300, resetsAt: NOW + H },
+    secondary: { usedPercent: 18, windowMinutes: 10080, resetsAt: NOW + 48 * H },
+    planType: null,
+    credits: null,
+    polled: true,
+    groups: [
+      {
+        name: 'Gemini Models',
+        primary: { usedPercent: 23, windowMinutes: 300, resetsAt: NOW + H },
+        secondary: { usedPercent: 18, windowMinutes: 10080, resetsAt: NOW + 48 * H },
+      },
+      {
+        name: 'Claude and GPT models',
+        primary: { usedPercent: 0, windowMinutes: 300, resetsAt: null },
+        secondary: { usedPercent: 0, windowMinutes: 10080, resetsAt: null },
+      },
+    ],
+    ...extra,
+  });
+
+  it('gives each model group its own 5-hour and weekly row', () => {
+    const rows = windowRows({}, { [AGY]: agy() }, NOW);
+    expect(rows.map((r) => [r.account, r.window, r.pct])).toEqual([
+      ['agy · Gemini', '5h', 23],
+      ['agy · Claude & GPT', '5h', 0],
+      ['agy · Gemini', 'week', 18],
+      ['agy · Claude & GPT', 'week', 0],
+    ]);
+    // a poll that just succeeded is live, not "as of"
+    expect(rows.every((r) => r.asOf === null)).toBe(true);
+  });
+
+  it('marks the rows "as of" once the poll starts failing', () => {
+    const rows = windowRows({}, { [AGY]: agy({ error: 'agy is signed out' }) }, NOW + H);
+    expect(rows.every((r) => r.asOf === NOW)).toBe(true);
+  });
+
+  it('shortens group names', () => {
+    expect(shortGroupName('Gemini Models')).toBe('Gemini');
+    expect(shortGroupName('Claude and GPT models')).toBe('Claude & GPT');
+    expect(shortGroupName('Models')).toBe('Models');
   });
 });

@@ -60,6 +60,7 @@ import { liveSessions as readLiveSessions } from './services/tools/sessions';
 import { LimitsHistory } from './services/limits-history';
 import { CurrencyService } from './services/currency';
 import { fetchBalance } from './services/deepseek';
+import { readAgyUsage } from './services/agy-usage';
 import { DeepseekHistory } from './services/deepseek-history';
 import { DeepseekKeyStore, envKey, looksLikeKey, type KeyCrypto } from './services/deepseek-key';
 import {
@@ -94,6 +95,7 @@ import type {
   ExportKind,
   ExportResult,
   LimitsMap,
+  LimitsMarker,
   ToolResultByDay,
   LimitsResult,
   LoginCodeResult,
@@ -128,6 +130,8 @@ const CURRENCY_REFRESH_MS = 3_600_000; // hourly display-currency rates
 // A prepaid balance moves far slower than a rate-limit window and the endpoint
 // is not one to hammer — 5 min is plenty to keep runway honest.
 const DEEPSEEK_REFRESH_MS = 300_000;
+/** agy quota: `agy usage --json` makes agy ask Google, so poll gently (Agent Office's pace) */
+const AGY_USAGE_REFRESH_MS = 300_000;
 const DEEPSEEK_RETRY_MS = 300_000; // FIXED retry after a balance failure
 
 if (!app.requestSingleInstanceLock()) {
@@ -216,6 +220,9 @@ interface MainState {
   /** latest DeepSeek balance result, null until the first poll (or no key) */
   deepseek: DeepseekResult | null;
   deepseekBusy: boolean;
+  /** agy's quota from `agy usage --json`, keyed by the agy source dir; last good kept on failure */
+  agyUsage: { dir: string; marker: LimitsMarker } | null;
+  agyBusy: boolean;
   /** failure streak + earliest next automatic attempt for the balance poll */
   deepseekBackoff: { failures: number; nextAttemptAt: number } | null;
   /** in-flight browser logins (PKCE state) keyed by source dir */
@@ -258,6 +265,8 @@ const state: MainState = {
   deepseekHistory: null,
   deepseek: null,
   deepseekBusy: false,
+  agyUsage: null,
+  agyBusy: false,
   deepseekBackoff: null,
   pendingLogins: new Map(),
   capNotified: new Map(),
@@ -458,7 +467,81 @@ function pushLiveSessions(force = false): void {
 
 /** Publish the transcript-recorded rate limits (Codex) to the renderer. */
 function pushToolLimits(): void {
-  send('limits:tool', Object.fromEntries(state.watcher?.limitsFor(null) ?? []));
+  send('limits:tool', toolLimits());
+}
+
+/** Transcript-recorded limits (Codex) plus agy's asked-for quota, by source dir. */
+function toolLimits(): Record<string, LimitsMarker> {
+  const out = Object.fromEntries(state.watcher?.limitsFor(null) ?? []);
+  if (state.agyUsage) out[state.agyUsage.dir] = state.agyUsage.marker;
+  return out;
+}
+
+function isExecutable(file: string): boolean {
+  try {
+    fs.accessSync(file, process.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * agy's 5-hour and weekly quota. agy keeps it on the server and writes none of
+ * it to disk, so ccmon runs `agy usage --json` and lets agy ask with its own
+ * sign-in. Only for the DEFAULT agy home: the bare `agy` binary reports the
+ * account it is signed into, and pinning that reading on another home would
+ * show one login's limits under the wrong account. Skipped entirely when no
+ * agy account is visible, so a machine without agy never spawns anything.
+ */
+async function refreshAgyUsage(): Promise<void> {
+  if (state.agyBusy) return;
+  const group = accountGroups(state.sourceDirs).find(
+    (g) => g.tool.id === 'agy' && g.tool.isDefaultRoot(g.root),
+  );
+  if (!group) {
+    if (state.agyUsage) {
+      state.agyUsage = null;
+      pushToolLimits();
+    }
+    return;
+  }
+  state.agyBusy = true;
+  try {
+    // prefer the binary inside the agy home itself: a GUI-launched app often
+    // lacks the shell's PATH (macOS especially), and this one is the install
+    // that owns the logs being shown
+    const own = ['agy', 'agy.exe'].map((b) => path.join(group.root, 'bin', b)).find(isExecutable);
+    const r = await readAgyUsage({ command: own ?? 'agy' });
+    const dir = group.dirs[0];
+    const prev = state.agyUsage?.dir === dir ? state.agyUsage.marker : null;
+    if (r.ok) {
+      state.agyUsage = { dir, marker: r.marker };
+    } else {
+      console.warn(`[ccmon] agy usage: ${r.error}`);
+      // keep the last good windows, flagged with why they stopped updating
+      state.agyUsage = {
+        dir,
+        marker:
+          prev?.primary || prev?.secondary
+            ? { ...prev, error: r.error }
+            : {
+                kind: 'limits',
+                ts: Date.now(),
+                observedAt: Date.now(),
+                primary: null,
+                secondary: null,
+                planType: null,
+                credits: null,
+                polled: true,
+                error: r.error,
+              },
+      };
+    }
+    pushToolLimits();
+  } finally {
+    state.agyBusy = false;
+  }
 }
 
 function pushPricingMeta(): void {
@@ -1293,7 +1376,7 @@ ipcMain.handle('app:getState', (): AppState => ({
   accounts: state.accounts,
   limits: state.limits,
   // limits the TOOL recorded in its own transcript (Codex) — no poll involved
-  toolLimits: Object.fromEntries(state.watcher?.limitsFor(null) ?? []),
+  toolLimits: toolLimits(),
   liveSessions: Object.fromEntries(
     accountGroups(state.sourceDirs)
       .map((g) => [g.dirs[0], readLiveSessions(g.root)] as const)
@@ -1364,7 +1447,10 @@ ipcMain.handle('settings:set', (_e, partial: Partial<AppSettings>) => {
 });
 
 ipcMain.handle('limits:refresh', async () => {
-  await refreshLimits(true); // user asked — bypass any backoff
+  // user asked — bypass any backoff; agy is asked in parallel and lands on its
+  // own push, so a slow `agy usage` never holds up Claude's windows
+  void refreshAgyUsage();
+  await refreshLimits(true);
   return state.limits;
 });
 
@@ -1777,6 +1863,8 @@ void app.whenReady().then(async () => {
   setInterval(() => pushLiveSessions(), SESSIONS_REFRESH_MS);
   setInterval(() => void refreshCurrency(), CURRENCY_REFRESH_MS);
   setInterval(() => void refreshDeepseek(), DEEPSEEK_REFRESH_MS);
+  void refreshAgyUsage();
+  setInterval(() => void refreshAgyUsage(), AGY_USAGE_REFRESH_MS);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

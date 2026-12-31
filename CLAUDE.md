@@ -4,15 +4,16 @@ Electron + React + **TypeScript (strict)** realtime monitor for coding-CLI
 usage. Reads `~/.claude/projects/**/*.jsonl` and
 `${CODEX_HOME:-~/.codex}/{sessions,archived_sessions}/**/*.jsonl` locally;
 local-first with six network paths (see Gotchas) — four background, two
-user-initiated. Codex adds none — not for lack of limits data, but because
-it writes its own rate limits into the transcript rather than an API.
+user-initiated — plus one subprocess that makes agy do its own request (item 7).
+Codex adds none — not for lack of limits data, but because it writes its own
+rate limits into the transcript rather than an API.
 
 ## Commands
 
 | Command | What | When to run |
 |---|---|---|
 | `npm run dev` | esbuild + Vite + Electron, hot reload | developing |
-| `npm test` | vitest, 917 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
+| `npm test` | vitest, 929 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
 | `npm run lint` | eslint (correctness rules only; Prettier owns formatting) | before every commit |
 | `npm run format` | prettier over everything but Markdown and fixtures | before every commit |
 | `npm run smoke` | full pipeline against real `~/.claude` data, no Electron | after touching `electron/services/` |
@@ -410,6 +411,17 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
      burn, runway and the computed-vs-observed drift check are all measured
      locally from the balance falling (`deepseek-history.ts`). The connect
      click probes the endpoint once before persisting the key.
+  7. (not ccmon's own request) agy's quota every 5 min (`agy-usage.ts`) — main
+     runs `agy usage --json` and agy asks Google with ITS OWN sign-in, inside
+     its own process; ccmon never reads or holds agy's credentials. Only when a
+     DEFAULT agy home is visible (the bare binary reports the account it is
+     signed into; pinning that on a second home would mislabel it), so a
+     machine without agy never spawns anything. agy reports REMAINING per model
+     group; the marker carries USED per group (`LimitsMarker.groups`,
+     `polled: true`) and rides `toolLimits` beside Codex's. A failed ask keeps
+     the last good windows with `error` set, and rows go back to "as of".
+     Agent Office (the user's other project) reads the same command the same
+     way, which is where the shape comes from.
 - **macOS keeps the Claude Code login in the Keychain, not a file.** No
   `<root>/.credentials.json` exists there, so limits, the tray cap row, the
   near-cap alert and the advisor all depend on `services/keychain.ts` reading
@@ -488,7 +500,10 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   (`shared/tools.ts#agyTool`) is in `ALL_TOOLS` but NOT `TOOLS`: account setup
   iterates `TOOLS`, and a tool ccmon only watches must never get an rc line or
   a wrapper. Lookups (`toolFor`, `toolForRoot`, `accountRootFor`, `toolById`)
-  use `ALL_TOOLS`. Quota is server-side (`/usage` in agy), so no agy limits.
+  use `ALL_TOOLS`. Anything that builds wrapper specs must skip it too
+  (`effectiveWrapperAccounts` filters `wrappers === false`; an agy spec reaching
+  `validateAccounts` failed every rename/unlink with "unknown tool"). Quota is
+  server-side but agy will report it: see network path 7.
 - **Two label functions, and they are not interchangeable.**
   `accounts.ts#accountLabel` is the SHORT tray name ('work-ind');
   `format.ts#sourceLabel` is the renderer's fuller one ('claude-work-ind').

@@ -148,6 +148,26 @@ export interface LimitsMarker {
   credits: { hasCredits: boolean; unlimited: boolean; balance: number | null } | null;
   /** owning data root, stamped by the watcher (scope filtering) */
   source?: string | null;
+  /**
+   * Per-model-group windows, for tools that split quota that way (agy: "Gemini
+   * Models", "Claude and GPT models"). `primary`/`secondary` then hold the
+   * busiest group's pair.
+   */
+  groups?: LimitGroup[];
+  /**
+   * true when ccmon ASKED the tool (agy's `agy usage --json`) rather than
+   * reading a transcript — the reading is then as fresh as its poll.
+   */
+  polled?: boolean;
+  /** why the latest ask failed; windows, if any, are the last good reading */
+  error?: string;
+}
+
+/** One model group's quota windows, as a tool that splits quota reports it. */
+export interface LimitGroup {
+  name: string;
+  primary: LimitWindowReport | null;
+  secondary: LimitWindowReport | null;
 }
 
 /**

@@ -151,7 +151,9 @@ const FIVE_HOURS_MIN = 300;
  * wrote into its own transcript, which is only as fresh as the last turn — so
  * each carries `asOf`. A recorded window whose reset has passed is shown as
  * rolled over at 0%: Codex writes a new reading on every turn, so no newer
- * reading means nothing was used in the fresh window.
+ * reading means nothing was used in the fresh window. agy's come from asking
+ * agy (`agy usage --json`), one pair per model group, and read as live while
+ * that poll keeps succeeding.
  *
  * A Claude account that reports a weekly window but no session window is on a
  * plan without a five-hour limit — Ultra, once the account is verified — and
@@ -209,24 +211,44 @@ export function windowRows(
     if (!seen || marker.observedAt > seen.marker.observedAt) newest.set(root, { dir, marker });
   }
   for (const [root, { dir, marker }] of newest) {
-    for (const w of [marker.primary, marker.secondary] as (LimitWindowReport | null)[]) {
-      if (!w) continue;
-      const rolled = w.resetsAt != null && w.resetsAt <= now;
-      const row: WindowRow = {
-        key: `${root}:${w.windowMinutes}`,
-        account: sourceLabel(dir),
-        window: w.windowMinutes === FIVE_HOURS_MIN ? '5h' : shortWindow(w.windowMinutes),
-        pct: rolled ? 0 : w.usedPercent,
-        resetsAt: rolled ? null : w.resetsAt,
-        asOf: marker.observedAt,
-        rolled,
-      };
-      (w.windowMinutes === FIVE_HOURS_MIN ? five : longer).push(row);
+    // agy splits quota by model group, each with its own pair of windows; a
+    // transcript reading (Codex) is one unnamed pair
+    const groups = marker.groups?.length
+      ? marker.groups.map((g) => ({ ...g, name: shortGroupName(g.name) }))
+      : [{ name: '', primary: marker.primary, secondary: marker.secondary }];
+    // a poll that just succeeded is live; a transcript reading, or a poll that
+    // has started failing, is only as fresh as when it was taken
+    const asOf = marker.polled && !marker.error ? null : marker.observedAt;
+    for (const g of groups) {
+      for (const w of [g.primary, g.secondary] as (LimitWindowReport | null)[]) {
+        if (!w) continue;
+        const rolled = w.resetsAt != null && w.resetsAt <= now;
+        const row: WindowRow = {
+          key: `${root}:${g.name}:${w.windowMinutes}`,
+          account: g.name ? `${sourceLabel(dir)} · ${g.name}` : sourceLabel(dir),
+          window: w.windowMinutes === FIVE_HOURS_MIN ? '5h' : shortWindow(w.windowMinutes),
+          pct: rolled ? 0 : w.usedPercent,
+          resetsAt: rolled ? null : w.resetsAt,
+          asOf,
+          rolled,
+        };
+        (w.windowMinutes === FIVE_HOURS_MIN ? five : longer).push(row);
+      }
     }
   }
 
   const byUse = (a: WindowRow, b: WindowRow) => (b.pct ?? -1) - (a.pct ?? -1);
   return [...five.sort(byUse), ...longer.sort(byUse)];
+}
+
+/** "Gemini Models" → "Gemini", "Claude and GPT models" → "Claude & GPT". */
+export function shortGroupName(name: string): string {
+  return (
+    name
+      .replace(/\s+models?$/i, '')
+      .replace(/\s+and\s+/i, ' & ')
+      .trim() || name
+  );
 }
 
 /** 'week' / 'month' / '5h' for a window length, without windowLabel's prefix. */

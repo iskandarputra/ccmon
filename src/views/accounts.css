@@ -474,6 +474,15 @@
   gap: 10px;
 }
 
+.acc-limits-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--warn);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .acc-meter-card {
   display: flex;
   flex-direction: column;
@@ -645,6 +654,7 @@
   align-items: center;
   gap: 6px;
   flex: none;
+  margin-left: auto;
 }
 
 .acc-btn-subtle {
