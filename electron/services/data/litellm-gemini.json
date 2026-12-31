@@ -1,0 +1,441 @@
+{
+  "gemini/deep-research-max-preview-04-2026": {
+    "input_cost_per_token": 0.000002,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000012
+  },
+  "gemini/deep-research-preview-04-2026": {
+    "input_cost_per_token": 0.000002,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000012
+  },
+  "gemini/deep-research-pro-preview-12-2025": {
+    "input_cost_per_token": 0.000002,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000012
+  },
+  "gemini/gemini-2.5-computer-use-preview-10-2025": {
+    "input_cost_per_token": 0.00000125,
+    "input_cost_per_token_above_200k_tokens": 0.0000025,
+    "max_input_tokens": 128000,
+    "output_cost_per_token": 0.00001,
+    "output_cost_per_token_above_200k_tokens": 0.000015
+  },
+  "gemini/gemini-2.5-flash": {
+    "cache_read_input_token_cost": 3e-8,
+    "input_cost_per_token": 3e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000025
+  },
+  "gemini/gemini-2.5-flash-image": {
+    "cache_read_input_token_cost": 3e-8,
+    "input_cost_per_token": 3e-7,
+    "max_input_tokens": 65536,
+    "output_cost_per_token": 0.0000025
+  },
+  "gemini/gemini-2.5-flash-lite": {
+    "cache_read_input_token_cost": 1e-8,
+    "input_cost_per_token": 1e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 4e-7
+  },
+  "gemini/gemini-2.5-flash-native-audio-latest": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000002
+  },
+  "gemini/gemini-2.5-flash-native-audio-preview-09-2025": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000002
+  },
+  "gemini/gemini-2.5-flash-native-audio-preview-12-2025": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000002
+  },
+  "gemini/gemini-2.5-flash-preview-tts": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0.00001
+  },
+  "gemini/gemini-2.5-pro": {
+    "cache_read_input_token_cost": 1.25e-7,
+    "cache_read_input_token_cost_above_200k_tokens": 2.5e-7,
+    "input_cost_per_token": 0.00000125,
+    "input_cost_per_token_above_200k_tokens": 0.0000025,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.00001,
+    "output_cost_per_token_above_200k_tokens": 0.000015
+  },
+  "gemini/gemini-2.5-pro-preview-tts": {
+    "cache_read_input_token_cost": 1.25e-7,
+    "input_cost_per_token": 0.000001,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0.00002
+  },
+  "gemini/gemini-3-flash-preview": {
+    "cache_read_input_token_cost": 5e-8,
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000003
+  },
+  "gemini/gemini-3-pro-image": {
+    "input_cost_per_token": 0.000002,
+    "max_input_tokens": 65536,
+    "output_cost_per_token": 0.000012
+  },
+  "gemini/gemini-3-pro-image-preview": {
+    "input_cost_per_token": 0.000002,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000012
+  },
+  "gemini/gemini-3.1-flash-image": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000003
+  },
+  "gemini/gemini-3.1-flash-image-preview": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 65536,
+    "output_cost_per_token": 0.000003
+  },
+  "gemini/gemini-3.1-flash-lite": {
+    "cache_read_input_token_cost": 2.5e-8,
+    "input_cost_per_token": 2.5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000015
+  },
+  "gemini/gemini-3.1-flash-lite-image": {
+    "input_cost_per_token": 2.5e-7,
+    "max_input_tokens": 65536,
+    "output_cost_per_token": 0.0000015
+  },
+  "gemini/gemini-3.1-flash-lite-preview": {
+    "cache_read_input_token_cost": 2.5e-8,
+    "input_cost_per_token": 2.5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000015
+  },
+  "gemini/gemini-3.1-flash-live-preview": {
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.0000045
+  },
+  "gemini/gemini-3.1-flash-tts-preview": {
+    "input_cost_per_token": 0.000001,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0.00002
+  },
+  "gemini/gemini-3.1-pro-preview": {
+    "cache_read_input_token_cost": 2e-7,
+    "cache_read_input_token_cost_above_200k_tokens": 4e-7,
+    "input_cost_per_token": 0.000002,
+    "input_cost_per_token_above_200k_tokens": 0.000004,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000012,
+    "output_cost_per_token_above_200k_tokens": 0.000018
+  },
+  "gemini/gemini-3.1-pro-preview-customtools": {
+    "cache_read_input_token_cost": 2e-7,
+    "cache_read_input_token_cost_above_200k_tokens": 4e-7,
+    "input_cost_per_token": 0.000002,
+    "input_cost_per_token_above_200k_tokens": 0.000004,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000012,
+    "output_cost_per_token_above_200k_tokens": 0.000018
+  },
+  "gemini/gemini-3.5-flash": {
+    "cache_read_input_token_cost": 1.5e-7,
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000009
+  },
+  "gemini/gemini-3.5-flash-lite": {
+    "cache_read_input_token_cost": 3e-8,
+    "input_cost_per_token": 3e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000025
+  },
+  "gemini/gemini-3.5-live-translate-preview": {
+    "input_cost_per_token": 0.0000035,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000021
+  },
+  "gemini/gemini-3.5-transcribe": {
+    "input_cost_per_token": 0.000002,
+    "max_input_tokens": 98304,
+    "output_cost_per_token": 0.000012
+  },
+  "gemini/gemini-3.5-transcribe-live": {
+    "input_cost_per_token": 0.0000035,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000021
+  },
+  "gemini/gemini-3.6-flash": {
+    "cache_read_input_token_cost": 7.5e-8,
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.00000375
+  },
+  "gemini/gemini-3.7-flash": {
+    "cache_read_input_token_cost": 7.5e-8,
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.00000375
+  },
+  "gemini/gemini-3.8-flash": {
+    "cache_read_input_token_cost": 7.5e-8,
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.00000375
+  },
+  "gemini/gemini-3.8-flash-lite-tts": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0.000006
+  },
+  "gemini/gemini-3.8-flash-tts": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0.000009
+  },
+  "gemini/gemini-3.8-live": {
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.0000045
+  },
+  "gemini/gemini-3.8-live-extended-thinking": {
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.0000045
+  },
+  "gemini/gemini-4-argon": {
+    "cache_read_input_token_cost": 2e-7,
+    "input_cost_per_token": 0.000004,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.00002
+  },
+  "gemini/gemini-4-carbon": {
+    "cache_read_input_token_cost": 2e-7,
+    "input_cost_per_token": 0.000004,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.00002
+  },
+  "gemini/gemini-4-hydrogen": {
+    "cache_read_input_token_cost": 7.5e-8,
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000075
+  },
+  "gemini/gemini-4-live": {
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.0000045
+  },
+  "gemini/gemini-4-neon": {
+    "cache_read_input_token_cost": 1.5e-7,
+    "input_cost_per_token": 0.000003,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000015
+  },
+  "gemini/gemini-decision-1": {
+    "input_cost_per_token": 1e-7,
+    "max_input_tokens": 262144,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemini-decision-2": {
+    "input_cost_per_token": 1e-7,
+    "max_input_tokens": 262144,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemini-embedding-001": {
+    "input_cost_per_token": 1.5e-7,
+    "max_input_tokens": 2048,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemini-embedding-2": {
+    "input_cost_per_token": 2e-7,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemini-embedding-2-preview": {
+    "input_cost_per_token": 2e-7,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemini-exp-1114": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemini-exp-1206": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 2097152,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemini-flash-latest": {
+    "cache_read_input_token_cost": 7.5e-8,
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.00000375
+  },
+  "gemini/gemini-flash-lite-latest": {
+    "cache_read_input_token_cost": 3e-8,
+    "input_cost_per_token": 3e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000025
+  },
+  "gemini/gemini-gemma-2-27b-it": {
+    "input_cost_per_token": 3.5e-7,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0.00000105
+  },
+  "gemini/gemini-gemma-2-9b-it": {
+    "input_cost_per_token": 3.5e-7,
+    "max_input_tokens": 8192,
+    "output_cost_per_token": 0.00000105
+  },
+  "gemini/gemini-helium": {
+    "cache_read_input_token_cost": 7.5e-8,
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000075
+  },
+  "gemini/gemini-live-1": {
+    "cache_read_input_token_cost": 3.75e-8,
+    "input_cost_per_token": 7.5e-7,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.0000045
+  },
+  "gemini/gemini-live-2.5-flash-preview-native-audio-09-2025": {
+    "input_cost_per_token": 5e-7,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000002
+  },
+  "gemini/gemini-live-duplex-1": {
+    "cache_read_input_token_cost": 7.5e-8,
+    "input_cost_per_token": 0.0000015,
+    "output_cost_per_token": 0.0000075
+  },
+  "gemini/gemini-nano-banana-2.1": {
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.0000075
+  },
+  "gemini/gemini-nano-banana-3": {
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.0000075
+  },
+  "gemini/gemini-omni-1.1-flash": {
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000009
+  },
+  "gemini/gemini-omni-1.2-flash": {
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000009
+  },
+  "gemini/gemini-omni-flash-preview": {
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000009
+  },
+  "gemini/gemini-pro-latest": {
+    "cache_read_input_token_cost": 2e-7,
+    "cache_read_input_token_cost_above_200k_tokens": 4e-7,
+    "input_cost_per_token": 0.000002,
+    "input_cost_per_token_above_200k_tokens": 0.000004,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000012,
+    "output_cost_per_token_above_200k_tokens": 0.000018
+  },
+  "gemini/gemini-robotics-er-2-preview": {
+    "cache_read_input_token_cost": 1e-7,
+    "input_cost_per_token": 0.000001,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000005
+  },
+  "gemini/gemini-robotics-er-2-streaming-preview": {
+    "input_cost_per_token": 0.000001,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000005
+  },
+  "gemini/gemini-transcribe-1": {
+    "input_cost_per_token": 0.00000125,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.0000075
+  },
+  "gemini/gemini-transcribe-live-1": {
+    "input_cost_per_token": 0.0000025,
+    "max_input_tokens": 32768,
+    "output_cost_per_token": 0.000015
+  },
+  "gemini/gemma-3-27b-it": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemma-4-26b-a4b-it": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 262144,
+    "output_cost_per_token": 0
+  },
+  "gemini/gemma-4-31b-it": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 262144,
+    "output_cost_per_token": 0
+  },
+  "gemini/genie-4": {
+    "input_cost_per_token": 0.0000015,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0.000009
+  },
+  "gemini/learnlm-1.5-pro-experimental": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 32767,
+    "output_cost_per_token": 0
+  },
+  "gemini/lyria-3-clip-preview": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0
+  },
+  "gemini/lyria-3-pro-preview": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0
+  },
+  "gemini/lyria-3.5": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0
+  },
+  "gemini/lyria-3.5-clip-preview": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0
+  },
+  "gemini/lyria-3.5-pro-preview": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0
+  },
+  "gemini/lyria-4": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0
+  },
+  "gemini/lyria-realtime-exp": {
+    "input_cost_per_token": 0,
+    "max_input_tokens": 1048576,
+    "output_cost_per_token": 0
+  },
+  "gemini/nano-banana-pro-preview": {
+    "input_cost_per_token": 0.000002,
+    "max_input_tokens": 131072,
+    "output_cost_per_token": 0.000012
+  }
+}

@@ -22,10 +22,8 @@ export { agyAdapter } from './agy';
  * fitting it required adding per-file parse state to `SourceAdapter`, which no
  * amount of designing against a single format would have surfaced.
  *
- * agy third, and READ-ONLY in a second sense: its step logs carry no token
- * counts anyone has confirmed, so it contributes sessions and activity at zero
- * tokens (see `agy.ts`). Its profile sits outside `TOOLS` for the same reason
- * — ccmon writes no wrappers for a tool it can only watch.
+ * agy third. ccmon only WATCHES it: its profile sits outside `TOOLS`, so no
+ * wrappers are written for it (see `agy.ts` for the log format).
  *
  * Adding one here is what makes it discoverable; nothing else needs to change
  * in the watcher or the aggregator.

@@ -139,11 +139,8 @@ export const codexTool: ToolProfile = {
 
 /**
  * Google's Antigravity CLI (`agy`). Read-only: its home is
- * `~/.gemini/antigravity-cli`, and each conversation keeps a step log at
- * `brain/<conversation-id>/.system_generated/logs/transcript.jsonl`. Those
- * steps record WHEN the agent worked and which tools it called, but no token
- * counts that anyone has confirmed — so agy shows up as sessions and activity
- * with zero tokens until a real transcript proves otherwise (see the adapter).
+ * `~/.gemini/antigravity-cli`, and each conversation keeps its step log under
+ * `brain/<conversation-id>/.system_generated/logs/` (see the adapter).
  *
  * It selects its home with no env var ccmon knows of, so it gets no wrappers.
  */

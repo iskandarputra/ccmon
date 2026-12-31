@@ -3,37 +3,39 @@
  * @brief Source adapter for Google's Antigravity CLI (`agy`) step logs.
  * @author Iskandar Putra <www.iskandarputra.com>
  *
- * Where agy keeps its data:
+ * Where agy keeps its data (checked against a real install, 2026-12-31):
  *
  *   ~/.gemini/antigravity-cli/
- *     history.jsonl                          one line per prompt:
- *                                            {display, timestamp, workspace, conversationId}
- *     brain/<conversation-id>/
- *       .system_generated/logs/transcript.jsonl       the step log (this adapter)
- *       .system_generated/logs/transcript_full.jsonl  same steps, unabridged — skipped,
- *                                                     or every step would count twice
+ *     history.jsonl                one line per prompt:
+ *                                  {display, timestamp, workspace, conversationId?}
+ *     conversations/<id>.db        agy's own store (SQLite) — not read
+ *     brain/<conversation-id>/.system_generated/logs/
+ *       transcript.jsonl           the step log
+ *       transcript_full.jsonl      the same steps, unabridged
+ *       chunks/transcript/NNNNNNNN.jsonl   the log split into 100 KB pieces,
+ *                                  cut mid-line at every boundary
  *
- * A transcript line is one agent STEP:
+ * All three are read, because which of them a conversation still has varies,
+ * and they COLLAPSE in dedupe: an entry's key is the conversation id plus the
+ * step index, identical in every copy, and the watcher keeps the best copy.
+ * A chunk's torn first and last lines fail to parse and are skipped — the
+ * whole-file copies cover them.
  *
- *   {"step_index":12,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE",
- *    "created_at":"2026-12-30T08:14:02Z","content":"…","thinking":"…",
- *    "tool_calls":[{"name":"run_command","args":{…}}]}
+ * A line is one agent STEP. The model's own turns carry the usage:
  *
- * WHAT IS MISSING, and why the entries carry zero tokens. No public description
- * of this format agrees on token counts: one reader of these logs reports no
- * usage, model or cost fields at all; another claims planner steps carry
- * `input_tokens` / `cache_read_tokens` / `output_tokens`. Neither has been
- * checked against a real log from this machine, and guessing would be worse
- * than leaving them out — Codex taught that one wrong assumption (does input
- * include the cache?) double-bills every cached token. So agy contributes
- * SESSIONS, TIMING, PROJECTS and TOOL CALLS, with every token field 0 and a
- * placeholder model `agy`. The pricing engine returns $0 for a token-free
- * entry without a lookup, so the placeholder never shows up as "unpriced".
- * Quota lives server-side (agy's `/usage`), so there is nothing local to read
- * for limits either.
+ *   {"step_index":3,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE",
+ *    "created_at":"2026-12-30T09:34:50Z","model":"gemini-4-neon-high",
+ *    "input_tokens":4323,"cache_read_tokens":11576,"output_tokens":127,
+ *    "response_id":"…","tool_calls":[{"name":"run_command","args":{…}}]}
  *
- * Once a real transcript confirms the token fields, they belong in `parseLine`
- * below and nowhere else.
+ * `input_tokens` EXCLUDES the cache, unlike Codex. The real log settles it:
+ * a turn with input 4,323 and cache 11,576 cannot have the cache inside its
+ * input, and each turn's cache read equals the previous turn's input plus
+ * cache. So `in = input_tokens` and `read = cache_read_tokens`, unadjusted.
+ * agy reports no cache WRITES. Tool results arrive as separate `GENERIC`
+ * steps with no usage and are not counted; neither is the user's own input.
+ *
+ * Quota lives server-side (agy's `/usage`), so there are no limits to read.
  */
 
 import fs from 'fs';
@@ -44,10 +46,11 @@ import type { ParsedLine } from '../../../shared/types';
 import { splitPathList } from '../paths';
 import type { SourceAdapter } from './types';
 
-/** The step log ccmon reads; the `_full` twin repeats the same steps. */
-const TRANSCRIPT_RE = /[\\/]\.system_generated[\\/]logs[\\/]transcript\.jsonl$/;
+/** transcript.jsonl, transcript_full.jsonl, and chunks/transcript/*.jsonl */
+const TRANSCRIPT_RE =
+  /[\\/]\.system_generated[\\/]logs[\\/](?:transcript(?:_full)?\.jsonl|chunks[\\/]transcript[\\/][^\\/]+\.jsonl)$/;
 
-/** Placeholder model for token-free agy entries — see the file header. */
+/** Model for a step that names none and follows no step that did. */
 export const AGY_MODEL = 'agy';
 
 interface AgyState {
@@ -55,6 +58,8 @@ interface AgyState {
   conversationId: string;
   /** the workspace that conversation ran in, from history.jsonl, if known */
   workspace: string | null;
+  /** the last model a step in this file named */
+  model: string | null;
 }
 
 interface AgyStep {
@@ -66,19 +71,25 @@ interface AgyStep {
   createdAt?: unknown;
   timestamp?: unknown;
   thinking?: unknown;
+  model?: unknown;
+  input_tokens?: unknown;
+  cache_read_tokens?: unknown;
+  output_tokens?: unknown;
   tool_calls?: unknown;
   toolCalls?: unknown;
 }
 
-/** `<home>/brain/<id>/.system_generated/logs/transcript.jsonl` → its parts. */
+/** `<home>/brain/<id>/.system_generated/…` → the home and the conversation id. */
 function locate(file: string): { home: string; conversationId: string } | null {
-  const logs = path.dirname(file); // …/logs
-  const sysgen = path.dirname(logs); // …/.system_generated
-  const convDir = path.dirname(sysgen); // …/brain/<id>
-  const brain = path.dirname(convDir);
-  if (path.basename(brain) !== 'brain') return null;
-  return { home: path.dirname(brain), conversationId: path.basename(convDir) };
+  const parts = file.split(/[\\/]/);
+  const sys = parts.lastIndexOf('.system_generated');
+  if (sys < 2 || parts[sys - 2] !== 'brain') return null;
+  return { home: parts.slice(0, sys - 2).join(path.sep), conversationId: parts[sys - 1] };
 }
+
+/** A non-negative integer token count, or 0. */
+const count = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
 
 /**
  * conversationId → workspace, read from `<home>/history.jsonl`.
@@ -191,8 +202,13 @@ export const agyAdapter: SourceAdapter = {
     return {
       conversationId: where?.conversationId ?? (file ? path.basename(file, '.jsonl') : 'agy'),
       workspace: where ? workspaceFor(where.home, where.conversationId) : null,
+      model: null,
     };
   },
+
+  // Only the model's own turns carry usage; tool-result steps (often holding
+  // whole images inline) are skipped before they are decoded.
+  mayCarryData: (line) => line.includes('PLANNER_RESPONSE') || line.includes('input_tokens'),
 
   parseLine(raw: string, file: string, lineNo: number, zone: Zone, state?: unknown): ParsedLine {
     if (!raw.includes('step_index') && !raw.includes('stepIndex')) return null;
@@ -204,6 +220,9 @@ export const agyAdapter: SourceAdapter = {
     }
     if (!step || typeof step !== 'object') return null;
 
+    const st = (state as AgyState | undefined) ?? (agyAdapter.createState!(file) as AgyState);
+    if (typeof step.model === 'string' && step.model) st.model = step.model;
+
     const tools = toolNames(step.tool_calls ?? step.toolCalls);
     if (!isAgentStep(step, tools)) return null;
 
@@ -211,7 +230,6 @@ export const agyAdapter: SourceAdapter = {
     if (!Number.isFinite(ms)) return null;
     const ts = Math.round(ms);
 
-    const st = (state as AgyState | undefined) ?? (agyAdapter.createState!(file) as AgyState);
     const idx = step.step_index ?? step.stepIndex;
     const stepKey = typeof idx === 'number' || typeof idx === 'string' ? String(idx) : `l${lineNo}`;
 
@@ -223,14 +241,14 @@ export const agyAdapter: SourceAdapter = {
       msgId: null,
       ts,
       dateKey: dayKeyFor(ts, zone),
-      model: AGY_MODEL,
+      model: st.model || AGY_MODEL,
       fast: false,
       project: st.workspace || 'agy',
       sessionId: st.conversationId,
       sidechain: false,
-      in: 0,
-      out: 0,
-      read: 0,
+      in: count(step.input_tokens),
+      out: count(step.output_tokens),
+      read: count(step.cache_read_tokens),
       w5m: 0,
       w1h: 0,
       costUSD: null,

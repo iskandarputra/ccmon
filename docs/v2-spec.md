@@ -16,8 +16,8 @@ Entries reach the watcher through a {@link SourceAdapter}
 (`electron/services/adapters/`): the adapter owns root discovery, which files
 carry usage (`owns`), and line parsing; the watcher owns tailing, dedupe and
 markers, and stamps `agent` with the adapter's id. Three ship: `claude`, `codex`, and
-`agy` (Antigravity CLI — activity only, every token field 0 until its log's
-token fields are confirmed; see `adapters/agy.ts`).
+`agy` (Antigravity CLI — `PLANNER_RESPONSE` steps, input excluding the cache;
+see `adapters/agy.ts`).
 
 `parseLine(raw, file, lineNo, zone)` in `electron/services/parser.ts` — the
 Claude Code implementation — returns one of four things:

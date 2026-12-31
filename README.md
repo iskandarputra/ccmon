@@ -56,7 +56,7 @@ ccmon finds your data by itself:
 |---|---|
 | Claude Code | `~/.claude/projects/`, every sibling `~/.claude-<name>` root, and `$CLAUDE_CONFIG_DIR` |
 | Codex CLI | `${CODEX_HOME:-~/.codex}/sessions/` and `archived_sessions/` |
-| Antigravity CLI (`agy`) | `~/.gemini/antigravity-cli/brain/` — sessions, timing, projects and tool calls; token counts and cost show as zero for now, because agy's logs carry none that ccmon can confirm |
+| Antigravity CLI (`agy`) | `~/.gemini/antigravity-cli/brain/` |
 
 The first launch reads your whole history: a few seconds for most people, up
 to a minute with thousands of sessions. After that ccmon keeps an index and
@@ -200,7 +200,7 @@ blocks with the idle gaps between them.
 </details>
 
 <details>
-<summary><b>Both tools, priced correctly</b></summary>
+<summary><b>Every tool, priced correctly</b></summary>
 <br>
 
 Codex counts tokens as a running total, and its input count already includes
@@ -208,6 +208,10 @@ cached tokens, so reading it naively charges every cached token twice. Its
 long-context price starts at 272K tokens, not Anthropic's 200K. A forked Codex
 session replays its parent's turns with new timestamps, which would bill the
 parent's whole history twice. ccmon handles each of these.
+
+agy keeps three copies of each conversation log, and its input count leaves
+cached tokens out, the opposite of Codex. ccmon counts each turn once and
+prices it at Google's own API rates.
 
 </details>
 
