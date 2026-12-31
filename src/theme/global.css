@@ -1,22 +1,26 @@
 /* ───────────────────────────────────────────────────────────────────────────
    ccmon · Ink & Signal
-   A ledger, not a dashboard of cards: flat ink ground, hairline rules,
-   numerals set large in a display face, data set small in mono, one signal
-   colour (--accent) for what is happening now. No boxes, no glass, no glow.
+   Three quiet layers, the same in dark and light: a toned canvas (--bg0), soft
+   panels a step lighter (--bg1), and raised things a step lighter again
+   (--bg2). Wells inside a panel drop back to --bg0. Neither mode is ever pure
+   black or pure white, and no layer differs from the next by more than a few
+   percent of lightness, so the eye never has to jump. Numerals set large in a
+   display face, data small in mono, one signal colour (--accent) for what is
+   happening now. No glass, no glow.
    Every colour here is a theme token; :root carries the fallbacks that the
    active theme overwrites at runtime (see applyTheme.ts).
    ─────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --bg0: #191918;
-  --bg1: #20201f;
-  --bg2: #2a2a28;
-  --line: rgba(255, 250, 235, 0.09);
-  --line-soft: rgba(255, 250, 235, 0.05);
+  --bg0: #201f1b;
+  --bg1: #292824;
+  --bg2: #33322e;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-soft: rgba(255, 255, 255, 0.06);
 
-  --text: #e2e0d9;
-  --text-dim: #b9b6ac;
-  --text-faint: #8d8a82;
+  --text: #dedcd5;
+  --text-dim: #b7b4aa;
+  --text-faint: #95928a;
 
   --sage: #a2de8a;
   --amber: #f7b862;
@@ -24,7 +28,7 @@
   --blue: #95b8f5;
 
   --chart-1: #bfd85c;
-  --chart-2: #cfcabd;
+  --chart-2: #aeaa9f;
   --chart-3: #95b8f5;
   --chart-4: #f6a486;
   --chart-5: #7ed3c3;
@@ -51,6 +55,20 @@
 
   --radius: 4px;
   --radius-sm: 3px;
+  /* panels and the figures that stand on the canvas */
+  --radius-panel: 12px;
+  --radius-tile: 8px;
+  /* a panel's lift: dark mode relies on the lighter surface alone, light mode
+     adds the faintest shadow (see [data-mode='light'] below) */
+  --panel-shadow: none;
+  /* the canvas: a gentle vertical lift so the top of the window is never a
+     flat slab of one colour */
+  --canvas: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg1) 55%, var(--bg0)) 0,
+      var(--bg0) 360px
+    )
+    var(--bg0);
   --pad-x: 36px;
 
   /* motion vocabulary — every transition in the app draws from these */
@@ -71,6 +89,14 @@
   --neu-raised-sm: 0 0 0 1px var(--line);
   --neu-inset: 0 0 0 1px var(--line-soft);
   --neu-inset-deep: 0 0 0 1px var(--line);
+}
+
+/* light mode: the same three layers, plus a shadow so faint it reads as the
+   panel's edge rather than as a drop shadow */
+[data-mode='light'] {
+  --panel-shadow:
+    0 1px 2px color-mix(in srgb, var(--text) 6%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--text) 4%, transparent);
 }
 
 * {
@@ -179,8 +205,8 @@ html.theme-fade *::after {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 30px var(--pad-x) 64px;
-  background: var(--bg0);
+  padding: 26px var(--pad-x) 64px;
+  background: var(--canvas);
 }
 
 .view-placeholder {
@@ -212,8 +238,8 @@ html.theme-fade *::after {
   align-items: stretch;
   gap: 28px;
   padding-left: 18px;
-  background: var(--bg0);
-  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg1) 55%, var(--bg0));
+  border-bottom: 1px solid var(--line-soft);
   -webkit-app-region: drag;
   user-select: none;
   color: var(--text);
@@ -495,7 +521,7 @@ html.theme-fade *::after {
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 34px 32px;
+  gap: 20px 20px;
   max-width: 1600px;
   margin: 0 auto;
 }
@@ -522,25 +548,30 @@ html.theme-fade *::after {
   grid-column: span 12;
 }
 
-/* ── panel: a ruled section, not a card ──────────────────────────────────── */
+/* ── panel: a soft surface one step above the canvas ─────────────────────── */
 
 .panel {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--panel-shadow);
+  padding: 0 20px 16px;
+  transition: border-color var(--dur-2) var(--ease-out);
 }
-/* the signal tick: a short rule over the hairline, which grows and takes the
-   accent when the section is under the pointer */
+.panel:hover {
+  border-color: var(--line);
+}
+/* the signal tick: a short rule on the panel's top edge, which grows and takes
+   the accent when the section is under the pointer */
 .panel::before {
   content: '';
   position: absolute;
   top: -1px;
-  left: 0;
+  left: 20px;
   width: 18px;
   height: 1px;
   background: var(--text-faint);
@@ -560,7 +591,7 @@ html.theme-fade *::after {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 14px;
-  padding: 13px 0 16px;
+  padding: 14px 0 12px;
   min-height: 48px;
 }
 
@@ -614,7 +645,7 @@ html.theme-fade *::after {
 
 .stat-card {
   height: 100%;
-  padding: 14px 0 2px;
+  padding: 16px 20px 14px;
   gap: 10px;
 }
 
@@ -1048,7 +1079,7 @@ html.theme-fade *::after {
   padding: 0 12px 10px;
   position: sticky;
   top: 0;
-  background: var(--bg0);
+  background: var(--bg1);
   border-bottom: 1px solid var(--line);
   z-index: 10;
 }
@@ -1387,22 +1418,23 @@ html.theme-fade *::after {
    Shared surfaces
    Every view still owns its layout in its own prefixed file. What follows owns
    only the SURFACE of the recurring idioms, so the whole app reads as one
-   ledger: no filled tiles, no boxed rows. Selectors are scoped under
+   system: headline figures stand on the canvas as soft tiles, everything
+   inside a panel stays unboxed and hairline-ruled. Selectors are scoped under
    .content so they outrank a view file's single-class rule regardless of the
    order lazy views load their CSS in.
    ─────────────────────────────────────────────────────────────────────────── */
 
-/* 1 · headline figures: a hairline above, a tick of signal, big numerals */
+/* 1 · headline figures: a soft tile on the canvas, a tick of signal, big numerals */
 .content .ins-kpi-card,
 .content .act-stat,
 .content .prj-hero-card,
 .content .acc-fleet-card {
   position: relative;
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  padding: 14px 8px 4px 0;
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--panel-shadow);
+  padding: 14px 16px 12px;
   gap: 6px;
   transform: none;
 }
@@ -1412,7 +1444,7 @@ html.theme-fade *::after {
 .content .acc-fleet-card::before {
   content: '';
   position: absolute;
-  left: 0;
+  left: 16px;
   top: -1px;
   width: 18px;
   height: 1px;
@@ -1425,7 +1457,8 @@ html.theme-fade *::after {
 .content .act-stat:hover,
 .content .prj-hero-card:hover,
 .content .acc-fleet-card:hover {
-  background: none;
+  background: var(--bg1);
+  border-color: var(--line);
   transform: none;
 }
 .content .ins-kpi-card:hover::before,
@@ -1571,9 +1604,17 @@ html.theme-fade *::after {
   transform: scaleY(1);
 }
 
-/* 4 · containers that were boxes become open sections under one rule */
+/* 4 · containers that stand on the canvas take the panel surface; bars and
+   wraps that live inside one stay open */
 .content .prj-detail-pane,
-.content .acc-headroom,
+.content .acc-headroom {
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--panel-shadow);
+  padding-left: 20px;
+  padding-right: 20px;
+}
 .content .ins-tab-toolbar,
 .content .prj-graph-selector-bar,
 .content .prj-spark-wrap {
@@ -1594,23 +1635,23 @@ html.theme-fade *::after {
   padding: 0 0 12px;
 }
 
-/* cards that stand for a thing (an account, a project) keep an outline, but a
-   quiet one, and announce themselves with the signal rule on top */
+/* cards that stand for a thing (an account, a project) are panels too, and
+   announce themselves with the signal rule on top */
 .content .acc-card,
 .content .prj-card {
   position: relative;
-  background: none;
+  background: var(--bg1);
   border: 1px solid var(--line-soft);
-  border-radius: 0;
-  box-shadow: none;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--panel-shadow);
   transition: border-color var(--dur-2) var(--ease-out);
 }
 .content .acc-card::before,
 .content .prj-card::before {
   content: '';
   position: absolute;
-  left: -1px;
-  right: -1px;
+  left: var(--radius-panel);
+  right: var(--radius-panel);
   top: -1px;
   height: 1px;
   background: var(--accent);
@@ -1622,7 +1663,7 @@ html.theme-fade *::after {
 .content .prj-card:hover {
   border-color: var(--line);
   transform: none;
-  box-shadow: none;
+  box-shadow: var(--panel-shadow);
 }
 .content .acc-card:hover::before,
 .content .prj-card:hover::before,
@@ -1685,17 +1726,17 @@ html.theme-fade *::after {
 .content .mdl-tile,
 .content .lnk-card,
 .content .blk-hero-cell {
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  box-shadow: none;
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--panel-shadow);
   transform: none;
 }
 .content .mdl-tile:hover,
 .content .lnk-card:hover {
+  border-color: var(--line);
   border-top-color: var(--accent);
-  background: none;
+  background: var(--bg1);
   transform: none;
 }
 .content .ses-tbl thead th,

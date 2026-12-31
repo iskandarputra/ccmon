@@ -206,7 +206,7 @@
 
 .ins-cache-track {
   height: 8px;
-  background: color-mix(in srgb, var(--bg2) 80%, black);
+  background: var(--bg0);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -390,7 +390,7 @@
 
 .ins-tool-track {
   height: 6px;
-  background: color-mix(in srgb, var(--bg2) 80%, black);
+  background: var(--bg0);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -535,7 +535,7 @@
 
 .ins-layer-bar {
   height: 4px;
-  background: color-mix(in srgb, var(--bg2) 80%, black);
+  background: var(--bg0);
   border-radius: 0;
   overflow: hidden;
 }

@@ -524,7 +524,7 @@
 .acc-meter-track {
   height: 6px;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--bg2) 80%, black);
+  background: var(--bg0);
   overflow: hidden;
 }
 .acc-meter-track i {
@@ -1234,15 +1234,7 @@
   border-radius: 0;
 }
 
-/* the setup wizard is a form on a page, so it gets rules, not nested boxes */
-.acc-wiz {
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  padding-left: 0;
-  padding-right: 0;
-}
+/* the setup wizard is a panel like any other; its rows inside stay unboxed */
 .wiz-acct-row,
 .wiz-shell,
 .wiz-preview {

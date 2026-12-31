@@ -395,7 +395,7 @@
 
 .prj-ses-ctx-bar {
   height: 4px;
-  background: color-mix(in srgb, var(--bg2) 80%, black);
+  background: var(--bg0);
   border-radius: 0;
   overflow: hidden;
 }

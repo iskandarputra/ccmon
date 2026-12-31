@@ -1,27 +1,14 @@
 /* ───────────────────────────────────────────────────────────────────────────
    Pulse (.ovr- prefix)
-   The four metrics read as one strip divided by hairlines; today leads in a
-   larger setting because it is the number you open the app for.
+   The four metrics stand as four soft tiles; today leads in a larger setting
+   because it is the number you open the app for.
    ─────────────────────────────────────────────────────────────────────────── */
 
 .ovr {
-  row-gap: 40px;
+  row-gap: 24px;
 }
 
-/* metric strip: the panels' own top rule is the strip's top rule, and a
-   vertical hairline separates each cell from the one before */
-.ovr-metric > .panel {
-  padding-right: 8px;
-}
-.ovr-metric + .ovr-metric > .panel::after {
-  content: '';
-  position: absolute;
-  left: -16px;
-  top: 14px;
-  bottom: 0;
-  width: 1px;
-  background: var(--line-soft);
-}
+/* metric strip: four soft tiles; today leads in a larger setting */
 .ovr-metric.is-hero .stat-value {
   font-size: 60px;
   letter-spacing: -0.055em;
@@ -79,10 +66,4 @@
   line-height: 1.6;
   color: var(--text-dim);
   max-width: 440px;
-}
-
-@media (max-width: 1040px) {
-  .ovr-metric + .ovr-metric > .panel::after {
-    display: none;
-  }
 }
