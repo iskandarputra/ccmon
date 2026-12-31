@@ -76,6 +76,7 @@ const api: CcmonApi = {
   onDeepseek: on('deepseek:data'),
   onDeepseekAuth: on('deepseek:auth'),
   onAccounts: on('accounts:data'),
+  onLastSurface: on('mini:last-surface'),
 
   openUrl: (url: string) => ipcRenderer.send('app:openUrl', url),
 

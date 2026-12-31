@@ -453,7 +453,7 @@ export function SettingsView() {
                   checked={settings.island}
                   onChange={(v) => updateSettings({ island: v })}
                   label="island"
-                  note="A small always-on-top pill at the top centre of the screen; hover it for the detail"
+                  note="A small always-on-top pill at the top centre of the screen; hover it for the detail. It stays running when you close the main window."
                 />{' '}
                 <div className="set-divider" />
                 <Toggle

@@ -230,6 +230,11 @@ export interface CcmonApi {
   onCurrency(cb: (rates: CurrencyRates) => void): Unsubscribe;
   onDeepseek(cb: (result: DeepseekResult | null) => void): Unsubscribe;
   onDeepseekAuth(cb: (auth: DeepseekAuth) => void): Unsubscribe;
+  /**
+   * Island only: true while the island is the app's last visible surface (main
+   * window hidden, no tray to restore it from), when its hide button quits.
+   */
+  onLastSurface(cb: (last: boolean) => void): Unsubscribe;
   onAccounts(cb: (payload: AccountsPayload) => void): Unsubscribe;
 
   openUrl(url: string): void;

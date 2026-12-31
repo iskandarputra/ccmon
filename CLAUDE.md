@@ -213,6 +213,13 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   notification — a window vanishing with no feedback reads as a crash. Never
   flip the default: silently converting a close into "still running, no window"
   is a trap.
+- **The island keeps ccmon running after the window closes**, whatever
+  `closeToTray` says. That is not the trap above: the island is a visible
+  window with its own "open" button, so nothing is hidden. The one state to
+  guard is the island being the LAST surface (main hidden, no tray to restore
+  from): its "hide" then reads and acts as "quit" (`islandIsLastSurface`,
+  pushed to the island as `mini:last-surface`), because hiding it would leave a
+  windowless process. The setting stays on, so the island returns next launch.
 - Dedupe is ccusage-parity **best-wins**, not first-wins: streaming chunks
   repeat a `messageId:requestId` key with cumulative usage (keep largest);
   subagent usage is mirrored into parent transcripts (keep the

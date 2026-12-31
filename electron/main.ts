@@ -939,14 +939,24 @@ function createWindow(): void {
   // from. Without that second condition the app would become unreachable on a
   // desktop with no tray host. `state.quitting` distinguishes a real quit
   // (tray menu, Cmd-Q, SIGTERM) from a close, so Quit is never swallowed.
+  //
+  // The island is the second way to stay running: while it is on screen,
+  // closing the main window keeps the island (and every poller) alive. That is
+  // not the hidden-process trap the closeToTray default guards against — the
+  // island is a visible window with its own "open" and "quit" buttons, so the
+  // app stays both reachable and quittable without any tray.
   win.on('close', (e) => {
     if (state.quitting) return;
-    if (!state.settings?.get().closeToTray) return;
-    if (!state.tray || state.tray.isDestroyed()) return;
+    const toTray = !!state.settings?.get().closeToTray && hasTray();
+    const toIsland = islandAlive();
+    if (!toTray && !toIsland) return;
     e.preventDefault();
     win.hide();
-    notifyClosedToTray();
+    if (toTray) notifyClosedToTray();
+    else notifyClosedToIsland();
   });
+  win.on('hide', pushIslandRole);
+  win.on('show', pushIslandRole);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
   // The renderer is a fixed local document and must never become a browser.
@@ -1144,6 +1154,34 @@ function settleIsland(): void {
   placeIslandWindow(win);
 }
 
+function hasTray(): boolean {
+  return !!state.tray && !state.tray.isDestroyed();
+}
+
+function islandAlive(): boolean {
+  return !!state.island && !state.island.isDestroyed();
+}
+
+/**
+ * Whether the island is the app's LAST visible surface: the main window is
+ * hidden and there is no tray to restore it from (closeToTray off, or no tray
+ * host). Then the island's "hide" would leave a running process with nothing
+ * on screen, so it becomes "quit" instead — same rule as closing the last
+ * window, which quits on Linux and Windows.
+ */
+function islandIsLastSurface(): boolean {
+  if (!islandAlive()) return false;
+  const mainShown = !!state.win && !state.win.isDestroyed() && state.win.isVisible();
+  if (mainShown) return false;
+  return !(state.settings?.get().closeToTray && hasTray());
+}
+
+/** Tell the island whether its hide button should read "quit". */
+function pushIslandRole(): void {
+  if (!islandAlive()) return;
+  state.island!.webContents.send('mini:last-surface', islandIsLastSurface());
+}
+
 /** Make the island match settings.island: create it, or close it. */
 function syncIsland(): void {
   const want = !!state.settings?.get().island;
@@ -1152,6 +1190,7 @@ function syncIsland(): void {
     islandSize = ISLAND_PILL;
     const win = miniWindow('island', islandBounds(ISLAND_PILL));
     placeIslandWindow(win);
+    win.webContents.on('did-finish-load', pushIslandRole);
     win.once('ready-to-show', () => {
       win.showInactive();
       // a managed window (Linux) may be placed by the window manager when it
@@ -1166,6 +1205,17 @@ function syncIsland(): void {
     });
     win.on('closed', () => {
       state.island = null;
+      // Closed from outside ccmon (Alt+F4 on Linux, where the island can take
+      // focus): treat it like the island's own hide button, so the app never
+      // lingers with the main window hidden and nothing on screen.
+      if (state.quitting || !state.settings?.get().island) return;
+      const mainShown = !!state.win && !state.win.isDestroyed() && state.win.isVisible();
+      if (!mainShown && !(state.settings.get().closeToTray && hasTray())) {
+        state.quitting = true;
+        app.quit();
+        return;
+      }
+      patchSettings({ island: false });
     });
     state.island = win;
   } else if (!want && have) {
@@ -1238,6 +1288,7 @@ function patchSettings(partial: Partial<AppSettings>): void {
   send('settings:changed', next);
   syncIsland();
   refreshTray();
+  pushIslandRole();
 }
 
 // ---- tray ---------------------------------------------------------------
@@ -1259,6 +1310,16 @@ function showWindow(): void {
  * explaining, and repeating it every close would be nagging.
  */
 let closedToTrayHintShown = false;
+let closedToIslandHintShown = false;
+function notifyClosedToIsland(): void {
+  if (closedToIslandHintShown || !Notification.isSupported()) return;
+  closedToIslandHintShown = true;
+  new Notification({
+    title: 'ccmon is still running',
+    body: 'The island keeps watching your limits. Use its open button to bring the window back, or quit to exit.',
+  }).show();
+}
+
 function notifyClosedToTray(): void {
   if (closedToTrayHintShown || !Notification.isSupported()) return;
   closedToTrayHintShown = true;
@@ -1419,6 +1480,7 @@ ipcMain.handle('settings:set', (_e, partial: Partial<AppSettings>) => {
     syncIsland();
     refreshTray(); // the tray menu carries the island checkbox
   }
+  if (before.closeToTray !== next.closeToTray) pushIslandRole();
   const zoneChanged = (before.timezone || '') !== (next.timezone || '');
   if (zoneChanged) {
     const zone = next.timezone || null;
@@ -1785,6 +1847,14 @@ ipcMain.on('mini:cmd', (_e, cmd: MiniCommand) => {
       state.peek?.hide();
       return showWindow();
     case 'hide-island':
+      // Hiding the last thing on screen ends the app rather than leaving a
+      // windowless process behind. The setting stays on, so the island comes
+      // back with the app; the button already reads "quit" in this state.
+      if (islandIsLastSurface()) {
+        state.quitting = true;
+        app.quit();
+        return;
+      }
       return patchSettings({ island: false });
     case 'peek-enter':
       peekInside = true;
@@ -1866,8 +1936,11 @@ void app.whenReady().then(async () => {
   void refreshAgyUsage();
   setInterval(() => void refreshAgyUsage(), AGY_USAGE_REFRESH_MS);
 
+  // The dock icon brings the main window back whether it was closed or only
+  // hidden behind the tray or the island — the island and peek are windows
+  // too, so "no windows at all" is not the test any more.
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (!state.win || state.win.isDestroyed() || !state.win.isVisible()) showWindow();
   });
 });
 

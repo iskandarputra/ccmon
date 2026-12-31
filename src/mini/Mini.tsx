@@ -43,6 +43,10 @@ export function Mini({ mode }: { mode: MiniMode }) {
 
   // the island starts collapsed and grows on hover; the peek IS the card
   const [open, setOpen] = useState(mode === 'peek');
+  // while the main window is closed and no tray can bring it back, "hide" would
+  // leave nothing on screen, so main makes it quit and the label follows
+  const [lastSurface, setLastSurface] = useState(false);
+  useEffect(() => window.ccmon?.onLastSurface?.(setLastSurface), []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
   const windowsRef = useRef<HTMLDivElement | null>(null);
@@ -249,8 +253,12 @@ export function Mini({ mode }: { mode: MiniMode }) {
               open
             </button>
             {mode === 'island' && (
-              <button type="button" onClick={() => window.ccmon?.mini('hide-island')}>
-                hide
+              <button
+                type="button"
+                onClick={() => window.ccmon?.mini('hide-island')}
+                title={lastSurface ? 'Quit ccmon' : 'Hide the island'}
+              >
+                {lastSurface ? 'quit' : 'hide'}
               </button>
             )}
           </span>

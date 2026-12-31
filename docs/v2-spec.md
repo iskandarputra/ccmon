@@ -944,6 +944,11 @@ does — main's `send()` broadcasts to all three — and never fetch on their ow
   there, and on the primary display that deletes the file, so the default
   follows the primary display again (`window-state.ts#placeIsland`,
   `#snapIsland`).
+- **Closing the main window keeps the island.** While the island is on
+  screen, a close hides the main window instead of quitting, and the island's
+  "open" brings it back (the dock icon does too on macOS). If no tray can
+  restore the window, the island's "hide" turns into "quit", so the app is
+  never left running with nothing on screen.
 - **The card's windows list** (`src/lib/limits.ts#windowRows`) holds every
   account's five-hour window across every tool, then the weekly and longer
   ones: Claude's from the polled usage endpoint, Codex's from what Codex wrote
