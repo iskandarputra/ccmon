@@ -19,7 +19,7 @@
 <p align="center">
   <!-- ?v= is a cache-buster: GitHub proxies README images and serves the old
        bytes long after the file changes. Bump it whenever media is re-shot. -->
-  <img src="docs/media/ccmon-hero.gif?v=2.2" alt="ccmon walking through its pages on a synthetic multi-account history" width="900">
+  <img src="docs/media/ccmon-hero.gif?v=3.0" alt="ccmon walking through its pages on a synthetic multi-account history" width="900">
 </p>
 
 <p align="center"><sub>A scripted tour over synthetic data, recorded with <code>npm run promo</code>. None of it is anyone's real history.</sub></p>
@@ -72,48 +72,50 @@ a second.
 
 ## A look around
 
-Seven tabs across the top, each on a number key. `⌘`/`Ctrl` `K` jumps
-anywhere, `⌘`/`Ctrl` `J` asks the advisor, `⌘`/`Ctrl` `P` hides every money
-figure on screen.
+A collapsible sidebar on the left with seven views, each on a number key, a
+slim title bar with `⌘`/`Ctrl` `K` search, a slide-over AI advisor drawer
+(`⌘`/`Ctrl` `J`), one-key privacy mode (`⌘`/`Ctrl` `P`), and a quiet status
+strip along the bottom. Multi-account scope and date-range pickers sit right in
+the page header.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/ccmon-pulse.png?v=2.2" alt="Pulse"></td>
-    <td width="50%"><img src="docs/media/ccmon-analytics.png?v=2.2" alt="Analytics"></td>
+    <td width="50%"><img src="docs/media/ccmon-pulse.png?v=3.0" alt="Pulse"></td>
+    <td width="50%"><img src="docs/media/ccmon-analytics.png?v=3.0" alt="Analytics"></td>
   </tr>
   <tr>
-    <td><b>Pulse</b> <kbd>1</kbd><br><sub>Today, the current 5-hour block, live plan limits, 30 days of spend and a feed that moves as you work.</sub></td>
-    <td><b>Analytics</b> <kbd>2</kbd><br><sub>Plan value, cache economics, forecasts, and every request re-priced onto another model.</sub></td>
+    <td><b>Pulse</b> <kbd>1</kbd><br><sub>Today, the current 5-hour block, this week, live plan limits, 30 days of spend, and a live feed that clicks straight into projects.</sub></td>
+    <td><b>Analytics</b> <kbd>2</kbd><br><sub>Spend trends, plan value, cache economics, forecasts, <b>Models &amp; What-If</b> re-pricing, and <b>5h blocks</b> history in one tabbed hub.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/media/ccmon-projects.png?v=2.2" alt="Projects"></td>
-    <td><img src="docs/media/ccmon-accounts.png?v=2.2" alt="Accounts"></td>
+    <td><img src="docs/media/ccmon-projects.png?v=3.0" alt="Projects"></td>
+    <td><img src="docs/media/ccmon-accounts.png?v=3.0" alt="Accounts"></td>
   </tr>
   <tr>
-    <td><b>Projects</b> <kbd>3</kbd><br><sub>Spend per repo, the files the agent changed most, and which files keep changing together.</sub></td>
+    <td><b>Projects</b> <kbd>3</kbd><br><sub>Spend per repo, file hotspots, co-change coupling map, and a virtualized <b>All Sessions</b> context table.</sub></td>
     <td><b>Accounts</b> <kbd>4</kbd><br><sub>Every login, plan and limit across Claude Code, Codex and agy. <b>Add account &amp; shell aliases</b> sets up more logins.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/media/ccmon-spatial.png?v=2.2" alt="3D canvas"></td>
-    <td><img src="docs/media/ccmon-advisor.png?v=2.2" alt="AI advisor"></td>
+    <td><img src="docs/media/ccmon-spatial.png?v=3.0" alt="3D Studio"></td>
+    <td><img src="docs/media/ccmon-advisor.png?v=3.0" alt="AI Advisor"></td>
   </tr>
   <tr>
-    <td><b>3D canvas</b> <kbd>5</kbd><br><sub>Nine ways to slice your usage, seven ways to draw each, on a drafting-table grid.</sub></td>
-    <td><b>AI advisor</b> <kbd>6</kbd><br><sub>Ask about your own usage. It sends totals only, never a transcript.</sub></td>
+    <td><b>3D Studio</b> <kbd>5</kbd><br><sub>Nine ways to slice your usage and seven 3D plot modes with floating HUD controls.</sub></td>
+    <td><b>AI Advisor</b> <kbd>6</kbd><br><sub>Ask about your own usage in full screen or from the <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>J</kbd> drawer (shared chat). Sends totals only, never a transcript.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/media/ccmon-settings.png?v=2.2" alt="Settings"></td>
+    <td colspan="2"><img src="docs/media/ccmon-settings.png?v=3.0" alt="Settings"></td>
   </tr>
   <tr>
-    <td colspan="2"><b>Settings</b> <kbd>-</kbd><br><sub>Seventeen themes, the display currency, cost mode, data folders and exports. Every theme, dark or light, is built from three gentle layers (page, panel, raised card) rather than one flat colour, so long sessions are easy on the eyes. The default is Tokyo Night, a cool indigo slate.</sub></td>
+    <td colspan="2"><b>Settings</b> <kbd>-</kbd><br><sub>Seventeen dark and light themes with an All / Dark / Light gallery filter, display currency, cost mode, data folders, CSV exports, and official links. Built on layered surfaces with high-contrast semantic accents — Tokyo Night by default, plus six crisp light themes like Daylight and Warm Paper.</sub></td>
   </tr>
 </table>
 
 ### The island
 
 <p align="center">
-  <img src="docs/media/ccmon-island-pill.png?v=2.2" alt="The island, collapsed" width="340"><br>
-  <img src="docs/media/ccmon-island.png?v=2.2" alt="The island, open" width="460">
+  <img src="docs/media/ccmon-island-pill.png?v=3.0" alt="The island, collapsed" width="340"><br>
+  <img src="docs/media/ccmon-island.png?v=3.0" alt="The island, open" width="460">
 </p>
 
 A small pill that sits above your other windows: today's spend, the last two
@@ -250,8 +252,8 @@ CI runs them on Linux, macOS and Windows on every push.
 
 Costs are API list prices. On a Pro or Max plan, read them as what the same
 work would have cost on the API, not as a bill. Wherever a number is an
-estimate, its panel has a small **why?** link that explains how it is worked
-out and where it stops being reliable.
+estimate, its panel has a small info button (<code>ⓘ</code>) that explains how
+it is worked out and where it stops being reliable.
 
 ## Privacy
 
