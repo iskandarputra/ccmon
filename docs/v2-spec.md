@@ -15,7 +15,9 @@ the section numbering is stable. Don't renumber.
 Entries reach the watcher through a {@link SourceAdapter}
 (`electron/services/adapters/`): the adapter owns root discovery, which files
 carry usage (`owns`), and line parsing; the watcher owns tailing, dedupe and
-markers, and stamps `agent` with the adapter's id. Only `claude` ships today.
+markers, and stamps `agent` with the adapter's id. Three ship: `claude`, `codex`, and
+`agy` (Antigravity CLI — `PLANNER_RESPONSE` steps, input excluding the cache;
+see `adapters/agy.ts`).
 
 `parseLine(raw, file, lineNo, zone)` in `electron/services/parser.ts` — the
 Claude Code implementation — returns one of four things:
@@ -70,6 +72,10 @@ Entry `e`:
               //   apply without rescanning)
   tools,      // tool_use block names from message.content, in order (may
               //   repeat — one element per invocation); omitted when none
+  files,      // file paths those tool calls named, never directories
+              //   (Glob/Grep/LS name a folder to search); omitted when none
+  fileOps,    // one op per `files` element: 'r' read, 'e' edited in place,
+              //   'w' written whole (parser.ts#fileTouch). Missing = 'r'.
   stop,       // message.stop_reason ('tool_use'|'end_turn'|'max_tokens'|…)
               //   or null
 }
@@ -81,8 +87,11 @@ across a sidechain boundary (subagent usage mirrored into parent
 transcripts) merge into the stored entry, keeping the non-sidechain copy,
 else the larger token total, else the fast-flagged copy. The merge also
 upgrades `tools`/`stop` from the later cumulative chunk, never downgrading
-a known value to null. See `watcher.accept` / `watcher.merge`; verify
-changes with `npm run parity`.
+a known value to null. `files`/`fileOps` are UNIONED instead, by
+(path, op), and before the best-wins decision: Claude Code writes one line
+per content block under one key, so the line that holds a tool_use is
+rarely the one with the largest usage. See `watcher.accept` /
+`watcher.merge`; verify changes with `npm run parity`.
 
 ## 2. Pricing engine contract — `electron/services/pricing.ts`
 
@@ -361,12 +370,31 @@ fully toward each, so rows overlap. It answers "where do tokens go", not an
 exact split. Raw tool names are kept verbatim (`mcp__server__tool`).
 `daily` aligns to `days[]` and holds the top ≤8 tools by in-window count.
 
+### 4.5 `knowledge` — where the agent worked (`electron/services/knowledge.ts`)
+
+`snapshot.knowledge` (all projects, paths prefixed with the project folder)
+and `ProjectRow.knowledge` (one project) share one shape: `files`, `areas`,
+`coupling`, `totals`, `method`. Measured from `files`/`fileOps`, never
+guessed from names:
+
+- Paths are project-relative. A file outside the project root is counted in
+  `totals.outsideFiles` and kept out of everything else.
+- `areas` are the repo's own folders, two levels deep (`src/views`).
+- A file's change frequency is `editSessions`, sessions that edited it; the
+  file list ranks by it, reads only break ties.
+- `coupling` is code-maat's change coupling with a session as the commit:
+  `degree = shared / average(editSessions) × 100`, kept when
+  `shared ≥ 2` and `degree ≥ 30`, skipping sessions that changed more than
+  30 files.
+- `cost` is attributed: each turn's cost split evenly over the files it
+  named, so it sums to less than project spend.
+
 ## 5. Settings, accounts, limits, currency
 
 ### 5.1 Settings
 
 ```js
-{ theme: 'dracula', costMode: 'auto'|'calculate'|'display',
+{ theme: 'midnight', costMode: 'auto'|'calculate'|'display',
   pricingOffline: false,
   startOfWeek: 'monday',  // forced — the sunday option is retired; the type
                           // keeps the union for old settings files, which
@@ -376,6 +404,7 @@ exact split. Raw tool names are kept verbatim (`mcp__server__tool`).
   timezone: '',           // IANA zone for ALL day bucketing; '' = system zone
   privacyMode: false,     // blank every money figure (display only, §5)
   closeToTray: false,     // opt-in: close hides to tray instead of quitting
+  island: false,          // opt-in: compact always-on-top pill at the top centre
   blockHours: null,       // block window in hours; null = 5 (real billing window)
   sources: null | [<project-dir path>] }
 ```
@@ -480,6 +509,19 @@ that never happened.
 
 `parseLimits` is a separate seam hook rather than a `ParsedLine` kind because
 one `token_count` line yields BOTH a usage entry and a limits reading.
+
+**agy limits come from asking agy.** agy keeps its quota on the server and
+writes none of it to disk, but `agy usage --json` reports it, fetched by agy
+with its own sign-in. `services/agy-usage.ts` runs that command (15 s timeout,
+`spawn` injectable for tests) and main polls it every 5 min for the DEFAULT
+agy home only. The reply is model groups ("Gemini Models", "Claude and GPT
+models"), each with `5h` and `weekly` buckets carrying `remaining_fraction` and
+an ISO `reset_time`. It lands as a `LimitsMarker` with `groups` (USED percent
+per group), `polled: true`, and `primary`/`secondary` set to the busiest
+group's pair; it rides `toolLimits` under the agy source dir. A failed ask
+keeps the last good windows and sets `error` (not installed / signed out / not
+JSON / timed out). `windowRows` gives each group its own rows ("agy · Gemini")
+and treats a polled reading as live (`asOf: null`) until it carries an error.
 
 **Sessions running right now** come from each tool's own registry, exposed as
 `AppState.liveSessions` (dir → `LiveSession[]`) and polled locally every 10 s:
@@ -827,13 +869,23 @@ inherits the old curve.
   --sage, --amber, --rose, --blue, --chart-1..6, --ok, --warn, --bad`),
   alpha via `color-mix(in srgb, var(--x) N%, transparent)`. Each view owns
   a co-located css file with view-prefixed classes (`.act-`, `.ins-`,
-  `.spa-`, …). Do NOT edit `global.css` from a view change.
+  `.spa-`, …). Do NOT edit `global.css` from a view change. The one
+  exception is the "shared surfaces" layer at the end of `global.css`: it
+  owns only the SURFACE of idioms that recur across views (headline
+  figures, list rows, open sections, model chips, floating sheets), scoped
+  under `.content` so it outranks a lazily loaded view file. Layout stays in
+  the view's own file; a new view that reuses an idiom adds its class there.
 - Charts: recharts with `isAnimationActive={false}`, axis ticks
   `{ fill: 'var(--text-faint)', fontSize: 10, fontFamily: 'JetBrains Mono' }`,
   tooltips as custom `.chart-tip` content. `DailyChart.tsx` is the house
   style.
-- Aesthetic: lowercase mono labels, muted colors, no emoji in UI chrome,
-  generous whitespace, subtle hover states. Professional lofi.
+- Aesthetic ("ink & signal"): a flat ink ground; sections are open and
+  hairline-ruled, never filled tiles; uppercase mono labels; display
+  numerals in `--display` (Space Grotesk) with `tnum`; ONE accent
+  (`--accent`, = `--chart-1`) for the thing that matters now, bone
+  (`--chart-2`) for everything else; square corners, no shadows, no glass,
+  no gradients, no emoji in UI chrome. Tooltips and the active tab are
+  inverse. The island is the only rounded surface (§6.1).
 - Methodology notes: never inline long explanatory prose in a panel.
   Collapse it behind `<Hint label="why?">` (`src/components/ui/Hint.tsx`).
 - Month-end projection (InsightsView, renderer-only): weekday-adjusted —
@@ -847,10 +899,68 @@ inherits the old curve.
   the scoped accounts' subscription prices via `planPriceUSD()` in
   `src/lib/plans.ts` (shared with the accounts dashboard; table in
   `shared/plans.ts`: pro $20,
-  max 5x $100, max 20x $200; the single place to update; max with unknown
-  tier assumes 5x). Team/enterprise are excluded (seat pricing unknown →
+  max $100, ultra $200 — Max 5x and Max 20x until their October 2026 rename,
+  and a stored login may still use the old names; the single place to update;
+  max with unknown tier assumes Max). Team/enterprise are excluded (seat pricing unknown →
   no-plan placeholder). Scope resolution mirrors main's `sourceScope()` via
   `scopedDirs()` in `src/lib/limits.ts`; prices sum across scoped accounts.
+
+### 6.1 The compact windows — island and tray peek
+
+Two small frameless windows load the SAME renderer bundle with a hash route
+(`#island`, `#peek`) and mount `src/mini/Mini.tsx` in place of `<App/>`. They
+share the store and the bootstrap, so they receive every push the main window
+does — main's `send()` broadcasts to all three — and never fetch on their own.
+
+- **Island** (`settings.island`, default false): a pill that starts at the
+  top centre of the primary display's work area and can be dragged anywhere, always on top, on every workspace. It
+  sizes itself rather than relying on click-through: collapsed it is exactly
+  the pill, and hovering asks main (`mini('expand')`) to grow the window to
+  the expanded card; leaving collapses it after a short delay. Click-through
+  with forwarded mouse events was rejected because `setIgnoreMouseEvents`'s
+  `forward` option does nothing on Linux, where the transparent margin would
+  then swallow clicks on whatever sits under it.
+  The pill's left end, a dotted grip with the mark, is a native drag region
+  (`-webkit-app-region: drag`), the same mechanism as the main window's title
+  bar, so the window manager runs the drag on every platform; the rest of the
+  pill is a button that opens ccmon. Main never moves the island itself: it
+  watches the window's `move` events, ignores the ones its own `setBounds`
+  caused, takes the new spot as the anchor at once, and snaps and saves it
+  once the island has sat still for 600 ms (on Windows, at `moved`). Two
+  earlier designs moved the window from main under a captured pointer — first
+  following `screen.getCursorScreenPoint()`, then the renderer's pointer
+  coordinates — and both stalled a few steps into a drag on Linux, where
+  pointer events stop once their window moves under them. On Linux the island
+  is created focusable, because Electron makes a non-focusable window
+  override-redirect there, which no window manager can move or keep on top;
+  it is still only ever shown inactive. Under a Wayland session main runs
+  through XWayland (`ozone-platform=x11`, when DISPLAY is set and no platform
+  was chosen; `CCMON_WAYLAND=1` opts out), because Wayland ignores an app's
+  own window positions and always-on-top. The spot is kept as the
+  pill's horizontal centre and top in `<userData>/island-state.json` — a centre
+  so the pill doesn't shift when the window widens into the card — clamped
+  into its display on every placement and re-placed when a display is removed
+  or rescaled. Dropping it within 28 px of a display's top centre snaps it
+  there, and on the primary display that deletes the file, so the default
+  follows the primary display again (`window-state.ts#placeIsland`,
+  `#snapIsland`).
+- **The card's windows list** (`src/lib/limits.ts#windowRows`) holds every
+  account's five-hour window across every tool, then the weekly and longer
+  ones: Claude's from the polled usage endpoint, Codex's from what Codex wrote
+  into its transcript, each Codex row marked "as of" its reading. A recorded
+  window whose reset has passed shows as rolled over at 0% (Codex writes a
+  reading every turn, so none since means nothing used). A Claude account with
+  a weekly window and no session window — Ultra, once verified — is listed as
+  having no five-hour limit. The card reports its natural height
+  (`miniHeight`) and main sizes the window to it, 300–620 px, so the list is
+  never cut off; past the top bound it scrolls.
+- **Tray peek**: on macOS and Windows, hovering the tray icon shows the same
+  expanded card beside the icon (Electron emits `mouse-enter` / `mouse-leave`
+  on those platforms only). Linux trays emit no hover, so there the context
+  menu stays the readable surface (Gotchas, CLAUDE.md).
+- Neither window carries numbers of its own: everything comes from the
+  snapshot, limits and live-session pushes, and money goes through the same
+  formatters, so privacy mode masks them too.
 
 ## 7. Module boundaries
 
@@ -867,7 +977,7 @@ Keep changes scoped to one area per PR where possible:
 | cli | `cli/` (`args.ts`, `statusline.ts`, `userdata.ts`, `index.ts`) | `npm test` + `npm run build:cli` then run `dist-cli/index.cjs` |
 | ambient text | `electron/services/status-text.ts` (tray + CLI statusline strings) | `npm test` |
 | adapters | `electron/services/adapters/` (seam + registry) | `npm test` + `npm run parity` (the Claude path must stay at 0.000%) |
-| tool registry | `shared/tools.ts` (pure) + `electron/services/tools/` (fs) | `npm test` — the drift test asserts every `ADAPTERS` id has a `TOOLS` entry |
+| tool registry | `shared/tools.ts` (pure) + `electron/services/tools/` (fs) | `npm test` — the drift test asserts every `ADAPTERS` id has an `ALL_TOOLS` entry, and that read-only tools stay out of `TOOLS` |
 | wiring | `main.ts`, `preload.ts`, `watcher.ts`, store, bootstrap, `shared/` | all of the above |
 
 Cross-boundary changes (snapshot fields, IPC, settings) start in this spec

@@ -18,76 +18,46 @@ interface Suggestion {
   title: string;
   desc: string;
   prompt: string;
-  glyph: ReactNode;
 }
 
 const SUGGESTIONS: Suggestion[] = [
   {
-    title: 'Macro Tokenomics & Drivers',
-    desc: 'Decompose primary cost drivers and unit economics ($/MTok)',
-    prompt: 'Analyze my macro tokenomics & primary cost drivers',
-    glyph: (
-      <>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5v9M14.5 9.5c0-1.1-1.1-1.8-2.5-1.8s-2.5.7-2.5 1.7 1 1.5 2.5 1.8 2.5.8 2.5 1.9-1.1 1.7-2.5 1.7-2.5-.7-2.5-1.8" />
-      </>
-    ),
+    title: 'Where the money went',
+    desc: 'Which models, projects and days drove your spend, and the cost per million tokens',
+    prompt: 'Where did my spend go, and what drove it?',
   },
   {
-    title: 'Zero-Loss Cost Playbook',
-    desc: 'Targeted optimizations that preserve developer velocity',
-    prompt: 'Formulate a zero-loss cost reduction playbook',
-    glyph: (
-      <>
-        <circle cx="6.5" cy="7" r="2.5" />
-        <circle cx="6.5" cy="17" r="2.5" />
-        <line x1="20" y1="5" x2="8.5" y2="15.5" />
-        <line x1="20" y1="19" x2="8.5" y2="8.5" />
-      </>
-    ),
+    title: 'Cut cost, keep quality',
+    desc: 'Changes that lower spend without moving work to a weaker model',
+    prompt: 'How can I cut cost without losing quality?',
   },
   {
-    title: 'Multi-Account Arbitrage',
-    desc: 'Balance workload routing across accounts & plan limits',
-    prompt: 'Multi-account headroom & rate-limit arbitrage',
-    glyph: (
-      <>
-        <path d="M3.5 13a8.5 8.5 0 0 1 17 0" />
-        <line x1="12" y1="13" x2="16" y2="9" />
-        <line x1="3.5" y1="13" x2="5" y2="13" />
-        <line x1="19" y1="13" x2="20.5" y2="13" />
-      </>
-    ),
+    title: 'Room left on each account',
+    desc: 'Which account has headroom now, and where to move work before a cap',
+    prompt: 'Which account has the most room left, and should I move work?',
   },
   {
-    title: 'Cache & TTL Diagnostics',
-    desc: 'Diagnose cache thrashing, 5m TTL penalties & compaction',
-    prompt: 'Diagnose cache thrashing, TTL penalties & compaction efficiency',
-    glyph: (
-      <>
-        <ellipse cx="12" cy="6.5" rx="7.5" ry="3" />
-        <path d="M4.5 6.5v11c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-11" />
-        <path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3" />
-      </>
-    ),
+    title: 'Is the cache working?',
+    desc: 'Cache hit rate, what pauses past five minutes cost, and compactions',
+    prompt: 'Is my prompt cache working, and what are pauses costing me?',
   },
 ];
 
 const FOLLOW_UPS = [
   {
-    label: '📊 Cache vs Idle Waste',
+    label: 'cache vs idle waste',
     prompt: 'Break down my prompt cache savings against idle TTL waste penalties',
   },
   {
-    label: '⚡ Subagent Overhead',
+    label: 'subagent overhead',
     prompt: 'Analyze my subagent sidechain cost and recursion depth',
   },
   {
-    label: '💰 Model Arbitrage',
+    label: 'cheaper model what-if',
     prompt: 'Show counterfactual what-if re-pricing across model tiers',
   },
   {
-    label: '🎯 Rate-Limit Forecast',
+    label: 'when do I hit a cap?',
     prompt: 'Forecast limit exhaustion across my active accounts',
   },
 ];
@@ -384,32 +354,23 @@ export function AdvisorView() {
                     </div>
 
                     <div className="adv-hero">
-                      <div className="adv-hero-icon-wrap">
-                        <div className="adv-hero-glow-ring" />
-                        <Glyph className="adv-hero-icon">
-                          <path d="M12 3l1.6 4.8L18.4 9 13.6 10.6 12 15.4 10.4 10.6 5.6 9l4.8-1.2z" />
-                          <circle cx="18" cy="17" r="1.3" />
-                          <circle cx="6.5" cy="16" r="1" />
-                        </Glyph>
-                      </div>
-                      <h2 className="adv-hero-title">Quantitative Usage Intelligence</h2>
+                      <span className="adv-hero-kicker">advisor · claude</span>
+                      <h2 className="adv-hero-title">Ask about your own numbers.</h2>
                       <p className="adv-hero-sub">
-                        First-principles analysis over token economics, prompt cache dynamics, plan
-                        headroom, and zero-loss cost optimizations.
+                        The advisor reads the totals on this screen, never your transcripts, and
+                        answers with the figures it used.
                       </p>
                     </div>
 
                     <div className="adv-suggest">
-                      {SUGGESTIONS.map((s) => (
+                      {SUGGESTIONS.map((s, i) => (
                         <button
                           key={s.title}
                           type="button"
                           className="adv-chip"
                           onClick={() => ask(s.prompt)}
                         >
-                          <div className="adv-chip-icon-box">
-                            <Glyph className="adv-chip-icon">{s.glyph}</Glyph>
-                          </div>
+                          <span className="adv-chip-num">0{i + 1}</span>
                           <div className="adv-chip-body">
                             <span className="adv-chip-title">{s.title}</span>
                             <span className="adv-chip-desc">{s.desc}</span>
@@ -508,9 +469,7 @@ export function AdvisorView() {
                     }}
                   />
                   <div className="adv-composer-footer">
-                    <span className="adv-composer-privacy">
-                      🔒 100% local aggregates · no transcripts
-                    </span>
+                    <span className="adv-composer-privacy">sends totals only · no transcripts</span>
                     <button
                       type="submit"
                       className="adv-send"

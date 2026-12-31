@@ -5,7 +5,11 @@
  */
 export const toolForRoot = (root: string): ToolProfile => {
   const base = basename(root);
-  return TOOLS.find((t) => base === `.${t.id}` || base.startsWith(`.${t.id}-`)) ?? claudeTool;
+  return (
+    ALL_TOOLS.find(
+      (t) => t.isRoot?.(root) || base === `.${t.id}` || base.startsWith(`.${t.id}-`),
+    ) ?? claudeTool
+  );
 };
 
 /**
@@ -68,6 +72,18 @@ export interface ToolProfile {
    * through a ccmon wrapper still expects to find it there.
    */
   isDefaultRoot(root: string): boolean;
+  /**
+   * False for a tool ccmon only READS: it gets no generated wrappers, no rc
+   * line and no place in the setup wizard. Omitted means true.
+   */
+  wrappers?: boolean;
+  /**
+   * A home whose basename does not follow the `.<id>` / `.<id>-x` rule
+   * (`toolForRoot`) — agy keeps its home at `~/.gemini/antigravity-cli`.
+   */
+  isRoot?: (root: string) => boolean;
+  /** The account's display name, when the home's basename would read badly. */
+  shortName?: (root: string) => string;
 }
 
 /** Last path segment, tolerant of either separator (Windows paths reach here). */
@@ -121,11 +137,45 @@ export const codexTool: ToolProfile = {
   isDefaultRoot: (root) => basename(root) === '.codex',
 };
 
-/** Every tool ccmon knows, in the same precedence order as `ADAPTERS`. */
+/**
+ * Google's Antigravity CLI (`agy`). Read-only: its home is
+ * `~/.gemini/antigravity-cli`, and each conversation keeps its step log under
+ * `brain/<conversation-id>/.system_generated/logs/` (see the adapter).
+ *
+ * It selects its home with no env var ccmon knows of, so it gets no wrappers.
+ */
+export const agyTool: ToolProfile = {
+  id: 'agy',
+  label: 'Antigravity CLI',
+  bin: 'agy',
+  homeEnvVar: '',
+  dataDirs: ['brain'],
+  seedDir: 'brain',
+  managedFile: { posix: '', powershell: '' },
+  helperName: '',
+  suggestWrapperName: () => 'agy',
+  isDefaultRoot: (root) => basename(root) === 'antigravity-cli',
+  wrappers: false,
+  isRoot: (root) => /^antigravity-cli(-.+)?$/.test(basename(root)),
+  shortName: (root) => {
+    const suffix = basename(root).replace(/^antigravity-cli-?/, '');
+    return suffix ? `agy-${suffix}` : 'agy';
+  },
+};
+
+/**
+ * Tools ccmon writes account wrappers for, in the same precedence order as
+ * `ADAPTERS`. Account setup iterates THIS list: a read-only tool must never
+ * gain an rc line or a wrapper file.
+ */
 export const TOOLS: ToolProfile[] = [claudeTool, codexTool];
 
+/** Every tool ccmon reads — the wrapped ones plus read-only ones like agy. */
+export const ALL_TOOLS: ToolProfile[] = [...TOOLS, agyTool];
+
 /** Look up a profile by its stable id. Claude is the fallback. */
-export const toolById = (id: string): ToolProfile => TOOLS.find((t) => t.id === id) ?? claudeTool;
+export const toolById = (id: string): ToolProfile =>
+  ALL_TOOLS.find((t) => t.id === id) ?? claudeTool;
 
 /**
  * The profile owning a source dir.
@@ -141,7 +191,7 @@ export const toolById = (id: string): ToolProfile => TOOLS.find((t) => t.id === 
  * row, not take the whole accounts view down.
  */
 export const toolFor = (sourceDir: string): ToolProfile =>
-  TOOLS.find((t) => t.dataDirs.includes(basename(sourceDir))) ?? toolForRoot(sourceDir);
+  ALL_TOOLS.find((t) => t.dataDirs.includes(basename(sourceDir))) ?? toolForRoot(sourceDir);
 
 /**
  * A source dir's account root (the tool's home).
@@ -152,7 +202,7 @@ export const toolFor = (sourceDir: string): ToolProfile =>
  * `path.dirname`. Route everything through here.
  */
 export const accountRootFor = (sourceDir: string): string =>
-  TOOLS.some((t) => t.dataDirs.includes(basename(sourceDir))) ? dirname(sourceDir) : sourceDir;
+  ALL_TOOLS.some((t) => t.dataDirs.includes(basename(sourceDir))) ? dirname(sourceDir) : sourceDir;
 
 /** One account: its home, its tool, and every source dir that feeds it. */
 export interface AccountGroup {

@@ -68,6 +68,48 @@ const USAGE_LIMIT_RE = /Claude AI usage limit reached\|(\d+)/;
  *
  * Anything missing all four cannot produce a result, so it never needs parsing.
  */
+/**
+ * Tools whose `path` argument names a DIRECTORY to search, not a file that was
+ * worked on. Counting them made a repo's root folder the top "hotspot".
+ */
+const DIR_TOOLS = new Set(['Glob', 'Grep', 'LS', 'list_dir', 'grep_search', 'file_search']);
+/** Tools that change a file in place. */
+const EDIT_TOOLS = new Set([
+  'Edit',
+  'MultiEdit',
+  'NotebookEdit',
+  'str_replace_based_edit_tool',
+  'replace_file_content',
+  'multi_replace_file_content',
+]);
+/** Tools that write a whole file (create or overwrite). */
+const WRITE_TOOLS = new Set(['Write', 'write_to_file', 'create_file']);
+
+/**
+ * One file a tool call worked on, with what it did to it: `r` read, `e`
+ * edited in place, `w` wrote whole. Directory searches return null — they
+ * name a folder, not a file anyone opened.
+ */
+export function fileTouch(
+  tool: string,
+  input: object,
+): { path: string; op: 'r' | 'e' | 'w' } | null {
+  if (DIR_TOOLS.has(tool)) return null;
+  const inp = input as Record<string, unknown>;
+  const raw =
+    inp.file_path ??
+    inp.notebook_path ??
+    inp.target_file ??
+    inp.TargetFile ??
+    inp.targetFile ??
+    inp.filePath ??
+    inp.file ??
+    inp.path;
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const op = EDIT_TOOLS.has(tool) ? 'e' : WRITE_TOOLS.has(tool) ? 'w' : 'r';
+  return { path: raw.trim(), op };
+}
+
 const LINE_MARKERS = ['usage', 'isApiErrorMessage', 'isCompactSummary', 'tool_result'] as const;
 
 /**
@@ -273,22 +315,16 @@ export function parseLineChecked(
   // tool_use block names and touched files — powers tool & knowledge analytics
   let tools: string[] | undefined;
   let files: string[] | undefined;
+  let fileOps = '';
   if (Array.isArray(j.message.content)) {
     for (const b of j.message.content) {
       if (b && b.type === 'tool_use') {
         if (typeof b.name === 'string') (tools ??= []).push(b.name);
         if (b.input && typeof b.input === 'object') {
-          const inp = b.input as Record<string, unknown>;
-          const rawF =
-            inp.path ||
-            inp.file_path ||
-            inp.target_file ||
-            inp.TargetFile ||
-            inp.targetFile ||
-            inp.filePath ||
-            inp.file;
-          if (typeof rawF === 'string' && rawF.trim()) {
-            (files ??= []).push(rawF.trim());
+          const touch = fileTouch(typeof b.name === 'string' ? b.name : '', b.input);
+          if (touch) {
+            (files ??= []).push(intern(touch.path));
+            fileOps += touch.op;
           }
         }
       }
@@ -322,6 +358,7 @@ export function parseLineChecked(
     costUSD: typeof j.costUSD === 'number' ? j.costUSD : null,
     tools,
     files,
+    fileOps: files ? fileOps : undefined,
     stop: typeof j.message.stop_reason === 'string' ? j.message.stop_reason : null,
   };
 }

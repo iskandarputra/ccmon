@@ -6,7 +6,7 @@
  * Parity check against ccusage (docs/v2-spec.md §1 dedupe + token math).
  *
  * Scans the real ~/.claude data through ccmon's pipeline, runs
- * `npx ccusage@latest claude daily --json --offline` over the same files,
+ * `npx ccusage@<pinned> claude daily --json --offline` over the same files,
  * and compares GRAND TOKEN TOTALS. Tokens are the right surface: they are
  * independent of pricing versions, cost modes, and (at the grand-total level)
  * timezone bucketing — any drift means the dedupe or parsing diverged.
@@ -28,6 +28,9 @@ import path from 'path';
 import { detectProjectDirs } from '../electron/services/paths';
 import { loadConfig } from '../electron/services/config';
 import { UsageWatcher } from '../electron/services/watcher';
+
+/** the ccusage release parity was last verified against (see the note at the call) */
+const CCUSAGE_PIN = '20.0.19';
 
 interface CcusageTokens {
   inputTokens?: number;
@@ -134,11 +137,19 @@ async function main(): Promise<void> {
   // reads as a token-math regression rather than a harness bug. Setting it
   // explicitly makes the comparison independent of the shell it runs in.
   const ccusageRoots = configDir;
-  console.log('running ccusage (npx, may download on first run)…');
+  // PINNED, not @latest. ccusage 20.1.0 stopped collapsing a subagent turn
+  // mirrored into its parent transcript when the two copies carry different
+  // requestIds, so it counts that turn twice; ccmon keeps the non-sidechain
+  // copy once (CLAUDE.md, dedupe gotcha). Floating on @latest turned the CI
+  // gate red on main from 2026-09-18 with no ccmon change at all. Bump this
+  // deliberately, after reading what the new release changed;
+  // CCUSAGE_VERSION=latest still checks the newest one by hand.
+  const ccusageVersion = process.env.CCUSAGE_VERSION || CCUSAGE_PIN;
+  console.log(`running ccusage@${ccusageVersion} (npx, may download on first run)…`);
   console.log('  CLAUDE_CONFIG_DIR pinned to:', ccusageRoots);
   const raw = execFileSync(
     'npx',
-    ['-y', 'ccusage@latest', 'claude', 'daily', '--json', '--offline'],
+    ['-y', `ccusage@${ccusageVersion}`, 'claude', 'daily', '--json', '--offline'],
     {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,

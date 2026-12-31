@@ -8,6 +8,17 @@ import { CHATGPT_PLAN_PRICES_USD, PLAN_PRICES_USD } from '../../shared/plans';
 import type { ToolId } from '../../shared/types';
 
 /**
+ * Ultra is what Max 20x became in October 2026. A stored login can name it
+ * either way — the old `max` plan with a `20x` tier, or (going forward) the
+ * new name — so both are read as one plan.
+ */
+export function isUltra(plan: string | null, tier: string | null): boolean {
+  const p = (plan || '').toLowerCase();
+  if (p.includes('team') || p.includes('enterprise')) return false; // seats keep their tier names
+  return p.includes('ultra') || tier === 'ultra' || (p.includes('max') && tier === '20x');
+}
+
+/**
  * Monthly subscription price (USD) for a detected plan (docs/v2-spec.md §6).
  * Prices live in shared/plans.ts — max with an unknown tier assumes 5x;
  * team/enterprise are seat-priced by the org, so there is nothing to compare
@@ -25,6 +36,7 @@ export function planPriceUSD(
   tool: ToolId = 'claude',
 ): number | null {
   const p = (plan || '').toLowerCase();
+  if (tool === 'agy') return null; // no plan ccmon can read for agy
   if (tool === 'codex') {
     // exact matches: "pro" must never be reached by a substring test that
     // "enterprise" or a future "pro-max" would also satisfy
@@ -37,7 +49,8 @@ export function planPriceUSD(
     if (tier === '5x') return PLAN_PRICES_USD.team5x;
     return PLAN_PRICES_USD.team;
   }
-  if (p.includes('max')) return tier === '20x' ? PLAN_PRICES_USD.max20x : PLAN_PRICES_USD.max5x;
+  if (isUltra(p, tier)) return PLAN_PRICES_USD.ultra;
+  if (p.includes('max')) return PLAN_PRICES_USD.max5x;
   if (p.includes('pro')) return PLAN_PRICES_USD.pro;
   return null;
 }
@@ -61,7 +74,7 @@ export function planLabel(
   tool: ToolId = 'claude',
 ): string | null {
   const p = (plan || '').toLowerCase();
-  if (!p) return null;
+  if (!p || tool === 'agy') return null;
   const title = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 
   if (tool === 'codex') return title(p); // Free · Plus · Pro
@@ -70,10 +83,15 @@ export function planLabel(
   const seat = tier ? `Pro Max x${tier.replace(/x$/i, '')}` : p.includes('max') ? 'Pro Max' : 'Pro';
   if (p.includes('team')) return `Team - ${seat}`;
   if (p.includes('enterprise')) return `Enterprise - ${seat}`;
+  // Personal plans carry the names Anthropic sells them under since October
+  // 2026: Max 20x is now Ultra, Max 5x is now just Max. (Team and Enterprise
+  // seats are left as they were — no rename was announced for them.)
+  if (isUltra(p, tier)) return 'Ultra';
+  if (p.includes('max')) return 'Max';
   // Only claim "Pro" for a plan that actually says so. Defaulting to it meant
   // a free — or merely unrecognised — Claude account advertised a paid
   // subscription it does not have.
-  if (p.includes('pro') || p.includes('max')) return seat;
+  if (p.includes('pro')) return 'Pro';
   return title(p);
 }
 
@@ -107,6 +125,7 @@ export function noPriceReason(plan: string | null, organization?: string | null)
  */
 export function planBadgeColor(plan: string | null, tier: string | null): string | null {
   const p = (plan || '').toLowerCase();
+  if (isUltra(p, tier)) return 'var(--amber)'; // top tier
   if (p.includes('max')) {
     if (tier === '20x') return 'var(--amber)'; // top tier
     if (tier === '5x') return 'var(--sage)';

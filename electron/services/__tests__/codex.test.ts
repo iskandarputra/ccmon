@@ -56,7 +56,7 @@ const settings = (service_tier: unknown, present = true) =>
 
 describe('registry', () => {
   it('ships Codex alongside Claude Code', () => {
-    expect(ADAPTERS.map((a) => a.id)).toEqual(['claude', 'codex']);
+    expect(ADAPTERS.map((a) => a.id)).toEqual(['claude', 'codex', 'agy']);
     expect(adapterById('codex')).toBe(codexAdapter);
   });
 

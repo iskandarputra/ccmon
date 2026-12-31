@@ -22,22 +22,18 @@
     color-mix(in srgb, var(--bg1) 85%, var(--bg0)) 100%
   );
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 4px 16px rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+  box-shadow: none;
   transition:
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .act-stat:hover {
   border-color: color-mix(in srgb, var(--text-dim) 35%, var(--line));
   transform: translateY(-2px);
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
-    0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
 }
 
 .act-stat-head {
@@ -61,10 +57,10 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 6px;
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 12%, var(--bg0));
-  border: 1px solid color-mix(in srgb, var(--amber) 25%, transparent);
+  border-radius: 2px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg0));
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
 }
 .act-stat-icon svg {
   width: 14px;
@@ -144,7 +140,7 @@
   letter-spacing: 0.02em;
   color: var(--text-dim);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   transition: all 0.15s ease;
@@ -159,7 +155,7 @@
 .act-swatch {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
   flex: none;
 }
 

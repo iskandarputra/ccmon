@@ -15,6 +15,7 @@ import { toolFor } from '../../shared/tools';
 import {
   loadTranscriptCache,
   saveTranscriptCache,
+  CACHE_VERSION,
   type CachedFileMeta,
   type ToolResultSummary,
 } from './transcript-cache';
@@ -70,6 +71,11 @@ export interface UsageWatcherOptions {
    * Enables instant <50ms startup by reloading cached entries on launch.
    */
   cachePath?: string | null;
+  /**
+   * Older index files to start from when `cachePath` does not exist yet —
+   * read once and never written (see `transcript-cache.ts#cacheFileName`).
+   */
+  legacyCachePaths?: readonly string[];
 }
 
 /**
@@ -132,12 +138,18 @@ export class UsageWatcher extends EventEmitter {
   private readonly busy = new Map<string, Promise<void>>(); // file → tail promise chain
   private watchers: FSWatcher[] = [];
   private rescanning = false;
+  /**
+   * The index as it stood before a rescan, handed to the next full scan so it
+   * can keep sessions whose transcripts are gone (see {@link keepVanished}).
+   */
+  private carry: UsageEntry[] | null = null;
   private saveCacheTimer: NodeJS.Timeout | null = null;
   /** mtime floor for discovery; null = index everything */
   private readonly sinceMs: number | null;
   /** day-bucketing zone handed to the parser; null = system */
   private timezone: string | null;
   private readonly cachePath: string | null;
+  private readonly legacyCachePaths: readonly string[];
 
   constructor({
     dirs,
@@ -145,6 +157,7 @@ export class UsageWatcher extends EventEmitter {
     sinceMs = null,
     timezone = null,
     cachePath = null,
+    legacyCachePaths = [],
   }: UsageWatcherOptions) {
     super();
     this.roots = dirs.map((d) =>
@@ -155,6 +168,7 @@ export class UsageWatcher extends EventEmitter {
     this.sinceMs = sinceMs;
     this.timezone = timezone;
     this.cachePath = cachePath;
+    this.legacyCachePaths = legacyCachePaths;
   }
 
   setTimezone(zone: string | null): void {
@@ -162,6 +176,11 @@ export class UsageWatcher extends EventEmitter {
   }
 
   merge(stored: UsageEntry, cand: UsageEntry): boolean {
+    // File touches are UNIONED before the best-wins decision, because Claude
+    // Code writes one line per content block under the same message key: the
+    // line holding a tool_use is usually NOT the one with the largest usage,
+    // so best-wins alone dropped every file but the first chunk's.
+    const filesChanged = unionFiles(stored, cand);
     const tot = (e: UsageEntry) => e.in + e.out + e.read + e.w5m + e.w1h;
     const better =
       stored.sidechain !== cand.sidechain
@@ -169,7 +188,7 @@ export class UsageWatcher extends EventEmitter {
         : tot(cand) !== tot(stored)
           ? tot(cand) > tot(stored)
           : cand.fast && !stored.fast;
-    if (!better) return false;
+    if (!better) return filesChanged;
     stored.model = cand.model;
     stored.fast = cand.fast;
     stored.sidechain = cand.sidechain;
@@ -572,9 +591,42 @@ export class UsageWatcher extends EventEmitter {
 
   async start(): Promise<UsageEntry[]> {
     const t0 = Date.now();
+    /** true while re-indexing under an older cache already on screen */
+    let rebuilding = false;
+    /** an earlier index whose vanished sessions the full scan should keep */
+    let prior = this.carry;
+    this.carry = null;
     if (this.cachePath) {
-      const cached = await loadTranscriptCache(this.cachePath);
-      if (cached && cached.entries.length) {
+      let cached = await loadTranscriptCache(this.cachePath);
+      // first launch of a build with its own index file: start from whatever
+      // an earlier build left behind, so the history it held carries over
+      let migrated = false;
+      for (const legacy of cached ? [] : this.legacyCachePaths) {
+        cached = await loadTranscriptCache(legacy);
+        if (cached) {
+          migrated = true;
+          break;
+        }
+      }
+      if (cached && cached.entries.length && cached.version !== CACHE_VERSION) {
+        // An index from an older ccmon: draw it NOW so the window opens with
+        // the user's numbers, then fall through to a full re-index that
+        // replaces it with a second 'ready'. None of it enters the watcher's
+        // own state, so the fresh index starts clean. File touches are
+        // dropped: the old layout recorded directories as files and lost
+        // every chunk's but the first, so showing them would be wrong rather
+        // than merely stale.
+        const legacy = cached.entries
+          .map((e) => ({ ...e, files: undefined, fileOps: undefined }))
+          .sort((a, b) => a.ts - b.ts);
+        this.emit('ready', {
+          entries: legacy,
+          files: Object.keys(cached.files).length,
+          ms: Date.now() - t0,
+        });
+        rebuilding = true;
+        prior = legacy;
+      } else if (cached && cached.entries.length) {
         for (const e of cached.entries) {
           this.accept(e);
         }
@@ -610,6 +662,9 @@ export class UsageWatcher extends EventEmitter {
         });
         if (this.watchEnabled) this.watch();
 
+        // copy a carried-over index into this build's own file at once: the
+        // sync below only writes when a transcript changed
+        if (migrated) void this.persistCache();
         // Non-blocking background check for any files written while ccmon was closed
         void this.syncIncremental();
         return initialEntries;
@@ -626,7 +681,9 @@ export class UsageWatcher extends EventEmitter {
         const { entries } = await this.readNew(f);
         for (const e of entries) all.push(e);
         scanned += 1;
-        if (scanned % 50 === 0 || scanned === files.length) {
+        // no progress while rebuilding under an old index: the numbers are
+        // already on screen, and a progress push would read as a fresh scan
+        if (!rebuilding && (scanned % 50 === 0 || scanned === files.length)) {
           this.emit('progress', { scanned, total: files.length, entries: all.length });
         }
       }
@@ -634,6 +691,7 @@ export class UsageWatcher extends EventEmitter {
     await Promise.all(
       Array.from({ length: Math.min(SCAN_CONCURRENCY, files.length || 1) }, worker),
     );
+    if (prior?.length) for (const e of this.keepVanished(prior, all)) all.push(e);
     all.sort((a, b) => a.ts - b.ts);
     this.emit('ready', { entries: all, files: files.length, ms: Date.now() - t0 });
     if (this.watchEnabled) this.watch();
@@ -663,6 +721,36 @@ export class UsageWatcher extends EventEmitter {
     }
   }
 
+  /**
+   * Entries from an earlier index for sessions that no longer exist on disk,
+   * accepted into the fresh one. Claude Code deletes transcripts older than
+   * `cleanupPeriodDays` (30 by default), so the transcripts on disk are often
+   * only the last month, while the index has kept every session it ever read.
+   * A full re-index — a manual rescan, or a `CACHE_VERSION` upgrade — used to
+   * rebuild from disk alone and silently cut lifetime history down to that
+   * month. A session that IS still on disk is taken from disk whole (it was
+   * just re-read, so it is the better copy); one from a root this watcher no
+   * longer scans is dropped, since its account was removed on purpose.
+   */
+  private keepVanished(prior: UsageEntry[], scanned: UsageEntry[]): UsageEntry[] {
+    const roots = new Set(this.roots.map((r) => r.dir));
+    const onDisk = new Set(scanned.map((e) => `${e.source ?? ''}\0${e.sessionId}`));
+    // an entry with no recorded root matches its session in any root
+    const anyRoot = new Set(scanned.map((e) => e.sessionId));
+    const kept: UsageEntry[] = [];
+    for (const e of prior) {
+      if (e.source != null && !roots.has(e.source)) continue;
+      const present = !e.sessionId
+        ? this.byKey.has(e.key)
+        : e.source != null
+          ? onDisk.has(`${e.source}\0${e.sessionId}`)
+          : anyRoot.has(e.sessionId);
+      if (present) continue;
+      if (this.accept(e) === 'new') kept.push(e);
+    }
+    return kept;
+  }
+
   /** Drop all state and re-index (file truncation, manual refresh). */
   requestRescan(reason: string): void {
     if (this.rescanning) return;
@@ -670,6 +758,8 @@ export class UsageWatcher extends EventEmitter {
     this.emit('reset', { reason });
     if (this.saveCacheTimer) clearTimeout(this.saveCacheTimer);
     if (this.cachePath) fsp.unlink(this.cachePath).catch(() => {});
+    // one object can sit under several keys (a sidechain mirror), so a Set
+    this.carry = Array.from(new Set(this.byKey.values()));
     Promise.all(this.watchers.map((w) => w.close()))
       .catch(() => {})
       .then(() => {
@@ -701,4 +791,30 @@ export class UsageWatcher extends EventEmitter {
     await Promise.all(this.watchers.map((w) => w.close()));
     this.watchers = [];
   }
+}
+
+/**
+ * Adds `cand`'s file touches to `stored`, skipping any (path, op) pair already
+ * there — safe whether a later chunk repeats earlier blocks or carries only
+ * its own. Returns whether anything was added.
+ */
+export function unionFiles(stored: UsageEntry, cand: UsageEntry): boolean {
+  if (!cand.files?.length) return false;
+  const files = stored.files ? [...stored.files] : [];
+  let ops = stored.fileOps ?? ''.padEnd(files.length, 'r');
+  const seen = new Set(files.map((f, i) => `${ops[i] ?? 'r'}${f}`));
+  let added = false;
+  cand.files.forEach((f, i) => {
+    const op = cand.fileOps?.[i] ?? 'r';
+    if (seen.has(op + f)) return;
+    seen.add(op + f);
+    files.push(f);
+    ops += op;
+    added = true;
+  });
+  if (added) {
+    stored.files = files;
+    stored.fileOps = ops;
+  }
+  return added;
 }

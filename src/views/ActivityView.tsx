@@ -525,7 +525,7 @@ export function ActivityView() {
                 <Bar
                   dataKey="cost"
                   fill="var(--chart-2)"
-                  radius={[3, 3, 0, 0]}
+                  radius={0}
                   maxBarSize={30}
                   isAnimationActive={false}
                 />
@@ -579,7 +579,7 @@ export function ActivityView() {
                 <Bar
                   dataKey="cost"
                   fill="var(--chart-5)"
-                  radius={[3, 3, 0, 0]}
+                  radius={0}
                   maxBarSize={30}
                   isAnimationActive={false}
                 />

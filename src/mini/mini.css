@@ -1,0 +1,361 @@
+/**
+ * @file mini.css
+ * @brief The island (top-centre pill) and the tray peek — `.mini-` prefix.
+ * @author Iskandar Putra <www.iskandarputra.com>
+ *
+ * The island is the one rounded thing in the app, on purpose: it borrows the
+ * shape of a notch so it reads as part of the screen's edge, not as a window.
+ * Everything inside it keeps the house rules — ink ground, hairlines, mono
+ * labels, display numerals, one accent.
+ */
+
+html.is-mini,
+html.is-mini body,
+html.is-mini #root {
+  background: transparent;
+  overflow: hidden;
+  height: 100%;
+}
+
+.mini {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg0);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* island: a pill that becomes a rounded card */
+.mini-island {
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  transition: border-radius var(--dur-2) var(--ease-out);
+}
+.mini-island.is-open {
+  border-radius: 22px;
+}
+
+/* peek: a ledger sheet with the accent rule, like every other floating surface */
+.mini-peek {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+}
+
+/* ---- the pill row ------------------------------------------------------ */
+
+.mini-pill {
+  all: unset;
+  box-sizing: border-box;
+  flex: 0 0 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 14px;
+  cursor: pointer;
+  color: var(--text-dim);
+}
+.mini-island .mini-pill {
+  padding-left: 0;
+}
+/* The handle: a native drag region, so the OS runs the drag exactly as it
+   does for the main window's title bar. It runs from the pill's left edge to
+   just past the mark, a full-height target rather than a 14 px glyph. */
+.mini-grip {
+  -webkit-app-region: drag;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px 0 12px;
+}
+/* two columns of three dots: the one mark people read as "grab here" */
+.mini-grip-dots {
+  width: 6px;
+  height: 12px;
+  background: radial-gradient(circle, var(--text-faint) 0.9px, transparent 1.2px) 0 0 / 3px 4px;
+  opacity: 0.55;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.mini-island:hover .mini-grip-dots {
+  opacity: 1;
+}
+.mini-peek .mini-pill {
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mini-mark {
+  display: inline-flex;
+  color: var(--accent);
+}
+.mini-today {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  font-feature-settings: 'tnum';
+}
+.mini-spark {
+  flex: 1;
+  height: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.mini-spark i {
+  width: 4px;
+  height: 100%;
+  background: color-mix(in srgb, var(--chart-2) 55%, transparent);
+  transform-origin: bottom center;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.mini-spark i.is-today {
+  background: var(--accent);
+}
+.mini-bar i,
+.mini-cap-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.mini-left {
+  color: var(--text-dim);
+  font-feature-settings: 'tnum';
+}
+.mini-cap {
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+}
+
+/* state square: accent when a session is running, quiet when idle */
+.mini-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--text-faint);
+}
+.mini-dot.is-live {
+  background: var(--accent);
+  animation: mini-beat 1.6s var(--ease-out) infinite;
+}
+.mini-dot.is-scanning {
+  background: var(--warn);
+}
+.mini-dot.is-error {
+  background: var(--bad);
+}
+@keyframes mini-beat {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---- the card ----------------------------------------------------------- */
+
+.mini-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 18px 14px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+  pointer-events: none;
+}
+.mini.is-open .mini-card {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition-delay: 60ms;
+}
+.mini-peek .mini-card {
+  padding-top: 12px;
+}
+
+.mini-cap-label {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 4px;
+}
+.mini-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.mini-hero-r {
+  text-align: right;
+}
+.mini-big,
+.mini-mid {
+  display: block;
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--text);
+  font-feature-settings: 'tnum';
+}
+.mini-big {
+  font-size: 36px;
+}
+.mini-mid {
+  font-size: 20px;
+  color: var(--text-dim);
+}
+.mini-sub {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-faint);
+}
+
+.mini-block {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 10px;
+}
+.mini-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.mini-row .mini-cap-label {
+  margin: 0;
+}
+.mini-row-r {
+  color: var(--text-dim);
+  font-feature-settings: 'tnum';
+}
+.mini-row-r b {
+  color: var(--text);
+  font-weight: 600;
+}
+.mini-row-dim {
+  margin-top: 6px;
+  color: var(--text-faint);
+}
+.mini-bar {
+  height: 3px;
+  margin-top: 8px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.mini-windows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.mini-windows .mini-cap-label {
+  margin: 4px 0 0;
+}
+.mini-caps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-soft);
+}
+/* a recorded window is only as fresh as the tool's last turn: hollow track */
+.mini-caps li.is-recorded .mini-cap-track i {
+  opacity: 0.6;
+}
+.mini-asof {
+  font-style: italic;
+}
+.mini-caps li {
+  display: grid;
+  grid-template-columns: 1fr 64px 34px 72px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mini-cap-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+.mini-cap-name em {
+  font-style: normal;
+  color: var(--text-faint);
+}
+.mini-cap-track {
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.mini-cap-pct,
+.mini-cap-reset {
+  text-align: right;
+  font-feature-settings: 'tnum';
+}
+.mini-cap-reset {
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.mini-caps .mini-none {
+  display: block;
+  color: var(--text-faint);
+}
+
+.mini-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.mini-last {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-faint);
+}
+.mini-actions {
+  display: flex;
+  gap: 14px;
+}
+.mini-actions button {
+  all: unset;
+  cursor: pointer;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--line);
+}
+.mini-actions button:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini,
+  .mini-card,
+  .mini-spark i,
+  .mini-bar i,
+  .mini-cap-track i {
+    transition: none;
+  }
+  .mini-dot.is-live {
+    animation: none;
+  }
+}

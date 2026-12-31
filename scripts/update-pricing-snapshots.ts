@@ -10,6 +10,8 @@
  *     prefixed keys, compacted to the 10 fields the engine reads
  *   electron/services/data/litellm-deepseek.json      deepseek/ / deepseek.
  *     prefixed keys, same compaction
+ *   electron/services/data/litellm-gemini.json        gemini/ prefixed keys
+ *     (agy's models), same compaction
  *   electron/services/data/modelsdev-anthropic.json    anthropic provider →
  *     { <model>: { cost, limit } } (per-MTok, divided by 1e6 at load time)
  *   electron/services/data/modelsdev-deepseek.json    deepseek provider →
@@ -37,6 +39,8 @@ const FETCH_TIMEOUT_MS = 30_000;
 const LITELLM_SPLITS: Array<{ prefixes: string[]; file: string }> = [
   { prefixes: ['claude-', 'anthropic.', 'anthropic/'], file: 'litellm-claude.json' },
   { prefixes: ['deepseek/', 'deepseek.'], file: 'litellm-deepseek.json' },
+  // agy (Antigravity CLI): Google's first-party API keys only
+  { prefixes: ['gemini/'], file: 'litellm-gemini.json' },
   // NO OpenAI split here, deliberately. LiteLLM does not publish the
   // long-context tiers for the gpt-5.x models, and every LiteLLM layer is
   // consulted BEFORE models.dev — a LiteLLM OpenAI layer would therefore

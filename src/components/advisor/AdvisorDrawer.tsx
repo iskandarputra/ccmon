@@ -287,7 +287,7 @@ export function AdvisorDrawer({ open, onClose }: AdvisorDrawerProps) {
           <div className="adv-drawer-title">
             <Glyph
               className="adv-avatar-icon"
-              style={{ width: 16, height: 16, color: 'var(--amber)' }}
+              style={{ width: 16, height: 16, color: 'var(--accent)' }}
             >
               <path d="M12 4l1.3 3.9L17.2 9 13.3 10.3 12 14.2 10.7 10.3 6.8 9l3.9-1.1z" />
             </Glyph>

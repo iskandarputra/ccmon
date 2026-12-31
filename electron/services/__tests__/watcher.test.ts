@@ -475,3 +475,180 @@ describe('source attribution', () => {
     expect(w.adapterOf(path.join('/roots/a', 's.jsonl'))).toBe(claudeAdapter);
   });
 });
+
+describe('start — opening from an older index', () => {
+  it('draws the old index at once, then replaces it with a fresh one', async () => {
+    const file = path.join(tmp, 's.jsonl');
+    fs.writeFileSync(
+      file,
+      `${claudeLine({
+        message: {
+          id: 'm1',
+          content: [{ type: 'tool_use', name: 'Edit', input: { file_path: '/proj/a.ts' } }],
+        },
+      })}\n`,
+    );
+    const cachePath = path.join(tmp, 'index.json');
+    const old = makeEntry({ key: 'old', files: ['/proj'], ts: 1 });
+    fs.writeFileSync(
+      cachePath,
+      JSON.stringify({
+        version: 2,
+        savedAt: 0,
+        files: { [file]: { mtimeMs: 0, size: 1 } },
+        entries: [old],
+        compactions: [],
+        toolResults: [],
+        limits: [],
+        resetTs: null,
+      }),
+    );
+
+    const w = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    const readies: UsageEntry[][] = [];
+    let progress = 0;
+    w.on('ready', ({ entries }) => readies.push(entries));
+    w.on('progress', () => progress++);
+    const fresh = await w.start();
+
+    expect(readies).toHaveLength(2);
+    // first: the old index, minus its untrustworthy file touches
+    expect(readies[0].map((e) => e.key)).toEqual(['old']);
+    expect(readies[0][0].files).toBeUndefined();
+    // then the re-index, which recorded the edit properly
+    expect(readies[1]).toBe(fresh);
+    expect(fresh[0].files).toEqual(['/proj/a.ts']);
+    expect(fresh[0].fileOps).toBe('e');
+    // no progress pushes while the old numbers are on screen
+    expect(progress).toBe(0);
+  });
+
+  it('keeps sessions whose transcripts are gone', async () => {
+    // Claude Code deleted the older transcript; only the index remembers it
+    fs.writeFileSync(path.join(tmp, 's.jsonl'), `${claudeLine({ sessionId: 'live' })}\n`);
+    const cachePath = path.join(tmp, 'index.json');
+    const gone = makeEntry({ key: 'gone', sessionId: 'deleted', source: tmp, ts: 1 });
+    const elsewhere = makeEntry({ key: 'other-root', sessionId: 'x', source: '/removed/root' });
+    const stale = makeEntry({ key: 'stale', sessionId: 'live', source: tmp });
+    fs.writeFileSync(
+      cachePath,
+      JSON.stringify({
+        version: 2,
+        savedAt: 0,
+        files: {},
+        entries: [gone, elsewhere, stale],
+        compactions: [],
+        toolResults: [],
+        limits: [],
+        resetTs: null,
+      }),
+    );
+
+    const w = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    const fresh = await w.start();
+    const keys = fresh.map((e) => e.key);
+    // the vanished session survives the re-index...
+    expect(keys).toContain('gone');
+    // ...a session still on disk is taken from disk, not from the old index...
+    expect(keys).not.toContain('stale');
+    expect(fresh.filter((e) => e.sessionId === 'live')).toHaveLength(1);
+    // ...and a root no longer scanned stays dropped
+    expect(keys).not.toContain('other-root');
+
+    // and it is written into the new index, so the next launch still has it
+    for (let i = 0; i < 50; i++) {
+      const saved = fs.existsSync(cachePath)
+        ? JSON.parse(fs.readFileSync(cachePath, 'utf8'))
+        : null;
+      if (saved?.version !== 2) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const w2 = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    expect((await w2.start()).map((e) => e.key)).toContain('gone');
+  });
+
+  it('opens a current index without re-reading anything', async () => {
+    const cachePath = path.join(tmp, 'index.json');
+    const w1 = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    fs.writeFileSync(path.join(tmp, 's.jsonl'), `${claudeLine()}\n`);
+    await w1.start();
+    // start() persists without awaiting; give the write a moment to land
+    for (let i = 0; i < 50 && !fs.existsSync(cachePath); i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const w2 = new UsageWatcher({ dirs: [tmp], watch: false, cachePath });
+    const readies: number[] = [];
+    w2.on('ready', ({ entries }) => readies.push(entries.length));
+    await w2.start();
+    expect(readies).toEqual([1]);
+  });
+});
+
+describe('start — its own index file', () => {
+  const index = (entries: UsageEntry[], version = 3) =>
+    JSON.stringify({
+      version,
+      savedAt: 0,
+      files: {},
+      entries,
+      compactions: [],
+      toolResults: [],
+      limits: [],
+      resetTs: null,
+    });
+  const landed = async (p: string) => {
+    for (let i = 0; i < 50 && !fs.existsSync(p); i++) await new Promise((r) => setTimeout(r, 10));
+  };
+
+  it('starts from the shared file once, then never reads it again', async () => {
+    const shared = path.join(tmp, 'transcript-index.json');
+    const own = path.join(tmp, 'transcript-index.v3.json');
+    const old = makeEntry({ key: 'deleted-long-ago', sessionId: 'gone', source: tmp, ts: 1 });
+    fs.writeFileSync(shared, index([old]));
+
+    const w = new UsageWatcher({
+      dirs: [tmp],
+      watch: false,
+      cachePath: own,
+      legacyCachePaths: [shared],
+    });
+    expect((await w.start()).map((e) => e.key)).toEqual(['deleted-long-ago']);
+    await landed(own);
+    expect(fs.existsSync(own)).toBe(true);
+
+    // an older build opens, can't read v3, and rebuilds the shared file from disk
+    fs.writeFileSync(shared, index([], 2));
+    const w2 = new UsageWatcher({
+      dirs: [tmp],
+      watch: false,
+      cachePath: own,
+      legacyCachePaths: [shared],
+    });
+    expect((await w2.start()).map((e) => e.key)).toEqual(['deleted-long-ago']);
+  });
+});
+
+describe('requestRescan', () => {
+  it('keeps sessions whose transcripts were deleted since they were indexed', async () => {
+    const a = path.join(tmp, 'a.jsonl');
+    const b = path.join(tmp, 'b.jsonl');
+    fs.writeFileSync(
+      a,
+      `${claudeLine({ sessionId: 'sa', requestId: 'ra', message: { id: 'ma' } })}\n`,
+    );
+    fs.writeFileSync(
+      b,
+      `${claudeLine({ sessionId: 'sb', requestId: 'rb', message: { id: 'mb' } })}\n`,
+    );
+    const w = new UsageWatcher({ dirs: [tmp], watch: false });
+    expect(await w.start()).toHaveLength(2);
+
+    fs.rmSync(b);
+    const ready = new Promise<UsageEntry[]>((resolve) =>
+      w.once('ready', ({ entries }) => resolve(entries)),
+    );
+    w.requestRescan('manual rescan');
+    const after = await ready;
+    expect(after.map((e) => e.sessionId).sort()).toEqual(['sa', 'sb']);
+  });
+});

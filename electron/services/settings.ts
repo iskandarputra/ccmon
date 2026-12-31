@@ -14,7 +14,7 @@ import type { AppSettings } from '../../shared/types';
  * (extra data dirs, pricing table patches); this file is owned by the UI.
  */
 export const DEFAULTS: AppSettings = {
-  theme: 'dracula',
+  theme: 'midnight',
   costMode: 'auto', //        auto | calculate | display
   timezone: '', //            '' = system zone; else an IANA name
   pricingOffline: false, //   true → never hit the network for pricing
@@ -27,6 +27,7 @@ export const DEFAULTS: AppSettings = {
   sources: null, //           null (primary account) | array of project dirs
   notifyNearCap: false, //    opt-in OS notifications when an account nears a cap
   closeToTray: false, //      opt-in: close hides to tray instead of quitting
+  island: false, //           opt-in: compact always-on-top pill, top centre
   aiModel: 'claude-sonnet-4-6', // advisor model (reuses the Claude Code login)
   accountWrapperPrefs: {}, // per-root shell-wrapper rename/untrack overrides
 };

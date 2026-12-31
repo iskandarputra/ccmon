@@ -4,15 +4,16 @@ Electron + React + **TypeScript (strict)** realtime monitor for coding-CLI
 usage. Reads `~/.claude/projects/**/*.jsonl` and
 `${CODEX_HOME:-~/.codex}/{sessions,archived_sessions}/**/*.jsonl` locally;
 local-first with six network paths (see Gotchas) — four background, two
-user-initiated. Codex adds none — not for lack of limits data, but because
-it writes its own rate limits into the transcript rather than an API.
+user-initiated — plus one subprocess that makes agy do its own request (item 7).
+Codex adds none — not for lack of limits data, but because it writes its own
+rate limits into the transcript rather than an API.
 
 ## Commands
 
 | Command | What | When to run |
 |---|---|---|
 | `npm run dev` | esbuild + Vite + Electron, hot reload | developing |
-| `npm test` | vitest, 824 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
+| `npm test` | vitest, 929 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
 | `npm run lint` | eslint (correctness rules only; Prettier owns formatting) | before every commit |
 | `npm run format` | prettier over everything but Markdown and fixtures | before every commit |
 | `npm run smoke` | full pipeline against real `~/.claude` data, no Electron | after touching `electron/services/` |
@@ -51,7 +52,7 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   is FORMAT-specific (`detectRoots`, `owns`, `parseLine`, and optionally
   `createState`); the watcher owns what isn't (tailing, offsets, per-file state
   lifetime, dedupe, markers). `ADAPTERS` is the registry — appending to it is
-  all a new coding-CLI format needs. Two ship: `claude` and `codex`.
+  all a new coding-CLI format needs. Three ship: `claude`, `codex` and `agy`.
   **Codex is what proved the seam.** Fitting it required adding `createState`,
   because a Codex usage line is not self-describing — its model comes from an
   earlier `turn_context` and its speed tier from an earlier
@@ -109,6 +110,18 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
 - `src/` — renderer. One zustand store (`src/store/useUsageStore.ts`),
   components subscribe via selectors. One view per file in `src/views/`
   with a co-located, view-prefixed css file (`.act-`, `.ins-`, `.spa-`, …).
+  The shell is a top bar (`TitleBar` + `Sidebar`, which now renders the nav
+  as tabs — the file name stays because `scripts/promo/views.ts` parses it)
+  over a ledger strip (`StatusBar`). Icons are hand-drawn in
+  `components/layout/Icons.tsx` (`Glyph`, `G`, `BrandMark`); the app icon
+  (`scripts/gen-icon.ts`) draws the same mark — the original three bars and
+  live dot, kept through the redesign on purpose. The look is specified
+  in `docs/v2-spec.md` §6 ("ink & signal"); recurring surfaces live in the
+  shared-surfaces layer at the end of `global.css`, the one sanctioned
+  cross-view block there.
+- `src/mini/` — the island and the tray peek (spec §6.1): the same bundle
+  loaded with `#island` / `#peek`, mounting `<Mini/>` instead of `<App/>`.
+  Main's `send()` broadcasts to all three windows, so they never fetch.
 
 ## Conventions
 
@@ -122,9 +135,16 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   collapses under `prefers-reduced-motion` — CSS via the global override,
   JS-driven motion (3D orbit, ripple, shimmer) gated on the media query.
   recharts stays `isAnimationActive={false}`.
-- **Typography**: display numerals use `--sans` with `tnum`; data surfaces
+- **Typography**: display numerals use `--display` (Space Grotesk) with `tnum`; data surfaces
   (labels, tables, feed, ticks) stay `--mono`. Never bundle Styrene/Tiempos
   (commercial).
+- **Dialogs render into `<body>`**: use `components/ui/Modal.tsx` (or
+  `ConfirmDialog`, which portals too) for any list or detail wider than the
+  button that opens it — never an inline drop-down inside a card. An inline
+  `position: fixed` overlay is positioned against the nearest ancestor with a
+  `transform` or running transform animation (card hover lifts, `.view-anim`),
+  so it ends up clipped to the card. A long note that belongs in a panel's flow
+  takes `<Hint mode="inline">`, which folds open in place, collapsed by default.
 - **Methodology notes**: non-obvious computed numbers get a `<Hint>`
   ("why?") explaining the method and its limits — never inline prose.
 - **File headers**: every new source file starts with
@@ -156,6 +176,30 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
 
 - Transcripts nest several levels deep (subagents, workflows) — file
   discovery must stay recursive.
+- **The OS moves the island; main only watches.** Its grip is a
+  `-webkit-app-region: drag` region and main listens to the window's `move`
+  events (spec §6.1). Moving it from main under a captured pointer stalls on
+  Linux after a few steps, with either the cursor point or the renderer's
+  coordinates. On Linux the island must stay FOCUSABLE: Electron makes a
+  non-focusable window override-redirect there, which no window manager will
+  move or keep on top. A Wayland session runs through XWayland
+  (`ozone-platform=x11`, opt out with `CCMON_WAYLAND=1`), because Wayland
+  ignores an app's window positions and always-on-top.
+- **The island sizes itself; it does not use click-through.** Hover asks main
+  (`mini('expand')`) to grow the window and leaving shrinks it back, because
+  `setIgnoreMouseEvents(…, { forward: true })` forwards nothing on Linux, and a
+  big transparent window would then eat clicks on whatever is under it. It is
+  closed with the main window (`closeMiniWindows`), or it would keep the
+  process alive after a real close. The tray peek only exists on macOS and
+  Windows: Linux trays emit no `mouse-enter`.
+- **Project knowledge is measured, not drawn.** `knowledge.ts` builds the
+  change map from each entry's `files` + `fileOps` (read / edit / write, from
+  the `tool_use` blocks), using code-maat-style change coupling with a SESSION
+  standing in for a commit (spec §4.5). Dollars per file are ATTRIBUTED (a
+  turn's cost split over the files it touched), never metered, and the UI says
+  so. Codex rollouts carry no file touches, so a Codex-only project has no map.
+  Adding a per-entry field means bumping `transcript-cache.ts#CACHE_VERSION`
+  (now 3): a stale cache otherwise serves entries without it, silently.
 - The tray is an ambient extra, never a requirement: a desktop with no
   StatusNotifier host makes `new Tray()` throw, which is caught and logged
   (`tray unavailable`) rather than propagated. On Linux the context menu is the
@@ -175,7 +219,10 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   non-sidechain copy). The merge also upgrades `tools`/`stop` from the
   later chunk — see `watcher.accept`/`merge`. Verified by `npm run parity`
   at **0.000% drift** (exact integer match on all four token fields) against
-  ccusage v20.0.19. Parity is an end-to-end check and can only say "the totals
+  ccusage v20.0.19, which `parity.ts` PINS: ccusage 20.1.0 counts a subagent
+  turn mirrored into its parent twice when the copies' requestIds differ, and
+  floating on `@latest` kept CI red from 2026-09-18 with no ccmon change. Bump
+  the pin on purpose, never by drift. Parity is an end-to-end check and can only say "the totals
   match" — it cannot localize a break to one rule, and it needs the network and
   a real corpus. `watcher.test.ts` pins each rule individually and is the thing
   that will actually name a regression; keep both.
@@ -278,6 +325,42 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   user has older transcripts — but do NOT build UI that assumes it is there. The
   Insights reconciliation panel is gated on `compared > 0` for exactly this
   reason: an always-empty panel would imply a clean bill.
+- **A `CACHE_VERSION` bump must not mean a blank first launch.** The
+  transcript index (`transcript-cache.ts`) is what makes startup ~50 ms instead
+  of a full scan; bumping its version used to throw it away and show the scan
+  screen for the whole re-index (tens of seconds on a big history) on the
+  first launch after an update. Versions listed in `LEGACY_CACHE_VERSIONS` are
+  drawn at once as a first `ready`, the full re-index runs underneath with no
+  `progress` pushes, and a second `ready` replaces them. List an old version
+  there only if the renderer can still draw its entries, and strip any field
+  the old layout got wrong rather than show it (v2's `files` held directories).
+- **The index outlives the transcripts, and a full re-index must keep that.**
+  Claude Code deletes transcripts older than `cleanupPeriodDays` (30 by
+  default), so on most machines the disk holds a month while the index holds
+  everything ccmon ever read. Any path that rebuilds the index from disk — a
+  `CACHE_VERSION` upgrade, `requestRescan` — goes through
+  `watcher.keepVanished`, which carries over every session that is no longer
+  on disk (a session still on disk is re-read whole; a root no longer scanned
+  stays dropped). The first redesign build skipped this on its v2→v3 upgrade
+  and cut users' "all time" to one month; ccmon cannot get that history back,
+  which is why this rule exists. Never rebuild from disk alone.
+- **Each index version gets its own file** (`transcript-cache.ts#cacheFileName`,
+  `transcript-index.v3.json`). Every ccmon build shares one userData dir, and a
+  build that cannot read the index rebuilds it from disk and writes over it.
+  With one shared file, opening an older build once (the installed release
+  beside a newer one) wiped the newer index and every session Claude Code had
+  since deleted — keepVanished can't help, because the older build never ran
+  it. The shared `transcript-index.json` is now read once, when this build's
+  own file doesn't exist yet, and never written. Bump the version, get a new
+  file; never point two versions at one path.
+- **Max 20x is now "Ultra", Max 5x is plain "Max"** (Anthropic, end of October
+  2026; subscribers moved at the same price). Ultra is $200 with 10x Pro's
+  WEEKLY usage and no five-hour limit once the account is verified. A stored
+  login can still say `max` + `default_claude_max_20x`, so `plans.ts#isUltra`
+  reads either spelling, and `tierOf` maps an `ultra` tier with no multiplier
+  suffix. Team and Enterprise seats keep their old labels: no rename was
+  announced for them. An account with a weekly window and no session window is
+  listed on the island as "no limit" for 5h, not left out.
 - Entries carry raw token splits, no dollars; cost resolves at aggregate
   time via `costForMode` → `engine.costAt` (rates-of-the-day when the
   pricing archive covers the date), so cost-mode/pricing changes never
@@ -338,6 +421,17 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
      burn, runway and the computed-vs-observed drift check are all measured
      locally from the balance falling (`deepseek-history.ts`). The connect
      click probes the endpoint once before persisting the key.
+  7. (not ccmon's own request) agy's quota every 5 min (`agy-usage.ts`) — main
+     runs `agy usage --json` and agy asks Google with ITS OWN sign-in, inside
+     its own process; ccmon never reads or holds agy's credentials. Only when a
+     DEFAULT agy home is visible (the bare binary reports the account it is
+     signed into; pinning that on a second home would mislabel it), so a
+     machine without agy never spawns anything. agy reports REMAINING per model
+     group; the marker carries USED per group (`LimitsMarker.groups`,
+     `polled: true`) and rides `toolLimits` beside Codex's. A failed ask keeps
+     the last good windows with `error` set, and rows go back to "as of".
+     Agent Office (the user's other project) reads the same command the same
+     way, which is where the shape comes from.
 - **macOS keeps the Claude Code login in the Keychain, not a file.** No
   `<root>/.credentials.json` exists there, so limits, the tray cap row, the
   near-cap alert and the advisor all depend on `services/keychain.ts` reading
@@ -400,6 +494,26 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   Codex uses would report ZERO during a live session, and Node cannot take an
   fcntl lock without a native module. Polled locally every 10 s and diffed, so
   an unchanged set is free.
+- **agy (Google's Antigravity CLI): READ-ONLY, three copies of every log, and
+  its `input_tokens` EXCLUDES the cache.** `adapters/agy.ts` reads
+  `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/` —
+  `transcript.jsonl`, `transcript_full.jsonl` AND `chunks/transcript/*.jsonl`
+  (100 KB pieces cut mid-line) — because which copies a conversation still has
+  varies. They collapse in dedupe on `agy:<conversation>:<step_index>`, the same
+  in every copy. Only `PLANNER_RESPONSE` steps carry usage (`model`,
+  `input_tokens`, `cache_read_tokens`, `output_tokens`); tool results are
+  `GENERIC` steps and are skipped by `mayCarryData` before decoding. Verified on
+  a real log (2026-12-31): a turn with input 4,323 and cache 11,576 — so input
+  cannot include the cache, the OPPOSITE of Codex. Do not subtract. Model ids
+  carry a thinking level (`gemini-4-neon-high`); the pricing bridge strips it
+  and looks up `gemini/<base>` in the bundled `litellm-gemini.json`. Its profile
+  (`shared/tools.ts#agyTool`) is in `ALL_TOOLS` but NOT `TOOLS`: account setup
+  iterates `TOOLS`, and a tool ccmon only watches must never get an rc line or
+  a wrapper. Lookups (`toolFor`, `toolForRoot`, `accountRootFor`, `toolById`)
+  use `ALL_TOOLS`. Anything that builds wrapper specs must skip it too
+  (`effectiveWrapperAccounts` filters `wrappers === false`; an agy spec reaching
+  `validateAccounts` failed every rename/unlink with "unknown tool"). Quota is
+  server-side but agy will report it: see network path 7.
 - **Two label functions, and they are not interchangeable.**
   `accounts.ts#accountLabel` is the SHORT tray name ('work-ind');
   `format.ts#sourceLabel` is the renderer's fuller one ('claude-work-ind').

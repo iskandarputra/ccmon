@@ -8,9 +8,8 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
-  animation: dd-fade 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  background: color-mix(in srgb, var(--bg0) 85%, transparent);
+  animation: dd-fade 0.15s var(--ease-out);
 }
 
 @keyframes dd-fade {
@@ -27,13 +26,11 @@
   max-height: 84vh;
   overflow: auto;
   background: var(--bg1);
-  border-radius: 10px;
+  border-radius: 3px;
   border: 1px solid var(--line);
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
-    0 24px 64px rgba(0, 0, 0, 0.6);
+  box-shadow: none;
   padding: 20px 24px;
-  animation: dd-rise 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: dd-rise 0.18s var(--ease-out);
 }
 
 @keyframes dd-rise {
@@ -67,7 +64,7 @@
   font-size: 12px;
   color: var(--text-faint);
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
   cursor: pointer;
@@ -175,13 +172,13 @@
   height: 5px;
   background: var(--bg0);
   border: 1px solid var(--line-soft);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .dd-row-bar i {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--chart-2);
 }
 .dd-row-val {
@@ -204,12 +201,12 @@
   font-size: 11px;
   color: var(--text-dim);
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--bg0);
   border: 1px solid var(--line);
 }
 .dd-chip-new {
-  color: var(--amber);
-  border-color: color-mix(in srgb, var(--amber) 40%, transparent);
-  background: color-mix(in srgb, var(--amber) 10%, var(--bg0));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg0));
 }

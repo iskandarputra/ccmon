@@ -1,6 +1,6 @@
 /**
  * @file App.tsx
- * @brief Root layout — sidebar, titlebar, view switching, status bar.
+ * @brief Root layout: title bar with view tabs, ledger strip, the view.
  * @author Iskandar Putra <www.iskandarputra.com>
  */
 
@@ -9,7 +9,7 @@ import { useBootstrap, updateSettings } from './bootstrap';
 import { useUsageStore, type ViewId } from './store/useUsageStore';
 import { TitleBar } from './components/layout/TitleBar';
 import { StatusBar } from './components/layout/StatusBar';
-import { Sidebar, VIEWS, viewIndexForKey } from './components/layout/Sidebar';
+import { VIEWS, viewIndexForKey } from './components/layout/Sidebar';
 import { ScanOverlay } from './components/overlays/ScanOverlay';
 import { CommandPalette } from './components/CommandPalette';
 import { EmptyState } from './components/overlays/EmptyState';
@@ -44,29 +44,6 @@ const VIEW_COMPONENTS: Record<ViewId, ComponentType> = {
   links: LinksView,
   settings: SettingsView,
 };
-
-/** One delegated mousemove feeds --spot-x/--spot-y to the hovered panel. */
-function useSpotlight(): void {
-  useEffect(() => {
-    let raf = 0;
-    const onMove = (e: MouseEvent) => {
-      if (raf) return;
-      const panel = (e.target as HTMLElement | null)?.closest?.('.panel') as HTMLElement | null;
-      if (!panel) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const r = panel.getBoundingClientRect();
-        panel.style.setProperty('--spot-x', `${e.clientX - r.left}px`);
-        panel.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
-      });
-    };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-}
 
 function useViewHotkeys(): void {
   const setView = useUsageStore((s) => s.setView);
@@ -123,7 +100,6 @@ export default function App() {
   useBootstrap();
   useViewHotkeys();
   usePrivacyHotkey();
-  useSpotlight();
   const [advisorOpen, setAdvisorOpen] = useState(false);
   useAdvisorHotkey(() => setAdvisorOpen((o) => !o));
 
@@ -155,19 +131,15 @@ export default function App() {
   return (
     <div className="app">
       <TitleBar onToggleAdvisor={() => setAdvisorOpen((o) => !o)} />
-      <div className="body">
-        <Sidebar />
-        <main className="content" ref={contentRef}>
-          <Suspense fallback={<div className="view-placeholder">loading 3d…</div>}>
-            {/* keyed per view+status so every switch replays the entrance motion */}
-            <div className="view-anim" key={`${view}-${status}-${hasData}`}>
-              {body}
-            </div>
-          </Suspense>
-        </main>
-      </div>
       <StatusBar />
-      <div className="grain" aria-hidden="true" />
+      <main className="content" ref={contentRef} data-view={view}>
+        <Suspense fallback={<div className="view-placeholder">loading the 3d canvas</div>}>
+          {/* keyed per view+status so every switch replays the entrance motion */}
+          <div className="view-anim" key={`${view}-${status}-${hasData}`}>
+            {body}
+          </div>
+        </Suspense>
+      </main>
       <CommandPalette />
       <AdvisorDrawer open={advisorOpen} onClose={() => setAdvisorOpen(false)} />
     </div>

@@ -162,6 +162,16 @@ describe('suggestWrapperName + effectiveWrapperAccounts', () => {
     ]);
   });
 
+  it('leaves read-only tools (agy) out: account-setup would reject them', () => {
+    const accounts = effectiveWrapperAccounts(
+      [PERSONAL, '/home/isz/.gemini/antigravity-cli/brain'],
+      {},
+    );
+    expect(accounts).toEqual([
+      { tool: 'claude', name: 'claude-personal', root: '/home/isz/.claude' },
+    ]);
+  });
+
   it('applies a custom name override', () => {
     const prefs: Record<string, AccountWrapperPrefs> = {
       '/home/isz/.claude-work': { name: 'claude-client-x' },

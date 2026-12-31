@@ -30,6 +30,7 @@ export function applyTheme(id: string | null | undefined): Theme {
     root.style.setProperty(`--${key}`, value);
   }
   root.style.colorScheme = theme.dark ? 'dark' : 'light';
+  root.dataset.mode = theme.dark ? 'dark' : 'light';
   root.dataset.theme = theme.id;
   return theme;
 }

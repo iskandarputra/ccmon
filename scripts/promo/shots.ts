@@ -28,6 +28,7 @@ import { ensureBuilt, launch, Page, sleep, writeAppConfig, REPO } from './cdp';
 import {
   DEFAULT_ROOT,
   accountProjectDirs,
+  demoWrapperPrefs,
   generateAccounts,
   selfCheckAccounts,
 } from './demo-data';
@@ -96,7 +97,10 @@ async function main(): Promise<void> {
   }
 
   const settings: Record<string, unknown> = { theme: HERO_THEME, pricingOffline: true };
-  if (demo) settings.sources = accountProjectDirs(home);
+  if (demo) {
+    settings.sources = accountProjectDirs(home);
+    settings.accountWrapperPrefs = demoWrapperPrefs(home);
+  }
   writeAppConfig(home, settings);
 
   fs.mkdirSync(outDir, { recursive: true });

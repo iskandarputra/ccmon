@@ -13,7 +13,7 @@
  * so this file stays dependency-free: `tools.ts` imports the id from here, not
  * the other way round. The profile behind each id lives there.
  */
-export type ToolId = 'claude' | 'codex';
+export type ToolId = 'claude' | 'codex' | 'agy';
 
 // ---- entries (parser output, §1) -----------------------------------------
 
@@ -44,8 +44,15 @@ export interface UsageEntry {
   costUSD: number | null;
   /** tool_use block names in order (may repeat); omitted when none */
   tools?: string[];
-  /** file paths touched by tool operations in this turn */
+  /** file paths touched by tool operations in this turn (never directories) */
   files?: string[];
+  /**
+   * One op code per entry of `files`, same order: `r` read, `e` edited in
+   * place, `w` written whole. A string rather than an array to keep
+   * `entries[]` small at 100k+ entries. Absent on entries cached before it
+   * existed — treat a missing code as `r`.
+   */
+  fileOps?: string;
   /** message.stop_reason ('tool_use' | 'end_turn' | 'max_tokens' | …) or null */
   stop?: string | null;
   /** owning data root (source scoping), stamped by the watcher */
@@ -141,6 +148,26 @@ export interface LimitsMarker {
   credits: { hasCredits: boolean; unlimited: boolean; balance: number | null } | null;
   /** owning data root, stamped by the watcher (scope filtering) */
   source?: string | null;
+  /**
+   * Per-model-group windows, for tools that split quota that way (agy: "Gemini
+   * Models", "Claude and GPT models"). `primary`/`secondary` then hold the
+   * busiest group's pair.
+   */
+  groups?: LimitGroup[];
+  /**
+   * true when ccmon ASKED the tool (agy's `agy usage --json`) rather than
+   * reading a transcript — the reading is then as fresh as its poll.
+   */
+  polled?: boolean;
+  /** why the latest ask failed; windows, if any, are the last good reading */
+  error?: string;
+}
+
+/** One model group's quota windows, as a tool that splits quota reports it. */
+export interface LimitGroup {
+  name: string;
+  primary: LimitWindowReport | null;
+  secondary: LimitWindowReport | null;
 }
 
 /**
@@ -341,6 +368,12 @@ export interface AppSettings {
    * the tray's Quit item is the documented way out.
    */
   closeToTray: boolean;
+  /**
+   * Opt-in: show the island, a compact always-on-top pill at the top centre of
+   * the primary display that expands on hover. Off by default because a
+   * window that sits above every other app is the user's call to make.
+   */
+  island: boolean;
   /** model id the AI usage advisor uses (reuses the Claude Code login) */
   aiModel: string;
   /** per config-root shell-wrapper prefs (rename / untrack), keyed by root path */
@@ -570,10 +603,8 @@ export interface ProjectRow {
   /** est cost of this project's sidechain (subagent) entries */
   sidechainCost: number;
   daily: Array<{ date: string; cost: number }>;
-  /** Architecture layer breakdown for this project */
-  layers?: LayerSpend[];
-  /** Top hotspot files in this project */
-  hotspots?: FileHotspot[];
+  /** file activity, folder areas and change coupling inside this project */
+  knowledge?: KnowledgeData;
 }
 
 export interface SessionContext {
@@ -810,7 +841,7 @@ export interface Snapshot {
   records: UsageRecords;
   recentEvents: FeedEvent[];
   /** Codebase architecture layer spend and file hotspot analytics */
-  knowledge: KnowledgeGraphData;
+  knowledge: KnowledgeData;
   /**
    * Lifetime + recent spend per account root, scope-INDEPENDENT (every
    * discovered login, like live limits) — powers the accounts dashboard.
@@ -818,58 +849,93 @@ export interface Snapshot {
   accountSpend: AccountSpendMap;
 }
 
-export type ArchLayerKey =
-  | 'core'
-  | 'proto'
-  | 'tui'
-  | 'embedded'
-  | 'backend'
-  | 'frontend'
-  | 'ml'
-  | 'mobile'
-  | 'contracts'
-  | 'testing'
-  | 'docs'
-  | 'devops'
-  | 'skills'
-  | 'config'
-  | 'other';
-
-export interface LayerSpend {
-  key: ArchLayerKey;
-  label: string;
-  cost: number;
-  pct: number;
-  tokens: number;
-  touches: number;
-  color: string;
-}
-
-export interface FileHotspot {
-  file: string;
-  shortPath: string;
-  layer: ArchLayerKey;
-  touches: number;
-  cost: number;
-  tokens: number;
+/**
+ * How the agent worked on one file, summed over turns — see
+ * electron/services/knowledge.ts for the method.
+ */
+export interface FileActivity {
+  /** stable key: the file's absolute path */
+  id: string;
+  /** project-relative ('src/a.ts'); prefixed with the project's folder name in
+   *  the all-projects scope */
+  path: string;
+  /** absolute project root the file belongs to */
+  project: string;
+  /** folder group, the first two directory levels of `path` */
+  area: string;
+  /** read tool calls */
+  reads: number;
+  /** in-place edits plus whole-file writes */
+  edits: number;
+  /** of `edits`, whole-file writes (create or overwrite) */
+  writes: number;
+  /** sessions that touched the file at all */
   sessions: number;
-  lastTs: number;
-}
-
-export interface ModuleSpend {
-  name: string;
+  /** sessions that CHANGED it — the change frequency that makes a hotspot */
+  editSessions: number;
+  /** USD attributed: each turn's cost split evenly over the files it named */
   cost: number;
-  tokens: number;
-  touches: number;
-  filesCount: number;
-  layer: ArchLayerKey;
+  lastTs: number;
+  lastEditTs: number | null;
 }
 
-export interface KnowledgeGraphData {
-  layers: LayerSpend[];
-  hotspots: FileHotspot[];
-  modules: ModuleSpend[];
-  totalFileTouches: number;
+/** One folder group's share of the agent's file work. */
+export interface AreaActivity {
+  area: string;
+  /** distinct files touched in it */
+  files: number;
+  /** of those, files changed at least once */
+  changedFiles: number;
+  reads: number;
+  edits: number;
+  /** sessions that changed something in it */
+  editSessions: number;
+  /** USD attributed, as FileActivity.cost */
+  cost: number;
+  /** percent of all edits in this scope */
+  share: number;
+}
+
+/** Two files changed in the same sessions — code-maat's change coupling. */
+export interface CoChange {
+  /** FileActivity ids */
+  a: string;
+  b: string;
+  /** sessions that changed both */
+  shared: number;
+  /** shared ÷ average(editSessions of a, b) × 100, rounded */
+  degree: number;
+}
+
+export interface KnowledgeData {
+  /** top files by change frequency, plus every file `coupling` names */
+  files: FileActivity[];
+  /** every folder group, most edited first */
+  areas: AreaActivity[];
+  /** strongest couplings, most shared sessions first */
+  coupling: CoChange[];
+  totals: {
+    /** distinct files touched inside the project root(s) */
+    files: number;
+    changedFiles: number;
+    reads: number;
+    edits: number;
+    /** sessions that touched a file */
+    sessions: number;
+    /** sessions that changed a file */
+    editSessions: number;
+    /** couplings that passed the thresholds, before the list was capped */
+    couplingPairs: number;
+    /** files touched OUTSIDE the project root — counted, not pictured */
+    outsideFiles: number;
+    outsideTouches: number;
+    /** turns whose tool calls named at least one file */
+    turnsWithFiles: number;
+    /** attributed USD over all files */
+    cost: number;
+  };
+  /** the thresholds the coupling list used, so the UI can state them */
+  method: { minShared: number; minDegree: number; maxChangeset: number };
 }
 
 /** Lifetime + recent spend for one account root (scope-independent). */

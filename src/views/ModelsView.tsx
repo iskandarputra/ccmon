@@ -14,9 +14,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 import { Panel } from '../components/ui/Panel';
 import { Hint } from '../components/ui/Hint';
@@ -183,7 +180,7 @@ function CostByModelChart({ days, series }: CostByModelChartProps) {
               type="linear"
               stroke={s.color}
               strokeWidth={1.2}
-              fill={withAlpha(s.color, 0.4)}
+              fill={withAlpha(s.color, 0.16)}
               isAnimationActive={false}
             />
           ))}
@@ -214,29 +211,19 @@ function CostDonut({ models, rangeLabel }: CostDonutProps) {
   const total = slices.reduce((a, m) => a + m.cost, 0);
   return (
     <div className="mix-wrap">
-      <div className="mix-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={slices}
-              dataKey="cost"
-              nameKey="model"
-              innerRadius={47}
-              outerRadius={68}
-              paddingAngle={2.5}
-              stroke="none"
-              isAnimationActive={false}
-            >
-              {slices.map((m, i) => (
-                <Cell key={m.model} fill={ACCENTS[i % ACCENTS.length]} />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="mix-center">
-          <b>{fmtUSD(total)}</b>
-          <span>{rangeLabel}</span>
-        </div>
+      <div className="mix-total">
+        <b>{fmtUSD(total)}</b>
+        <span>{rangeLabel}</span>
+      </div>
+      <div className="mix-strip" role="img" aria-label="cost share by model">
+        {slices.map((m, i) => (
+          <span
+            key={m.model}
+            className="mix-seg"
+            title={`${modelLabel(m.model)} · ${fmtUSD(m.cost)}`}
+            style={{ flexGrow: m.cost, flexBasis: 0, background: ACCENTS[i % ACCENTS.length] }}
+          />
+        ))}
       </div>
       <ul className="mix-legend">
         {slices.map((m, i) => (

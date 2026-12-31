@@ -13,7 +13,7 @@ import { useUsageStore } from '../../store/useUsageStore';
 import { useNow } from '../../hooks/useNow';
 import { useScopedDirs } from '../../hooks/useScopedDirs';
 import { countdown, fmtPct, relTime, sourceLabel } from '../../lib/format';
-import { limitColor, windowLabel } from '../../lib/limits';
+import { limitColor, shortGroupName, windowLabel } from '../../lib/limits';
 import { accountGroups, toolFor } from '../../../shared/tools';
 import { planBadgeColor, planLabel } from '../../lib/plans';
 import type { LimitSample, LimitWindow, WindowForecast } from '../../../shared/types';
@@ -124,7 +124,7 @@ function WindowTile({ label, win, forecast, now }: WindowTileProps) {
       )}
       {fc &&
         (capsBeforeReset ? (
-          <div className="plim-win-eta is-warn">⚠ caps ~{resetLabel(fc.etaTs!)} at this pace</div>
+          <div className="plim-win-eta is-warn">caps ~{resetLabel(fc.etaTs!)} at this pace</div>
         ) : (
           <div className="plim-win-eta">+{fc.pctPerHour.toFixed(1)}%/h · clears reset</div>
         ))}
@@ -335,28 +335,39 @@ export function PlanLimits() {
                   )}
                 </div>
                 <div className="plim-head-right">
-                  <span className="plim-recorded" title="Read from local session log, not polled">
-                    as of {relTime(m.observedAt, now)}
+                  <span
+                    className="plim-recorded"
+                    title={
+                      m.polled
+                        ? m.error || 'Asked of the tool itself every 5 minutes'
+                        : 'Read from local session log, not polled'
+                    }
+                  >
+                    {m.polled && !m.error ? 'checked' : 'as of'} {relTime(m.observedAt, now)}
                   </span>
                 </div>
               </div>
 
               <div className="plim-wins">
-                {(
-                  [
-                    ['primary', m.primary],
-                    ['secondary', m.secondary],
-                  ] as const
-                )
-                  .filter(([, w]) => w)
-                  .map(([slot, w]) => (
-                    <WindowTile
-                      key={slot}
-                      label={windowLabel(w!.windowMinutes)}
-                      win={{ pct: w!.usedPercent, resetsAt: w!.resetsAt }}
-                      now={now}
-                    />
-                  ))}
+                {(m.groups?.length
+                  ? m.groups
+                  : [{ name: '', primary: m.primary, secondary: m.secondary }]
+                ).flatMap((g) =>
+                  [g.primary, g.secondary]
+                    .filter((w): w is NonNullable<typeof w> => !!w)
+                    .map((w) => (
+                      <WindowTile
+                        key={`${g.name}:${w.windowMinutes}`}
+                        label={
+                          g.name
+                            ? `${shortGroupName(g.name)} · ${windowLabel(w.windowMinutes)}`
+                            : windowLabel(w.windowMinutes)
+                        }
+                        win={{ pct: w.usedPercent, resetsAt: w.resetsAt }}
+                        now={now}
+                      />
+                    )),
+                )}
               </div>
             </div>
           );
@@ -375,7 +386,9 @@ export function PlanLimits() {
             with no network call at all — but they are only as fresh as your last real turn.
             <code>/status</code> and <code>/usage</code> record nothing, so a Codex reading can sit
             days behind the account&apos;s true position, which is why it says &quot;as of&quot;
-            rather than &quot;live&quot;.
+            rather than &quot;live&quot;. agy keeps its quota on the server and writes none of it
+            down, so ccmon runs <code>agy usage --json</code> every 5 minutes and agy asks with its
+            own sign-in; ccmon never sees agy&apos;s credentials.
           </>
         )}
       </Hint>

@@ -9,6 +9,7 @@ import './accounts.css';
 import { Panel } from '../components/ui/Panel';
 import { Hint } from '../components/ui/Hint';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { SetupWizard } from '../components/accounts/SetupWizard';
 import { LoginPrompt } from '../components/auth/LoginPrompt';
 import { DeepseekCard } from '../components/deepseek/DeepseekCard';
@@ -17,7 +18,7 @@ import { useNow } from '../hooks/useNow';
 import { useScopedDirs } from '../hooks/useScopedDirs';
 import { refreshAccounts, updateSettings } from '../bootstrap';
 import { countdown, fmtPct, fmtTok, fmtUSD, relTime, sourceLabel, tildify } from '../lib/format';
-import { limitColor, windowLabel } from '../lib/limits';
+import { limitColor, shortGroupName, windowLabel } from '../lib/limits';
 import { planBadgeColor, planLabel } from '../lib/plans';
 import {
   accountRoot,
@@ -119,6 +120,27 @@ interface AccountCardProps {
 }
 
 /** Executive Profile Card */
+/**
+ * The meters for a tool-reported reading: one pair for Codex, one pair per
+ * model group for agy ("Gemini · session · 5h").
+ */
+function recordedMeters(m: LimitsMarker): { key: string; label: string; win: LimitWindow }[] {
+  const groups = m.groups?.length
+    ? m.groups
+    : [{ name: '', primary: m.primary, secondary: m.secondary }];
+  return groups.flatMap((g) =>
+    [g.primary, g.secondary]
+      .filter((w): w is NonNullable<typeof w> => !!w)
+      .map((w) => ({
+        key: `${g.name}:${w.windowMinutes}`,
+        label: g.name
+          ? `${shortGroupName(g.name)} · ${windowLabel(w.windowMinutes)}`
+          : windowLabel(w.windowMinutes),
+        win: { pct: w.usedPercent, resetsAt: w.resetsAt },
+      })),
+  );
+}
+
 function AccountCard({
   dir,
   tool,
@@ -290,7 +312,8 @@ function AccountCard({
           <div
             className="acc-avatar"
             style={{
-              background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 40%, var(--bg1)) 100%)`,
+              color: accent,
+              borderColor: accent,
             }}
           >
             {monogram(label)}
@@ -313,8 +336,9 @@ function AccountCard({
                 <button
                   type="button"
                   className={`acc-running-pill ${sessionsOpen ? 'is-open' : ''}`}
-                  onClick={() => setSessionsOpen((v) => !v)}
-                  title="Toggle active sessions running in terminal"
+                  onClick={() => setSessionsOpen(true)}
+                  aria-haspopup="dialog"
+                  title="Show the sessions running on this account"
                 >
                   <i className="acc-running-dot" />
                   <span>{running.length} running</span>
@@ -345,46 +369,57 @@ function AccountCard({
         </div>
       </div>
 
-      {/* Live Running Sessions Drawer */}
-      {sessionsOpen && running.length > 0 && (
-        <div className="acc-running-drawer">
+      {/* Live running sessions: a centred window, not an inline drop-down,
+          because a session's folder path is far wider than the card. */}
+      <Modal
+        open={sessionsOpen && running.length > 0}
+        title={`${running.length} running on ${label}`}
+        subtitle={tildify(root)}
+        onClose={() => setSessionsOpen(false)}
+      >
+        <ul className="acc-run-list">
           {running.map((r) => (
-            <div className="acc-running-item" key={r.id}>
-              <i className="acc-running-dot" />
-              <code className="acc-running-id" title={`Session ID: ${r.id}`}>
-                {r.id.slice(0, 8)}
-              </code>
-              <span className="acc-running-name">{r.label ?? 'Session'}</span>
-              {r.cwd && <code className="acc-running-cwd">{tildify(r.cwd)}</code>}
-              {r.startedAt && (
-                <span className="acc-running-time">started {relTime(r.startedAt, now)}</span>
-              )}
-              <CopyButton text={r.id} label="copy id" />
-            </div>
+            <li className="acc-run-row" key={r.id}>
+              <div className="acc-run-top">
+                <i className="acc-running-dot" />
+                <span className="acc-run-name" title={r.label ?? 'Session'}>
+                  {r.label ?? 'Session'}
+                </span>
+                {r.startedAt && (
+                  <span className="acc-run-time">started {relTime(r.startedAt, now)}</span>
+                )}
+              </div>
+              <div className="acc-run-meta">
+                <code className="acc-running-id" title={`Session ID: ${r.id}`}>
+                  {r.id.slice(0, 8)}
+                </code>
+                {r.cwd && (
+                  <code className="acc-run-cwd" title={r.cwd}>
+                    {tildify(r.cwd)}
+                  </code>
+                )}
+                <CopyButton text={r.id} label="copy id" />
+              </div>
+            </li>
           ))}
-        </div>
-      )}
+        </ul>
+      </Modal>
 
       {/* Rate Limits Section */}
       <div className="acc-limits-sec">
-        {recorded ? (
-          <div className="acc-limits-grid">
-            {(
-              [
-                ['primary', recorded.primary],
-                ['secondary', recorded.secondary],
-              ] as const
-            )
-              .filter(([, w]) => w)
-              .map(([slot, w]) => (
-                <MeterCard
-                  key={slot}
-                  label={windowLabel(w!.windowMinutes)}
-                  win={{ pct: w!.usedPercent, resetsAt: w!.resetsAt }}
-                  now={now}
-                />
+        {recorded && (recorded.primary || recorded.secondary) ? (
+          <>
+            <div className="acc-limits-grid">
+              {recordedMeters(recorded).map((m) => (
+                <MeterCard key={m.key} label={m.label} win={m.win} now={now} />
               ))}
-          </div>
+            </div>
+            {recorded.error && (
+              <div className="acc-limits-note" title={recorded.error}>
+                showing the reading from {relTime(recorded.observedAt, now)}: {recorded.error}
+              </div>
+            )}
+          </>
         ) : loggedIn && limit?.ok ? (
           <div className="acc-limits-grid">
             <MeterCard label="Session (5h)" win={limit.session} now={now} />
@@ -395,13 +430,15 @@ function AccountCard({
         ) : (
           <div className="acc-meter-card" style={{ textAlign: 'center', padding: '14px' }}>
             <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--text-dim)' }}>
-              {tool.id !== 'claude'
-                ? 'Telemetry recorded per turn in logs'
-                : !loggedIn
-                  ? 'No credentials stored for this login'
-                  : limit && !limit.ok
-                    ? limit.error
-                    : 'Rate limits polling standby'}
+              {tool.id === 'agy'
+                ? recorded?.error || 'Asking agy for its limits'
+                : tool.id !== 'claude'
+                  ? 'Telemetry recorded per turn in logs'
+                  : !loggedIn
+                    ? 'No credentials stored for this login'
+                    : limit && !limit.ok
+                      ? limit.error
+                      : 'Rate limits polling standby'}
             </span>
             {tool.id === 'claude' && (!loggedIn || (limit && !limit.ok)) && (
               <div style={{ marginTop: '8px' }}>
@@ -433,22 +470,28 @@ function AccountCard({
         </div>
       ) : null}
 
-      {/* CLI Command Launcher Bar */}
+      {/* CLI Command Launcher Bar — read-only tools (agy) get no wrapper, so
+          nothing to copy, rename or unlink; Hide still applies */}
       <div className="acc-launcher-bar">
-        <div className={`acc-cmd-pill${wrapperLinked ? '' : ' is-unlinked'}`}>
-          <span className="acc-cmd-prompt">$</span>
-          <code className="acc-cmd-text">{wrapperName}</code>
-          {wrapperLinked ? (
-            <CopyButton text={wrapperName} label="copy" />
-          ) : (
-            <span className="acc-cmd-unlinked" title="This command doesn't exist in your shell yet">
-              not linked
-            </span>
-          )}
-        </div>
+        {tool.wrappers !== false && (
+          <div className={`acc-cmd-pill${wrapperLinked ? '' : ' is-unlinked'}`}>
+            <span className="acc-cmd-prompt">$</span>
+            <code className="acc-cmd-text">{wrapperName}</code>
+            {wrapperLinked ? (
+              <CopyButton text={wrapperName} label="copy" />
+            ) : (
+              <span
+                className="acc-cmd-unlinked"
+                title="This command doesn't exist in your shell yet"
+              >
+                not linked
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="acc-card-actions">
-          {!wrapperLinked && (
+          {tool.wrappers !== false && !wrapperLinked && (
             <button
               type="button"
               className="acc-btn-subtle acc-btn-setup"
@@ -458,23 +501,27 @@ function AccountCard({
               Set up alias
             </button>
           )}
-          <button
-            type="button"
-            className="acc-btn-subtle"
-            onClick={openRenameForm}
-            title="Rename alias or folder suffix"
-          >
-            Rename
-          </button>
-          <button
-            type="button"
-            className="acc-btn-subtle"
-            onClick={() => setConfirmOpen(true)}
-            disabled={wrapperBusy}
-            title="Remove wrapper command from shell"
-          >
-            Unlink
-          </button>
+          {tool.wrappers !== false && (
+            <>
+              <button
+                type="button"
+                className="acc-btn-subtle"
+                onClick={openRenameForm}
+                title="Rename alias or folder suffix"
+              >
+                Rename
+              </button>
+              <button
+                type="button"
+                className="acc-btn-subtle"
+                onClick={() => setConfirmOpen(true)}
+                disabled={wrapperBusy}
+                title="Remove wrapper command from shell"
+              >
+                Unlink
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="acc-btn-subtle"
@@ -598,7 +645,7 @@ function HeadroomBanner() {
           </span>
         </div>
 
-        <div style={{ color: 'var(--text-faint)', fontSize: '18px' }}>→</div>
+        <div style={{ color: 'var(--text-faint)', fontSize: '15px' }}>→</div>
 
         <ul className="hr-targets">
           {top.targets.map((t) => {
@@ -624,9 +671,17 @@ function HeadroomBanner() {
         </ul>
       </div>
 
-      <Hint label="How cross-account resume works">
-        ccmon inspects headroom across all logins. The command above migrates your active session
-        into the idle account&apos;s directory and resumes billing there seamlessly.
+      <Hint label="How cross-account resume works" mode="inline">
+        <p style={{ margin: '0 0 6px' }}>
+          ccmon compares the live limits of every login and lists the ones with room left. Each
+          command copies the conversation (its <code>.jsonl</code> transcript) from the busy account
+          into the other one, then reopens it there with <code>claude --resume</code> from the
+          folder you were working in. From then on, that account&apos;s limits apply.
+        </p>
+        <p style={{ margin: 0 }}>
+          Nothing is deleted. If the other account already has an older copy, it is backed up first.
+          Open task lists and file history stay behind, so they start empty on the new account.
+        </p>
       </Hint>
     </Panel>
   );
@@ -691,39 +746,43 @@ export function AccountsView() {
       <div className="g12">
         <div className="acc-fleet-grid">
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Fleet Spend (30d)</span>
+            <span className="acc-fleet-lbl">spend · 30 days</span>
             <span className="acc-fleet-val">{fmtUSD(fleetSummary.total30d)}</span>
             <span className="acc-fleet-sub">{fmtTok(fleetSummary.totalTokens)} total tokens</span>
           </div>
 
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Active Profiles</span>
-            <span className="acc-fleet-val">{groups.length} Profiles</span>
+            <span className="acc-fleet-lbl">accounts</span>
+            <span className="acc-fleet-val">{groups.length}</span>
             <span className="acc-fleet-sub">
               {groups.filter((g) => g.dirs.some((d) => scopedSet.has(d))).length} in active scope
             </span>
           </div>
 
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Fleet Rate Headroom</span>
+            <span className="acc-fleet-lbl">busiest limit window</span>
             <span
               className="acc-fleet-val"
-              style={{ color: top?.urgent ? 'var(--rose)' : 'var(--ok)' }}
+              style={{ color: top?.urgent ? 'var(--rose)' : undefined }}
             >
-              {top?.urgent ? 'Cap Warning' : 'Healthy Headroom'}
+              {top ? `${Math.round(top.fromPct)}%` : '—'}
             </span>
             <span className="acc-fleet-sub">
-              {top ? `${Math.round(top.fromPct)}% max utilization` : 'All rate limits balanced'}
+              {top
+                ? top.urgent
+                  ? 'near its cap · move work below'
+                  : 'used, with room elsewhere'
+                : 'no account near a cap'}
             </span>
           </div>
 
           <div className="acc-fleet-card">
-            <span className="acc-fleet-lbl">Prepaid DeepSeek</span>
+            <span className="acc-fleet-lbl">deepseek balance</span>
             <span className="acc-fleet-val">
-              {deepseek?.ok ? fmtUSD(deepseek.primary.total) : 'Standby'}
+              {deepseek?.ok ? fmtUSD(deepseek.primary.total) : '—'}
             </span>
             <span className="acc-fleet-sub">
-              {deepseekAuth?.connected ? 'API Key Linked' : 'Prepaid fallback key'}
+              {deepseekAuth?.connected ? 'api key linked' : 'no key linked'}
             </span>
           </div>
         </div>
@@ -733,7 +792,7 @@ export function AccountsView() {
       <div className="g12 acc-toolbar">
         <div className="acc-toolbar-left">
           <span className="acc-toolbar-label">
-            <b>{groups.length}</b> Connected Accounts
+            <b>{groups.length}</b> connected accounts
           </span>
 
           {top && (
@@ -744,18 +803,44 @@ export function AccountsView() {
               title="Switch active sessions to an account with more rate headroom"
             >
               <span>
-                {top.urgent ? '⚡ Urgent Cross-Resume Available' : '⚡ Cross-Account Switcher'}
+                {top.urgent
+                  ? 'move a session · one account is near its cap'
+                  : 'move a session to another account'}
               </span>
             </button>
           )}
 
           <button
             type="button"
-            className={`acc-tool-btn ${showWizard ? 'is-active' : ''}`}
+            className={`acc-setup-btn ${showWizard ? 'is-active' : ''}`}
             onClick={() => setShowWizard((v) => !v)}
-            title="Configure shell wrappers, custom endpoints (DeepSeek, etc.), and new accounts"
+            aria-expanded={showWizard}
+            title="Add an account, create shell aliases like claude-work, or point a tool at another endpoint"
           >
-            <span>{showWizard ? '✕ Close Shell Setup' : '⚙ Shell Wrappers & Setup'}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+              <rect
+                x="1.5"
+                y="2.5"
+                width="13"
+                height="11"
+                rx="2"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M4.5 6.5l2 1.5-2 1.5M8 10h3.5"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{showWizard ? 'Close setup' : 'Add account & shell aliases'}</span>
+            {needsSetup.length > 0 && !showWizard && (
+              <span className="acc-setup-count" aria-label={`${needsSetup.length} need setup`}>
+                {needsSetup.length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -766,7 +851,7 @@ export function AccountsView() {
             onClick={() => updateSettings({ sources: sourceDirs })}
             disabled={allInView}
           >
-            View All Together
+            view all together
           </button>
         )}
       </div>
@@ -774,7 +859,7 @@ export function AccountsView() {
       {/* 2.5 New Account Detected Banner */}
       {needsSetup.length > 0 && (
         <div className="g12 acc-hidden-bar">
-          <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--amber)' }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--accent)' }}>
             {needsSetup.length} account{needsSetup.length === 1 ? '' : 's'} found without a shell
             alias yet — {needsSetup.map((g) => sourceLabel(g.dirs[0])).join(', ')}
           </span>

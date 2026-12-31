@@ -21,7 +21,7 @@ import { requireSel, sel, type SelectorKey } from './selectors';
 import { viewById, type TourView } from './views';
 
 /** The app default — the film opens and closes on it. */
-export const HERO_THEME = 'dracula';
+export const HERO_THEME = 'midnight';
 
 /**
  * Theme ids, resolved to card names via THEMES. These are IDS, not display
@@ -122,16 +122,16 @@ async function expect(ctx: TourCtx, ...keys: SelectorKey[]): Promise<void> {
 
 /**
  * Below this the knowledge graph is just its own root node — nothing to film.
- * Root plus a couple of real hotspots is the least that reads as a graph.
+ * A handful of files is the least that reads as a map.
  */
 const MIN_GRAPH_NODES = 4;
 
-/** Parse "N nodes · M connections" out of the graph's stats badge. */
+/** Parse "N files · M co-change links" out of the change map's stats badge. */
 async function graphNodeCount(ctx: TourCtx): Promise<number> {
   const text = await ctx.page.evaluate<string>(
     `document.querySelector(${JSON.stringify(sel('knowledgeStats'))})?.textContent ?? ''`,
   );
-  return Number(/(\d+)\s+nodes/.exec(text ?? '')?.[1] ?? 0);
+  return Number(/(\d+)\s+files/.exec(text ?? '')?.[1] ?? 0);
 }
 
 /**
@@ -304,23 +304,22 @@ export const ACTS: Act[] = [
       await ctx.page.scrollBy(280);
       await sleep(900);
 
-      await clickPill(ctx, 'knowledge graph');
+      await clickPill(ctx, 'change map');
       await expect(ctx, 'knowledgeGraph', 'knowledgeStats');
       await sleep(1200); // the force-directed layout needs a beat to settle
 
-      // The graph is built from FILE HOTSPOTS. A corpus without per-file tool
-      // usage — the synthetic demo world is one — yields the root node and
-      // nothing else, which films as "1 nodes · 0 connections" on an empty
-      // canvas and reads as a broken feature rather than an unused one.
-      // So show it only when it has something to show.
+      // The map is built from the files tool calls name. A corpus without
+      // per-file tool usage yields an empty canvas, which reads as a broken
+      // feature rather than an unused one, so show it only when it has
+      // something to show. (The demo corpus names files since the change map
+      // replaced the old layer graph.)
       const nodes = await graphNodeCount(ctx);
       if (nodes >= MIN_GRAPH_NODES) {
         await sleep(1600);
       } else {
         console.warn(
-          `[promo] knowledge graph has ${nodes} node(s) — too sparse to film, ` +
-            `showing the project grid instead. (The demo corpus records no ` +
-            `per-file tool usage, so hotspots come out empty.)`,
+          `[promo] change map has ${nodes} file(s) — too sparse to film, ` +
+            `showing the project grid instead.`,
         );
       }
 

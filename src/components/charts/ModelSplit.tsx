@@ -21,23 +21,24 @@ export function ModelSplit() {
     <Panel title={`by model · ${rangeLabel}`} right={<span className="panel-note">est cost</span>}>
       <div className="ms-rows">
         {rows.map((m, i) => (
-          <div key={m.model}>
-            <div className="ms-row" title={m.model}>
-              <span className="ms-name">{shortModel(m.model)}</span>
-              <div className="ms-track">
-                <div
-                  className="ms-fill"
-                  style={{
-                    width: `${Math.max(2, (m.cost / max) * 100)}%`,
-                    background: ACCENTS[i % ACCENTS.length],
-                  }}
-                />
-              </div>
-              <span className="ms-val">{fmtUSD(m.cost)}</span>
+          <div className="ms-row" key={m.model} title={m.model}>
+            <span className="ms-name">
+              {shortModel(m.model)}
+              <span className="ms-sub">
+                {fmtTok(m.in + m.out)} tok · {fmtInt(m.entries)} msgs
+              </span>
+            </span>
+            <div className="ms-track">
+              <div
+                className="ms-fill"
+                style={{
+                  width: `${Math.max(2, (m.cost / max) * 100)}%`,
+                  background: i === 0 ? 'var(--accent)' : ACCENTS[(i % (ACCENTS.length - 1)) + 1],
+                  animationDelay: `${i * 50}ms`,
+                }}
+              />
             </div>
-            <div className="ms-sub">
-              {fmtTok(m.in + m.out)} tok · {fmtInt(m.entries)} msgs
-            </div>
+            <span className="ms-val">{fmtUSD(m.cost)}</span>
           </div>
         ))}
         {models.length > MAX_ROWS && (

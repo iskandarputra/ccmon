@@ -23,21 +23,17 @@
     color-mix(in srgb, var(--bg1) 85%, var(--bg0)) 100%
   );
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 4px 16px rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+  box-shadow: none;
   transition:
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
 }
 
 .prj-hero-card:hover {
   border-color: color-mix(in srgb, var(--text-dim) 35%, var(--line));
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
-    0 6px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
 }
 
 .prj-h-lbl {
@@ -66,7 +62,7 @@
   font-family: var(--mono);
   font-size: 18px;
   font-weight: 700;
-  color: var(--amber);
+  color: var(--accent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -120,7 +116,7 @@
   color: var(--text);
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 5px 10px 5px 30px;
   outline: none;
   transition: all 0.15s ease;
@@ -129,8 +125,8 @@
   color: var(--text-faint);
 }
 .prj-input:focus {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 15%, transparent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 .prj-select {
@@ -139,7 +135,7 @@
   color: var(--text-dim);
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 5px 10px;
   outline: none;
   cursor: pointer;
@@ -175,7 +171,7 @@
   padding: 12px 14px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   cursor: pointer;
   text-align: left;
   transition: all 0.15s ease;
@@ -189,10 +185,8 @@
 
 .prj-master-item.is-selected {
   background: var(--bg1);
-  border-color: var(--amber);
-  box-shadow:
-    0 0 0 1px var(--amber),
-    0 4px 14px rgba(0, 0, 0, 0.25);
+  border-color: var(--accent);
+  box-shadow: none;
 }
 
 .prj-m-head {
@@ -245,7 +239,7 @@
   gap: 16px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 20px;
   min-width: 0;
 }
@@ -304,7 +298,7 @@
   padding: 10px 12px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .prj-d-lbl {
@@ -324,7 +318,7 @@
   color: var(--text);
 }
 .prj-d-val.is-amber {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 /* ── Sessions List in Detail Pane ────────────────────────────────────────── */
@@ -366,7 +360,7 @@
   padding: 8px 12px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  border-radius: 2px;
   font-family: var(--mono);
   font-size: 11px;
   transition: all 0.12s ease;
@@ -378,7 +372,7 @@
 }
 
 .prj-ses-id {
-  color: var(--amber);
+  color: var(--accent);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -401,15 +395,15 @@
 
 .prj-ses-ctx-bar {
   height: 4px;
-  background: color-mix(in srgb, var(--bg2) 80%, black);
-  border-radius: 2px;
+  background: var(--bg0);
+  border-radius: 0;
   overflow: hidden;
 }
 
 .prj-ses-ctx-bar i {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 /* ===== Grid Container & Cards ============================================= */
@@ -427,14 +421,14 @@
   padding: 16px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+  box-shadow: none;
   transition: all 0.2s ease;
 }
 .prj-card:hover {
   border-color: color-mix(in srgb, var(--text-dim) 40%, var(--line));
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
 }
 
 .prj-card-top {
@@ -447,13 +441,13 @@
 .prj-icon-box {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg1);
   border: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .prj-folder-icon {
@@ -513,7 +507,7 @@
 
 .prj-spark-wrap {
   height: 44px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
   overflow: hidden;
@@ -542,7 +536,7 @@
   padding: 6px 8px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .prj-m-lbl {
@@ -563,7 +557,7 @@
   text-overflow: ellipsis;
 }
 .prj-m-val.is-amber {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .prj-card-foot {
@@ -592,7 +586,7 @@
   color: var(--blue);
   font-size: 10px;
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--bg1);
   border: 1px solid var(--line-soft);
 }
@@ -664,7 +658,7 @@
   padding: 12px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .prj-knowledge-title {
@@ -697,7 +691,7 @@
   padding: 6px 8px;
   background: var(--bg1);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   font-family: var(--mono);
 }
 
@@ -749,14 +743,14 @@
 .prj-layer-bar {
   height: 2px;
   background: var(--bg2);
-  border-radius: 1px;
+  border-radius: 0;
   overflow: hidden;
 }
 
 .prj-layer-bar i {
   display: block;
   height: 100%;
-  border-radius: 1px;
+  border-radius: 0;
 }
 
 .prj-hotspots-sec {
@@ -766,7 +760,7 @@
   padding: 12px;
   background: var(--bg0);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .prj-hotspots-list {
@@ -785,7 +779,7 @@
   padding: 6px 8px;
   background: var(--bg1);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   font-family: var(--mono);
   font-size: 11px;
 }
@@ -809,7 +803,7 @@
 .prj-hotspot-layer {
   font-size: 9px;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -841,5 +835,5 @@
   padding: 10px 14px;
   background: var(--bg1);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
 }

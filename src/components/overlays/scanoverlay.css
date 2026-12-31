@@ -1,6 +1,6 @@
 /* ───────────────────────────────────────────────────────────────────────────
    Scan & Startup Indexing Floating Overlay (.ov- & .scan-overlay-backdrop)
-   Low-Opacity Transparent Frosted Glass HUD
+   A flat ledger card on an ink scrim
    ─────────────────────────────────────────────────────────────────────────── */
 
 .scan-overlay-backdrop {
@@ -11,10 +11,8 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  animation: ov-fade-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: color-mix(in srgb, var(--bg0) 60%, transparent);
+  animation: ov-fade-in 0.2s var(--ease-out);
   pointer-events: auto;
 }
 
@@ -32,19 +30,14 @@
   width: 100%;
   max-width: 440px;
   background: color-mix(in srgb, var(--bg1) 80%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid color-mix(in srgb, var(--amber) 30%, var(--line));
-  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 3px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
-    0 16px 48px rgba(0, 0, 0, 0.5),
-    0 0 32px color-mix(in srgb, var(--amber) 12%, transparent);
-  animation: ov-pop-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: none;
+  animation: ov-pop-in 0.25s var(--ease-out);
 }
 
 @keyframes ov-pop-in {
@@ -85,7 +78,7 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--ok) 12%, var(--bg0));
   border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
   color: var(--ok);
@@ -124,18 +117,18 @@
 .ov-track {
   width: 100%;
   height: 6px;
-  background: color-mix(in srgb, var(--bg2) 80%, black);
-  border-radius: 3px;
+  background: var(--bg0);
+  border-radius: 2px;
   overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
 }
 
 .ov-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--amber), color-mix(in srgb, var(--amber) 80%, white));
-  border-radius: 3px;
-  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--amber) 50%, transparent);
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 80%, white));
+  border-radius: 2px;
+  transition: width 0.25s var(--ease-out);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .ov-fill.is-indet {
@@ -184,4 +177,24 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ink & signal pass */
+.ov-hud {
+  background: var(--bg1);
+  border: 0;
+  border-top: 2px solid var(--accent);
+  border-radius: 0;
+}
+.ov-title {
+  font-family: var(--display);
+  font-weight: 600;
+}
+.ov-state {
+  border-radius: 0;
+}
+.ov-main-num {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }

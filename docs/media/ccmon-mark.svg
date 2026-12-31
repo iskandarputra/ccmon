@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- the app icon (scripts/gen-icon.ts), as a vector for the README -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#221E19"/>
+      <stop offset="1" stop-color="#14110E"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
+  <rect x="290" y="520" width="116" height="248" rx="58" fill="#A8B894"/>
+  <rect x="454" y="330" width="116" height="438" rx="58" fill="#D9A86C"/>
+  <rect x="618" y="580" width="116" height="188" rx="58" fill="#C98A7D"/>
+  <circle cx="512" cy="234" r="44" fill="#EAE4D6"/>
+</svg>

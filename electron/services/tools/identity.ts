@@ -122,6 +122,27 @@ export function codexIdentity(root: string): AccountInfo | null {
   };
 }
 
+// ---- agy --------------------------------------------------------------------
+
+/**
+ * agy signs in with a Google account, but where it keeps that login (and in
+ * what shape) is not something ccmon has seen, so the card names the tool and
+ * nothing else rather than guessing at a file. `hasCredentials` is false on
+ * purpose: nothing ccmon does with credentials applies to agy.
+ */
+function agyIdentity(): AccountInfo {
+  return {
+    tool: 'agy',
+    plan: null,
+    tier: null,
+    email: null,
+    organization: null,
+    hasCredentials: false,
+    authMode: null,
+    cleanupPeriodDays: null, // no retention setting ccmon knows of
+  };
+}
+
 // ---- dispatch ---------------------------------------------------------------
 
 /**
@@ -139,6 +160,8 @@ export function registerClaudeIdentity(fn: (root: string) => AccountInfo | null)
 
 /** Identity for an account root, dispatched by the tool that owns it. */
 export function identityFor(root: string): AccountInfo | null {
-  if (toolForRoot(root).id === 'codex') return codexIdentity(root);
+  const id = toolForRoot(root).id;
+  if (id === 'codex') return codexIdentity(root);
+  if (id === 'agy') return agyIdentity();
   return claudeReader ? claudeReader(root) : null;
 }

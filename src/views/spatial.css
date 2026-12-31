@@ -4,11 +4,11 @@
   position: relative;
   width: 100%;
   height: calc(100vh - 78px);
-  border-radius: 12px;
+  border-radius: 3px;
   overflow: hidden;
   background: var(--bg0);
   border: 1px solid var(--line);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  box-shadow: none;
 }
 
 .spa-studio canvas {
@@ -26,7 +26,7 @@
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
 }
 
 /* ── Floating Top Control Bar ────────────────────────────────────────────── */
@@ -50,11 +50,10 @@
   gap: 2px;
   padding: 3px;
   background: color-mix(in srgb, var(--bg1) 85%, transparent);
-  backdrop-filter: blur(24px);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   pointer-events: auto;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
 }
 
 .spa-mode-btn {
@@ -63,8 +62,8 @@
   font-weight: 500;
   color: var(--text-dim);
   padding: 4px 10px;
-  border-radius: 5px;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 2px;
+  transition: all 0.15s var(--ease-out);
   border: 1px solid transparent;
   text-transform: capitalize;
 }
@@ -79,9 +78,7 @@
   color: var(--text);
   font-weight: 600;
   border-color: var(--line);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  box-shadow: none;
 }
 
 .spa-view-group {
@@ -97,10 +94,9 @@
   gap: 2px;
   padding: 3px;
   background: color-mix(in srgb, var(--bg1) 85%, transparent);
-  backdrop-filter: blur(24px);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  border-radius: 2px;
+  box-shadow: none;
 }
 
 .spa-plot-btn {
@@ -108,8 +104,8 @@
   font-size: 11px;
   color: var(--text-dim);
   padding: 4px 9px;
-  border-radius: 5px;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 2px;
+  transition: all 0.15s var(--ease-out);
   border: 1px solid transparent;
   text-transform: capitalize;
 }
@@ -124,9 +120,7 @@
   color: var(--text);
   font-weight: 600;
   border-color: var(--line);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  box-shadow: none;
 }
 
 .spa-orbit-btn {
@@ -138,11 +132,10 @@
   font-weight: 500;
   color: var(--text-dim);
   padding: 5px 12px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--bg1) 85%, transparent);
-  backdrop-filter: blur(24px);
   border: 1px solid var(--line);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
   transition: all 0.15s ease;
   cursor: pointer;
 }
@@ -176,12 +169,9 @@
   max-width: 320px;
   padding: 12px 14px;
   background: color-mix(in srgb, var(--bg1) 90%, transparent);
-  backdrop-filter: blur(24px);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-    0 8px 32px rgba(0, 0, 0, 0.45);
+  border-radius: 2px;
+  box-shadow: none;
   pointer-events: none;
   opacity: 0.85;
   transition:
@@ -191,7 +181,7 @@
 
 .spa-hud.is-on {
   opacity: 1;
-  border-color: color-mix(in srgb, var(--amber) 40%, var(--line));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
 }
 
 .spa-hud-title {
@@ -245,15 +235,127 @@
   font-size: 11px;
   color: var(--text-dim);
   background: color-mix(in srgb, var(--bg0) 85%, transparent);
-  backdrop-filter: blur(20px);
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 2px;
   border: 1px solid var(--line-soft);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
   pointer-events: none;
 }
 
 .spa-hint {
   font-size: 10px;
   color: var(--text-faint);
+}
+
+/* ── Ink & Signal: a drafting table ───────────────────────────────────────────
+   The stage bleeds to the content edges under one rule; the controls read as
+   annotations on the drawing, not floating glass toolbars. */
+
+.spa-studio {
+  height: calc(100vh - 170px);
+  min-height: 520px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.spa-control-bar {
+  top: 16px;
+  left: 0;
+  right: 0;
+}
+.spa-mode-group,
+.spa-plot-pills {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 18px;
+}
+.spa-mode-btn,
+.spa-plot-btn {
+  position: relative;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 4px 0;
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+}
+.spa-mode-btn::after,
+.spa-plot-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.spa-mode-btn:hover,
+.spa-plot-btn:hover {
+  background: none;
+}
+.spa-mode-btn.is-active,
+.spa-plot-btn.is-active {
+  background: none;
+  border: 0;
+  color: var(--text);
+  box-shadow: none;
+}
+.spa-mode-btn.is-active::after,
+.spa-plot-btn.is-active::after {
+  transform: scaleX(1);
+}
+.spa-orbit-btn {
+  background: none;
+  border-radius: 0;
+}
+.spa-orbit-dot,
+.spa-orbit-dot.is-on {
+  border-radius: 0;
+  box-shadow: none;
+}
+.spa-hud {
+  background: var(--text);
+  color: var(--bg0);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.spa-hud-title {
+  color: var(--bg0);
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.spa-hud-row span,
+.spa-hud-hint {
+  color: color-mix(in srgb, var(--bg0) 60%, transparent);
+}
+.spa-hud-row b {
+  color: var(--bg0);
+}
+.spa-hud:not(.is-on) {
+  background: none;
+  color: var(--text-faint);
+}
+.spa-hud:not(.is-on) .spa-hud-hint {
+  color: var(--text-faint);
+}
+.spa-legend {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spa-mode-btn::after,
+  .spa-plot-btn::after {
+    transition: none;
+  }
 }

@@ -103,6 +103,15 @@ export interface AppState {
 
 export type Unsubscribe = () => void;
 
+/**
+ * Requests from the compact windows (docs/v2-spec.md §6.1). `expand` and
+ * `collapse` size the island; `peek-enter` / `peek-leave` keep the tray peek
+ * open while the pointer is over it. Moving the island needs no command: its
+ * grip is a native drag region and main watches the window's own moves.
+ */
+export type MiniCommand =
+  'expand' | 'collapse' | 'open-main' | 'hide-island' | 'peek-enter' | 'peek-leave';
+
 /** The API surface exposed on window.ccmon by the preload script. */
 export interface CcmonApi {
   getState(): Promise<AppState>;
@@ -228,4 +237,9 @@ export interface CcmonApi {
   minimize(): void;
   toggleMaximize(): void;
   close(): void;
+
+  /** Compact windows only: size the island, open the main window, hide it. */
+  mini(cmd: MiniCommand): void;
+  /** Compact windows only: the card's natural height, so it is never cut off. */
+  miniHeight?(px: number): void;
 }

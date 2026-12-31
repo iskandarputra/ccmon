@@ -24,7 +24,7 @@ import {
   shortModel,
 } from '../lib/format';
 import { withAlpha } from '../lib/palette';
-import { KnowledgeGraphCanvas } from '../components/knowledge/KnowledgeGraphCanvas';
+import { WorkBreakdown } from '../components/knowledge/WorkBreakdown';
 import type { ProjectRow } from '../../shared/types';
 import './projects.css';
 
@@ -112,11 +112,11 @@ function Sparkline({ daily }: { daily?: SparkPoint[] }) {
         <Area
           type="monotone"
           dataKey="cost"
-          stroke="var(--amber)"
+          stroke="var(--accent)"
           strokeWidth={1.5}
-          fill={withAlpha('var(--amber)', 0.12)}
+          fill={withAlpha('var(--accent)', 0.12)}
           dot={false}
-          activeDot={{ r: 3, fill: 'var(--amber)', stroke: 'none' }}
+          activeDot={{ r: 3, fill: 'var(--accent)', stroke: 'none' }}
           isAnimationActive={false}
         />
       </AreaChart>
@@ -208,7 +208,6 @@ export function ProjectsView() {
   const [sessionQuery, setSessionQuery] = useState('');
   const [sort, setSort] = useState<SortKey>('recent');
   const [mode, setMode] = useState<ViewMode>('split');
-  const [projGraphMode, setProjGraphMode] = useState<'chips' | 'graph'>('graph');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [graphProjectScope, setGraphProjectScope] = useState<'project' | 'all'>('project');
 
@@ -378,9 +377,9 @@ export function ProjectsView() {
                   type="button"
                   className={`pill${mode === 'graph' ? ' is-active' : ''}`}
                   onClick={() => setMode('graph')}
-                  title="Obsidian-style Force-Directed Knowledge Graph"
+                  title="which files the agent changed, and which ones change together"
                 >
-                  knowledge graph
+                  change map
                 </button>
               </div>
             </div>
@@ -434,12 +433,13 @@ export function ProjectsView() {
                     style={{ minWidth: '220px' }}
                   >
                     <option value="all">
-                      ⚡ All Projects Combined ({snapshot.knowledge?.hotspots?.length ?? 0} files)
+                      All projects ({fmtInt(snapshot.knowledge?.totals.changedFiles ?? 0)} files
+                      changed)
                     </option>
                     {filtered.map((p) => (
                       <option key={p.path} value={p.path}>
-                        📁 {projectName(p.path)} ({p.hotspots?.length ?? 0} files · {fmtUSD(p.cost)}
-                        )
+                        {projectName(p.path)} ({fmtInt(p.knowledge?.totals.changedFiles ?? 0)} files
+                        changed · {fmtUSD(p.cost)})
                       </option>
                     ))}
                   </select>
@@ -489,11 +489,12 @@ export function ProjectsView() {
                     }}
                   >
                     <span>
-                      <b>{activeProject.hotspots?.length ?? 0}</b> files
+                      <b>{fmtInt(activeProject.knowledge?.totals.changedFiles ?? 0)}</b> files
+                      changed
                     </span>
                     <span>·</span>
                     <span>
-                      <b>{activeProject.layers?.length ?? 0}</b> domains
+                      <b>{fmtInt(activeProject.knowledge?.areas.length ?? 0)}</b> folders
                     </span>
                     <span>·</span>
                     <span>
@@ -507,24 +508,18 @@ export function ProjectsView() {
                 )}
               </div>
 
-              <KnowledgeGraphCanvas
-                hotspots={
-                  graphProjectScope === 'all'
-                    ? (snapshot.knowledge?.hotspots ?? [])
-                    : (activeProject?.hotspots ?? [])
-                }
-                layers={
-                  graphProjectScope === 'all'
-                    ? (snapshot.knowledge?.layers ?? [])
-                    : (activeProject?.layers ?? [])
-                }
-                title={
-                  graphProjectScope === 'all'
-                    ? 'All Projects Combined Knowledge Graph'
-                    : `${projectName(activeProject?.path ?? '')} Knowledge Graph`
-                }
-                height={620}
-              />
+              {(() => {
+                const k =
+                  graphProjectScope === 'all' ? snapshot.knowledge : activeProject?.knowledge;
+                return k ? (
+                  <WorkBreakdown
+                    key={graphProjectScope === 'all' ? 'all' : activeProject?.path}
+                    data={k}
+                    mapHeight={600}
+                    defaultView="map"
+                  />
+                ) : null;
+              })()}
             </div>
           ) : filtered.length === 0 ? (
             <div className="prj-empty">
@@ -553,7 +548,7 @@ export function ProjectsView() {
                           <span
                             className="dot"
                             style={{
-                              background: p.todayCost > 0 ? 'var(--amber)' : 'var(--text-faint)',
+                              background: p.todayCost > 0 ? 'var(--accent)' : 'var(--text-faint)',
                             }}
                           />
                           <b title={projectName(p.path)}>{projectName(p.path)}</b>
@@ -589,9 +584,9 @@ export function ProjectsView() {
                           setSelectedPath(activeProject.path);
                           setMode('graph');
                         }}
-                        title="Open in full knowledge graph visualizer"
+                        title="Open this project's change map full width"
                       >
-                        view in graph
+                        open map
                       </button>
                       <button
                         type="button"
@@ -638,107 +633,8 @@ export function ProjectsView() {
                     <Sparkline daily={activeProject.daily} />
                   </div>
 
-                  {/* Project Architecture Layer Allocation & Knowledge Graph */}
-                  {activeProject.layers && activeProject.layers.length > 0 && (
-                    <div className="prj-knowledge-sec">
-                      <div className="prj-knowledge-title">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span>Architecture &amp; Knowledge</span>
-                          <div className="pills">
-                            <button
-                              type="button"
-                              className={`pill${projGraphMode === 'graph' ? ' is-active' : ''}`}
-                              onClick={() => setProjGraphMode('graph')}
-                            >
-                              graph
-                            </button>
-                            <button
-                              type="button"
-                              className={`pill${projGraphMode === 'chips' ? ' is-active' : ''}`}
-                              onClick={() => setProjGraphMode('chips')}
-                            >
-                              layers
-                            </button>
-                          </div>
-                        </div>
-                        <span className="prj-knowledge-sub">
-                          {activeProject.layers.length} layers ·{' '}
-                          {fmtInt(activeProject.layers.reduce((s, l) => s + l.touches, 0))} ops
-                        </span>
-                      </div>
-
-                      {projGraphMode === 'graph' ? (
-                        <KnowledgeGraphCanvas
-                          hotspots={activeProject.hotspots || []}
-                          layers={activeProject.layers || []}
-                          title={projectName(activeProject.path)}
-                          height={420}
-                        />
-                      ) : (
-                        <div className="prj-layers-row">
-                          {activeProject.layers.map((l) => (
-                            <div className="prj-layer-chip" key={l.key}>
-                              <div className="prj-layer-chip-top">
-                                <span className="prj-layer-dot" style={{ background: l.color }} />
-                                <span className="prj-layer-label">{l.label}</span>
-                                <span className="prj-layer-pct">{fmtPct(l.pct, 0)}</span>
-                              </div>
-                              <div className="prj-layer-chip-bot">
-                                <span className="prj-layer-cost">{fmtUSD(l.cost)}</span>
-                                <span className="prj-layer-ops">{fmtInt(l.touches)} ops</span>
-                              </div>
-                              <div className="prj-layer-bar">
-                                <i
-                                  style={{
-                                    width: `${Math.max(4, l.pct)}%`,
-                                    background: l.color,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Project Hotspot Files */}
-                  {activeProject.hotspots && activeProject.hotspots.length > 0 && (
-                    <div className="prj-hotspots-sec">
-                      <div className="prj-knowledge-title">
-                        <span>Top Hotspot Files ({activeProject.hotspots.length})</span>
-                        <span className="prj-knowledge-sub">most touched files in this repo</span>
-                      </div>
-                      <div className="prj-hotspots-list">
-                        {activeProject.hotspots.slice(0, 8).map((h) => (
-                          <div className="prj-hotspot-item" key={h.file}>
-                            <div className="prj-hotspot-main" title={h.file}>
-                              <span className="prj-hotspot-path">{h.shortPath}</span>
-                              <span
-                                className="prj-hotspot-layer"
-                                style={{
-                                  background: withAlpha(
-                                    activeProject.layers?.find((l) => l.key === h.layer)?.color ||
-                                      'var(--line)',
-                                    0.15,
-                                  ),
-                                  color:
-                                    activeProject.layers?.find((l) => l.key === h.layer)?.color ||
-                                    'var(--text-dim)',
-                                }}
-                              >
-                                {h.layer}
-                              </span>
-                            </div>
-                            <div className="prj-hotspot-meta">
-                              <span>{fmtInt(h.touches)} ops</span>
-                              <span>{fmtInt(h.sessions)} ses</span>
-                              <b>{fmtUSD(h.cost)}</b>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                  {activeProject.knowledge && (
+                    <WorkBreakdown key={activeProject.path} data={activeProject.knowledge} />
                   )}
 
                   <div className="prj-sessions-sec">

@@ -38,6 +38,7 @@ import type {
 } from '../../shared/types';
 import bundledLitellmJson from './data/litellm-claude.json';
 import bundledDeepseekJson from './data/litellm-deepseek.json';
+import bundledGeminiJson from './data/litellm-gemini.json';
 import bundledModelsDevJson from './data/modelsdev-anthropic.json';
 import bundledModelsDevDeepseekJson from './data/modelsdev-deepseek.json';
 import bundledModelsDevOpenaiJson from './data/modelsdev-openai.json';
@@ -46,7 +47,16 @@ import type { PricingArchive } from './pricing-archive';
 
 const LITELLM_URL =
   'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
-const LITELLM_PREFIXES = ['claude-', 'anthropic.', 'anthropic/', 'deepseek/', 'deepseek.'];
+// `gemini/` is Google's first-party API keys — what agy (Antigravity CLI) bills
+// against. Not `vertex_ai/` or the resellers: same prices, many more keys.
+const LITELLM_PREFIXES = [
+  'claude-',
+  'anthropic.',
+  'anthropic/',
+  'deepseek/',
+  'deepseek.',
+  'gemini/',
+];
 /** Fields kept when compacting the raw LiteLLM catalog (snapshot + cache). */
 const LITELLM_FIELDS = [
   'input_cost_per_token',
@@ -134,6 +144,9 @@ async function fetchLitellm(): Promise<LitellmCatalog> {
  * Lookup key variants, tried in order: exact, trailing `-YYYYMMDD` date
  * suffix stripped, trailing `[...]` bracket suffix stripped (then both).
  */
+/** agy's thinking-level suffix on a Gemini model id. */
+const GEMINI_EFFORT_RE = /-(?:minimal|low|medium|high|max)$/;
+
 function candidates(model: string): string[] {
   const out = [model];
   const push = (v: string) => {
@@ -306,12 +319,21 @@ function applyFast(row: RateRow, mult: number): RateRow {
   };
 }
 
+/**
+ * True when an entry carries no tokens at all. Such an entry costs exactly $0
+ * whatever its model, so it is never looked up — otherwise a turn logged
+ * without usage (an agy step that names no model falls back to the
+ * placeholder `agy`) would list that placeholder as "unpriced" on every scan.
+ */
+const noTokens = (t: TokenCounts): boolean => !t.in && !t.out && !t.read && !t.w5m && !t.w1h;
+
 export class PricingEngine {
   private readonly cacheDir: string | null;
   readonly offline: boolean;
   private readonly overrides: Array<{ re: RegExp; row: RateRow }> = [];
   private readonly bundled: LitellmCatalog;
   private readonly bundledDeepseek: LitellmCatalog;
+  private readonly bundledGemini: LitellmCatalog;
   private readonly modelsdev: ModelsDevCatalog;
   private readonly modelsdevDeepseek: ModelsDevCatalog;
   private readonly modelsdevOpenai: ModelsDevCatalog;
@@ -348,6 +370,7 @@ export class PricingEngine {
 
     this.bundled = bundledLitellmJson as LitellmCatalog;
     this.bundledDeepseek = bundledDeepseekJson;
+    this.bundledGemini = bundledGeminiJson;
     this.modelsdev = bundledModelsDevJson;
     this.modelsdevDeepseek = bundledModelsDevDeepseekJson;
     this.modelsdevOpenai = bundledModelsDevOpenaiJson;
@@ -380,6 +403,7 @@ export class PricingEngine {
    * above-200k rates, the whole entry is priced at those rates.
    */
   cost(model: string, t: TokenCounts): number | null {
+    if (noTokens(t)) return 0;
     const row = this.rates(model);
     if (!row) return null;
     return costWith(row, t);
@@ -392,6 +416,7 @@ export class PricingEngine {
    * current-rates resolution, as do dates before the first layer.
    */
   costAt(model: string, t: TokenCounts, dateKey: string): number | null {
+    if (noTokens(t)) return 0;
     const layer = this.archive?.layerFor(dateKey);
     if (!layer) return this.cost(model, t);
     const row = this.resolveInLayer(model, layer.idx, layer.models) ?? this.rates(model);
@@ -432,6 +457,7 @@ export class PricingEngine {
     const keys = new Set([
       ...Object.keys(this.bundled),
       ...Object.keys(this.bundledDeepseek),
+      ...Object.keys(this.bundledGemini),
       ...(this.runtime ? Object.keys(this.runtime) : []),
       ...Object.keys(this.modelsdev),
       ...Object.keys(this.modelsdevDeepseek),
@@ -572,6 +598,7 @@ export class PricingEngine {
     }> = [
       { models: this.bundled, litellm: true, source: 'litellm-bundled' },
       { models: this.bundledDeepseek, litellm: true, source: 'litellm-bundled-deepseek' },
+      { models: this.bundledGemini, litellm: true, source: 'litellm-bundled-gemini' },
       { models: this.runtime, litellm: true, source: this.source },
       { models: this.modelsdev, litellm: false, source: 'modelsdev' },
       { models: this.modelsdevDeepseek, litellm: false, source: 'modelsdev-deepseek' },
@@ -589,6 +616,13 @@ export class PricingEngine {
         const bare = model.replace(/\[[^\]]*\]$/, '');
         if (bare.startsWith('deepseek-')) {
           keys.push('deepseek/' + bare, 'deepseek/' + bare.replace(/-\d{8}$/, ''));
+        }
+        // gemini-4-neon-high → gemini/gemini-4-neon. agy names a model with
+        // its thinking level appended; the level changes how many output
+        // tokens a turn spends, not the price of each one, and no catalog
+        // lists the suffixed ids.
+        if (bare.startsWith('gemini-')) {
+          keys.push('gemini/' + bare, 'gemini/' + bare.replace(GEMINI_EFFORT_RE, ''));
         }
       }
       for (const key of keys) {

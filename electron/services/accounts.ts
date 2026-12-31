@@ -163,7 +163,10 @@ function cleanupPeriodDays(root: string): number {
  */
 function tierOf(rateLimitTier: string | undefined): string | null {
   const m = rateLimitTier?.match(/_(\d+x)$/i);
-  return m ? m[1].toLowerCase() : null;
+  if (m) return m[1].toLowerCase();
+  // Max 20x was renamed Ultra in October 2026; a tier spelled the new way has
+  // no multiplier suffix to parse
+  return /ultra/i.test(rateLimitTier || '') ? 'ultra' : null;
 }
 
 /** Non-secret identity for a Claude account ROOT, or null when unknown. */
@@ -220,7 +223,9 @@ export function accountInfo(sourceDir: string): AccountInfo | null {
 export function accountLabel(sourceDir: string): string {
   const root = rootOf(sourceDir);
   const base = path.basename(root);
-  if (toolForRoot(root).id === 'codex') {
+  const profile = toolForRoot(root);
+  if (profile.shortName) return profile.shortName(root);
+  if (profile.id === 'codex') {
     const suffix = base.replace(/^\.codex-?/, '');
     return suffix ? `codex:${suffix}` : 'codex';
   }

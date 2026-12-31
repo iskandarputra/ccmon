@@ -15,6 +15,7 @@ import {
   safeStorage,
   Tray,
   nativeImage,
+  screen,
 } from 'electron';
 import fs from 'fs';
 import path from 'path';
@@ -26,6 +27,7 @@ import { Settings } from './services/settings';
 import { createPricingEngine, costForMode, type PricingEngine } from './services/pricing';
 import { PricingArchive } from './services/pricing-archive';
 import { UsageWatcher } from './services/watcher';
+import { cacheFileName, LEGACY_CACHE_FILES } from './services/transcript-cache';
 import { buildSnapshot, dayBreakdown, toFeedEvent } from './services/aggregate';
 import {
   accountLabel,
@@ -58,9 +60,18 @@ import { liveSessions as readLiveSessions } from './services/tools/sessions';
 import { LimitsHistory } from './services/limits-history';
 import { CurrencyService } from './services/currency';
 import { fetchBalance } from './services/deepseek';
+import { readAgyUsage } from './services/agy-usage';
 import { DeepseekHistory } from './services/deepseek-history';
 import { DeepseekKeyStore, envKey, looksLikeKey, type KeyCrypto } from './services/deepseek-key';
-import { loadState, trackState } from './services/window-state';
+import {
+  loadState,
+  trackState,
+  loadIslandAnchor,
+  placeIsland,
+  saveIslandAnchor,
+  snapIsland,
+  type IslandAnchor,
+} from './services/window-state';
 import { recomputeSig as sigOf } from './services/recompute';
 import { trayText } from './services/status-text';
 import {
@@ -84,6 +95,7 @@ import type {
   ExportKind,
   ExportResult,
   LimitsMap,
+  LimitsMarker,
   ToolResultByDay,
   LimitsResult,
   LoginCodeResult,
@@ -98,7 +110,7 @@ import type {
 } from '../shared/types';
 import { resolveRange } from '../shared/range';
 import { dayKeyFor } from '../shared/daykey';
-import type { AppState, AppStatus, ScanProgress } from '../shared/ipc';
+import type { AppState, AppStatus, MiniCommand, ScanProgress } from '../shared/ipc';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const RECOMPUTE_DEBOUNCE_MS = 250;
@@ -118,10 +130,31 @@ const CURRENCY_REFRESH_MS = 3_600_000; // hourly display-currency rates
 // A prepaid balance moves far slower than a rate-limit window and the endpoint
 // is not one to hammer — 5 min is plenty to keep runway honest.
 const DEEPSEEK_REFRESH_MS = 300_000;
+/** agy quota: `agy usage --json` makes agy ask Google, so poll gently (Agent Office's pace) */
+const AGY_USAGE_REFRESH_MS = 300_000;
 const DEEPSEEK_RETRY_MS = 300_000; // FIXED retry after a balance failure
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
+}
+
+// Linux under Wayland: run through XWayland. Since Electron 38 a Wayland
+// session gets a native Wayland window, and Wayland lets no app place its own
+// windows — setBounds/setPosition are ignored and always-on-top is a no-op —
+// so the island could neither sit at the top centre nor stay above other
+// windows, and the tray peek opened wherever the compositor chose. XWayland
+// keeps all three. Only when an X server is there to use (DISPLAY set), only
+// when the user hasn't chosen a platform themselves, and CCMON_WAYLAND=1 opts
+// back into native Wayland for anyone who prefers it.
+if (
+  process.platform === 'linux' &&
+  (process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY) &&
+  !!process.env.DISPLAY &&
+  process.env.CCMON_WAYLAND !== '1' &&
+  !app.commandLine.hasSwitch('ozone-platform') &&
+  !app.commandLine.hasSwitch('ozone-platform-hint')
+) {
+  app.commandLine.appendSwitch('ozone-platform', 'x11');
 }
 
 // Windows routes toasts through the Application User Model ID and silently
@@ -133,6 +166,10 @@ if (process.platform === 'win32') app.setAppUserModelId('dev.iskandar.ccmon');
 
 interface MainState {
   win: BrowserWindow | null;
+  /** the island: compact always-on-top pill (settings.island), §6.1 */
+  island: BrowserWindow | null;
+  /** the tray peek: the island's card shown beside the tray icon on hover */
+  peek: BrowserWindow | null;
   /** ambient tray indicator; null when the platform has no usable tray */
   tray: Tray | null;
   /** true once a real quit is underway — lets the close handler stop hiding */
@@ -183,6 +220,9 @@ interface MainState {
   /** latest DeepSeek balance result, null until the first poll (or no key) */
   deepseek: DeepseekResult | null;
   deepseekBusy: boolean;
+  /** agy's quota from `agy usage --json`, keyed by the agy source dir; last good kept on failure */
+  agyUsage: { dir: string; marker: LimitsMarker } | null;
+  agyBusy: boolean;
   /** failure streak + earliest next automatic attempt for the balance poll */
   deepseekBackoff: { failures: number; nextAttemptAt: number } | null;
   /** in-flight browser logins (PKCE state) keyed by source dir */
@@ -195,6 +235,8 @@ interface MainState {
 
 const state: MainState = {
   win: null,
+  island: null,
+  peek: null,
   tray: null,
   quitting: false,
   watcher: null,
@@ -223,15 +265,22 @@ const state: MainState = {
   deepseekHistory: null,
   deepseek: null,
   deepseekBusy: false,
+  agyUsage: null,
+  agyBusy: false,
   deepseekBackoff: null,
   pendingLogins: new Map(),
   capNotified: new Map(),
   range: { preset: 'all' },
 };
 
+/**
+ * Push to every renderer. The compact windows (island, tray peek) run the same
+ * bundle and store as the main window, so they take the same pushes rather
+ * than fetching anything of their own (docs/v2-spec.md §6.1).
+ */
 function send(channel: string, payload: unknown): void {
-  if (state.win && !state.win.isDestroyed()) {
-    state.win.webContents.send(channel, payload);
+  for (const w of [state.win, state.island, state.peek]) {
+    if (w && !w.isDestroyed()) w.webContents.send(channel, payload);
   }
 }
 
@@ -418,7 +467,81 @@ function pushLiveSessions(force = false): void {
 
 /** Publish the transcript-recorded rate limits (Codex) to the renderer. */
 function pushToolLimits(): void {
-  send('limits:tool', Object.fromEntries(state.watcher?.limitsFor(null) ?? []));
+  send('limits:tool', toolLimits());
+}
+
+/** Transcript-recorded limits (Codex) plus agy's asked-for quota, by source dir. */
+function toolLimits(): Record<string, LimitsMarker> {
+  const out = Object.fromEntries(state.watcher?.limitsFor(null) ?? []);
+  if (state.agyUsage) out[state.agyUsage.dir] = state.agyUsage.marker;
+  return out;
+}
+
+function isExecutable(file: string): boolean {
+  try {
+    fs.accessSync(file, process.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * agy's 5-hour and weekly quota. agy keeps it on the server and writes none of
+ * it to disk, so ccmon runs `agy usage --json` and lets agy ask with its own
+ * sign-in. Only for the DEFAULT agy home: the bare `agy` binary reports the
+ * account it is signed into, and pinning that reading on another home would
+ * show one login's limits under the wrong account. Skipped entirely when no
+ * agy account is visible, so a machine without agy never spawns anything.
+ */
+async function refreshAgyUsage(): Promise<void> {
+  if (state.agyBusy) return;
+  const group = accountGroups(state.sourceDirs).find(
+    (g) => g.tool.id === 'agy' && g.tool.isDefaultRoot(g.root),
+  );
+  if (!group) {
+    if (state.agyUsage) {
+      state.agyUsage = null;
+      pushToolLimits();
+    }
+    return;
+  }
+  state.agyBusy = true;
+  try {
+    // prefer the binary inside the agy home itself: a GUI-launched app often
+    // lacks the shell's PATH (macOS especially), and this one is the install
+    // that owns the logs being shown
+    const own = ['agy', 'agy.exe'].map((b) => path.join(group.root, 'bin', b)).find(isExecutable);
+    const r = await readAgyUsage({ command: own ?? 'agy' });
+    const dir = group.dirs[0];
+    const prev = state.agyUsage?.dir === dir ? state.agyUsage.marker : null;
+    if (r.ok) {
+      state.agyUsage = { dir, marker: r.marker };
+    } else {
+      console.warn(`[ccmon] agy usage: ${r.error}`);
+      // keep the last good windows, flagged with why they stopped updating
+      state.agyUsage = {
+        dir,
+        marker:
+          prev?.primary || prev?.secondary
+            ? { ...prev, error: r.error }
+            : {
+                kind: 'limits',
+                ts: Date.now(),
+                observedAt: Date.now(),
+                primary: null,
+                secondary: null,
+                planType: null,
+                credits: null,
+                polled: true,
+                error: r.error,
+              },
+      };
+    }
+    pushToolLimits();
+  } finally {
+    state.agyBusy = false;
+  }
 }
 
 function pushPricingMeta(): void {
@@ -724,7 +847,8 @@ function startWatcher(): void {
     // adapter, and guessing wrong reads a whole format with the wrong parser.
     dirs: state.allSourceRoots,
     timezone: state.settings?.get().timezone || null,
-    cachePath: path.join(app.getPath('userData'), 'transcript-index.json'),
+    cachePath: path.join(app.getPath('userData'), cacheFileName()),
+    legacyCachePaths: LEGACY_CACHE_FILES.map((f) => path.join(app.getPath('userData'), f)),
   });
   state.watcher = watcher;
 
@@ -850,7 +974,270 @@ function createWindow(): void {
   state.win = win;
   win.on('closed', () => {
     state.win = null;
+    // A real close (not a hide-to-tray) must still end the app, and it only
+    // can once no window is left — so the compact windows go with it. Without
+    // this the island would keep the process alive after the user closed it.
+    closeMiniWindows();
   });
+}
+
+// ---- compact windows: island + tray peek (docs/v2-spec.md §6.1) -----------
+
+/** Island footprint, collapsed (just the pill) and expanded (the card). */
+const ISLAND_PILL = { width: 340, height: 40 };
+const ISLAND_CARD = { width: 460, height: 352 };
+/** Tray peek footprint: the expanded card, nothing else. */
+const PEEK_CARD = { width: 400, height: 360 };
+/**
+ * The cards grow with their windows list — one row per account and window —
+ * between these bounds; past the top one the list scrolls.
+ */
+const CARD_MIN_H = 300;
+const CARD_MAX_H = 620;
+let islandCardH = ISLAND_CARD.height;
+let peekCardH = PEEK_CARD.height;
+/** Grace before a tray peek hides, so the pointer can travel onto it. */
+const PEEK_HIDE_MS = 380;
+
+let peekInside = false;
+let peekTimer: ReturnType<typeof setTimeout> | null = null;
+
+function miniWindow(
+  mode: 'island' | 'peek',
+  size: { width: number; height: number; x?: number; y?: number },
+) {
+  const win = new BrowserWindow({
+    ...size,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    resizable: false,
+    // the island moves (main drives the drag); on macOS a non-movable window
+    // can refuse even a programmatic setPosition
+    movable: mode === 'island',
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    // Never steal focus from whatever the user is typing into — except the
+    // island on Linux, where a non-focusable window is made override-redirect:
+    // unmanaged, so the window manager can neither move it (its grip is a
+    // native drag region) nor keep it above other windows. Showing it with
+    // showInactive and never focusing it keeps the keyboard where it was.
+    focusable: mode === 'island' && process.platform === 'linux',
+    // macOS: a window that can never become key would otherwise spend every
+    // first press on activation, so a click or a drag never reached the page
+    acceptFirstMouse: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: true,
+    },
+  });
+  win.setAlwaysOnTop(true, 'floating');
+  if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true);
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url === win.webContents.getURL()) return;
+    e.preventDefault();
+    if (url.startsWith('https://')) void shell.openExternal(url);
+  });
+  const loaded = DEV_URL
+    ? win.loadURL(`${DEV_URL}#${mode}`)
+    : win.loadFile(path.join(__dirname, '..', 'dist', 'renderer', 'index.html'), { hash: mode });
+  loaded.catch((err: unknown) => console.error(`[ccmon] ${mode} failed to load:`, err));
+  return win;
+}
+
+/** Where the user left the island (null = top centre of the primary display). */
+let islandAnchor: IslandAnchor | null | undefined;
+/** The island's current footprint, so a re-place keeps it open or shut. */
+let islandSize = ISLAND_PILL;
+/** The last bounds main itself gave the island, to tell its own moves apart. */
+let islandPlaced: Electron.Rectangle | null = null;
+/** Pending end of a user move: snap and remember once the island settles. */
+let islandSettle: ReturnType<typeof setTimeout> | null = null;
+/**
+ * How long the island has to sit still before a move counts as finished.
+ * Linux and macOS emit only `move`, mid-drag included, so this has to outlast
+ * a pause in the hand; Windows also emits `moved` at the release.
+ */
+const ISLAND_SETTLE_MS = 600;
+
+const islandStateFile = () => path.join(app.getPath('userData'), 'island-state.json');
+
+/** Bounds for a given footprint at the user's spot, clamped into its display. */
+function islandBounds(size: { width: number; height: number }) {
+  if (islandAnchor === undefined) islandAnchor = loadIslandAnchor(islandStateFile());
+  return placeIsland(
+    islandAnchor,
+    size,
+    screen.getAllDisplays().map((d) => d.workArea),
+    screen.getPrimaryDisplay().workArea,
+  );
+}
+
+/** Size the island at the user's spot. No `animate`: it would emit moves. */
+function placeIslandWindow(win: BrowserWindow): void {
+  const b = islandBounds(islandSize);
+  islandPlaced = b;
+  win.setBounds(b);
+}
+
+/** Put the island back where it belongs after a display change. */
+function replaceIsland(): void {
+  const win = state.island;
+  if (win && !win.isDestroyed()) placeIslandWindow(win);
+}
+
+/**
+ * The OS moves the island, not ccmon: its grip is a `-webkit-app-region: drag`
+ * region, the same mechanism as the main window's title bar, so the window
+ * manager runs the drag on every platform, Wayland included. Moving the
+ * window from main under a captured pointer was tried twice and failed on
+ * Linux, where pointer events stop arriving once their window moves under
+ * them, and `screen.getCursorScreenPoint()` stops with them. So main only
+ * watches the result: it takes the new spot as the anchor at once (so a hover
+ * that grows the card keeps the pill where it was dropped), then snaps and
+ * saves once the island settles.
+ */
+function watchIslandMoves(win: BrowserWindow): void {
+  /** true when the user moved it (false for main's own placements) */
+  const onMove = (): boolean => {
+    if (win.isDestroyed()) return false;
+    const b = win.getBounds();
+    // our own setBounds, not the user's hand
+    if (islandPlaced && b.x === islandPlaced.x && b.y === islandPlaced.y) return false;
+    islandAnchor = { cx: b.x + b.width / 2, y: b.y };
+    if (islandSettle) clearTimeout(islandSettle);
+    islandSettle = setTimeout(settleIsland, ISLAND_SETTLE_MS);
+    return true;
+  };
+  win.on('move', onMove);
+  // Windows says when the hand lets go. macOS also has `moved`, but there it
+  // is only an alias of `move`, fired mid-drag, so it gets the debounce too.
+  if (process.platform === 'win32') {
+    win.on('moved', () => {
+      if (onMove()) settleIsland();
+    });
+  }
+}
+
+/** A move has ended: snap near the top centre, remember the spot, re-place. */
+function settleIsland(): void {
+  if (islandSettle) clearTimeout(islandSettle);
+  islandSettle = null;
+  const win = state.island;
+  if (!win || win.isDestroyed() || !islandAnchor) return;
+  islandAnchor = snapIsland(
+    islandAnchor,
+    screen.getAllDisplays().map((d) => d.workArea),
+    screen.getPrimaryDisplay().workArea,
+  );
+  saveIslandAnchor(islandStateFile(), islandAnchor);
+  placeIslandWindow(win);
+}
+
+/** Make the island match settings.island: create it, or close it. */
+function syncIsland(): void {
+  const want = !!state.settings?.get().island;
+  const have = state.island && !state.island.isDestroyed();
+  if (want && !have) {
+    islandSize = ISLAND_PILL;
+    const win = miniWindow('island', islandBounds(ISLAND_PILL));
+    placeIslandWindow(win);
+    win.once('ready-to-show', () => {
+      win.showInactive();
+      // a managed window (Linux) may be placed by the window manager when it
+      // maps: put it back where it belongs, then start listening, so that
+      // placement is never mistaken for the user's hand
+      placeIslandWindow(win);
+      setTimeout(() => {
+        if (win.isDestroyed()) return;
+        placeIslandWindow(win);
+        watchIslandMoves(win);
+      }, ISLAND_SETTLE_MS);
+    });
+    win.on('closed', () => {
+      state.island = null;
+    });
+    state.island = win;
+  } else if (!want && have) {
+    if (islandSettle) clearTimeout(islandSettle);
+    islandSettle = null;
+    state.island?.destroy();
+    state.island = null;
+  }
+}
+
+function setIslandExpanded(open: boolean): void {
+  const win = state.island;
+  if (!win || win.isDestroyed()) return;
+  // the card's own CSS carries the motion on every platform
+  islandSize = open ? { width: ISLAND_CARD.width, height: islandCardH } : ISLAND_PILL;
+  placeIslandWindow(win);
+}
+
+/** Show the tray peek beside the tray icon, clamped to the icon's display. */
+function showPeek(): void {
+  const tray = state.tray;
+  if (!tray || tray.isDestroyed()) return;
+  if (peekTimer) clearTimeout(peekTimer);
+  peekTimer = null;
+  if (!state.peek || state.peek.isDestroyed()) {
+    state.peek = miniWindow('peek', { ...PEEK_CARD, height: peekCardH });
+    state.peek.on('closed', () => {
+      state.peek = null;
+    });
+  }
+  const b = tray.getBounds();
+  const wa = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).workArea;
+  const { width } = PEEK_CARD;
+  const height = peekCardH;
+  // the menu bar sits at the top on macOS, the task bar usually at the bottom
+  // on Windows: open toward the middle of the screen either way
+  const below = b.y < wa.y + wa.height / 2;
+  const x = Math.min(
+    Math.max(b.x + b.width / 2 - width / 2, wa.x + 6),
+    wa.x + wa.width - width - 6,
+  );
+  const y = below ? Math.max(b.y + b.height + 6, wa.y + 6) : b.y - height - 6;
+  state.peek.setBounds({ x: Math.round(x), y: Math.round(y), width, height });
+  const peek = state.peek;
+  if (peek.webContents.isLoading()) peek.once('ready-to-show', () => peek.showInactive());
+  else peek.showInactive();
+}
+
+function schedulePeekHide(): void {
+  if (peekTimer) clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => {
+    peekTimer = null;
+    if (!peekInside) state.peek?.hide();
+  }, PEEK_HIDE_MS);
+}
+
+function closeMiniWindows(): void {
+  if (islandSettle) clearTimeout(islandSettle);
+  islandSettle = null;
+  if (peekTimer) clearTimeout(peekTimer);
+  for (const w of [state.island, state.peek]) if (w && !w.isDestroyed()) w.destroy();
+  state.island = null;
+  state.peek = null;
+}
+
+/** Patch settings from main itself (tray menu, island button) and tell everyone. */
+function patchSettings(partial: Partial<AppSettings>): void {
+  if (!state.settings) return;
+  const next = state.settings.patch(partial);
+  send('settings:changed', next);
+  syncIsland();
+  refreshTray();
 }
 
 // ---- tray ---------------------------------------------------------------
@@ -905,6 +1292,15 @@ function createTray(): void {
     state.tray = new Tray(image);
     state.tray.on('click', showWindow); // Windows/macOS
     state.tray.on('double-click', showWindow);
+    // Hover detail: Electron emits these on macOS and Windows only. Linux trays
+    // report no hover at all, so there the context menu stays the readable
+    // surface — which is why it carries every number too.
+    if (process.platform === 'darwin' || process.platform === 'win32') {
+      state.tray.on('mouse-enter', showPeek);
+      state.tray.on('mouse-leave', schedulePeekHide);
+      // a click opens the window; the peek must not sit over it
+      state.tray.on('click', () => state.peek?.hide());
+    }
     refreshTray();
     console.log('[ccmon] tray ready');
   } catch (err) {
@@ -942,6 +1338,12 @@ function refreshTray(): void {
       ...lines.map((label) => ({ label, enabled: false })),
       { type: 'separator' as const },
       { label: 'Open ccmon', click: showWindow },
+      {
+        label: 'Show island',
+        type: 'checkbox' as const,
+        checked: !!state.settings?.get().island,
+        click: (item: Electron.MenuItem) => patchSettings({ island: item.checked }),
+      },
       { label: 'Refresh now', click: () => void refreshLimits(true) },
       { type: 'separator' as const },
       {
@@ -974,7 +1376,7 @@ ipcMain.handle('app:getState', (): AppState => ({
   accounts: state.accounts,
   limits: state.limits,
   // limits the TOOL recorded in its own transcript (Codex) — no poll involved
-  toolLimits: Object.fromEntries(state.watcher?.limitsFor(null) ?? []),
+  toolLimits: toolLimits(),
   liveSessions: Object.fromEntries(
     accountGroups(state.sourceDirs)
       .map((g) => [g.dirs[0], readLiveSessions(g.root)] as const)
@@ -1013,6 +1415,10 @@ ipcMain.handle('settings:set', (_e, partial: Partial<AppSettings>) => {
   // privacy is display-only, so no recompute — but the tray renders money and
   // must follow immediately or the toggle appears not to work
   if (before.privacyMode !== next.privacyMode) refreshTray();
+  if (before.island !== next.island) {
+    syncIsland();
+    refreshTray(); // the tray menu carries the island checkbox
+  }
   const zoneChanged = (before.timezone || '') !== (next.timezone || '');
   if (zoneChanged) {
     const zone = next.timezone || null;
@@ -1041,7 +1447,10 @@ ipcMain.handle('settings:set', (_e, partial: Partial<AppSettings>) => {
 });
 
 ipcMain.handle('limits:refresh', async () => {
-  await refreshLimits(true); // user asked — bypass any backoff
+  // user asked — bypass any backoff; agy is asked in parallel and lands on its
+  // own push, so a slow `agy usage` never holds up Claude's windows
+  void refreshAgyUsage();
+  await refreshLimits(true);
   return state.limits;
 });
 
@@ -1352,6 +1761,44 @@ ipcMain.on('window:maximize', () => {
 });
 ipcMain.on('window:close', () => state.win?.close());
 
+ipcMain.on('mini:height', (e, px: unknown) => {
+  if (typeof px !== 'number' || !Number.isFinite(px)) return;
+  const h = Math.round(Math.min(CARD_MAX_H, Math.max(CARD_MIN_H, px)));
+  if (state.island && !state.island.isDestroyed() && e.sender === state.island.webContents) {
+    if (h === islandCardH) return;
+    islandCardH = h;
+    if (islandSize !== ISLAND_PILL) setIslandExpanded(true);
+  } else if (state.peek && !state.peek.isDestroyed() && e.sender === state.peek.webContents) {
+    if (h === peekCardH) return;
+    peekCardH = h;
+    if (state.peek.isVisible()) showPeek();
+  }
+});
+
+ipcMain.on('mini:cmd', (_e, cmd: MiniCommand) => {
+  switch (cmd) {
+    case 'expand':
+      return setIslandExpanded(true);
+    case 'collapse':
+      return setIslandExpanded(false);
+    case 'open-main':
+      state.peek?.hide();
+      return showWindow();
+    case 'hide-island':
+      return patchSettings({ island: false });
+    case 'peek-enter':
+      peekInside = true;
+      if (peekTimer) clearTimeout(peekTimer);
+      peekTimer = null;
+      return;
+    case 'peek-leave':
+      peekInside = false;
+      return schedulePeekHide();
+    default:
+      return;
+  }
+});
+
 // ---- lifecycle ----------------------------------------------------------
 
 app.on('second-instance', () => {
@@ -1385,6 +1832,10 @@ void app.whenReady().then(async () => {
   );
   createWindow();
   createTray();
+  syncIsland();
+  // a monitor unplugged or rescaled must not strand the island off screen
+  screen.on('display-removed', replaceIsland);
+  screen.on('display-metrics-changed', replaceIsland);
 
   const cfg = loadConfig();
   state.pricing = await createPricingEngine({
@@ -1412,6 +1863,8 @@ void app.whenReady().then(async () => {
   setInterval(() => pushLiveSessions(), SESSIONS_REFRESH_MS);
   setInterval(() => void refreshCurrency(), CURRENCY_REFRESH_MS);
   setInterval(() => void refreshDeepseek(), DEEPSEEK_REFRESH_MS);
+  void refreshAgyUsage();
+  setInterval(() => void refreshAgyUsage(), AGY_USAGE_REFRESH_MS);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

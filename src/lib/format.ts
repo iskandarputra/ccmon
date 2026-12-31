@@ -15,7 +15,7 @@ type Numeric = number | null | undefined;
 // so subscribers re-render with the new formatters.
 
 import { aliasFor, type AliasMap } from '../../shared/aliases';
-import { accountRootFor } from '../../shared/tools';
+import { accountRootFor, toolForRoot } from '../../shared/tools';
 
 /** Crypto display symbols — these codes can't go through Intl currency style. */
 export const CRYPTO_SYMBOLS: Record<string, string> = {
@@ -270,7 +270,11 @@ export const sourceLabel = (dir = ''): string => {
   // usage in `<home>/sessions`, so the old rule labelled that account
   // "sessions" — in the card title, the scope picker and the plan-limits
   // panel alike. `accountRootFor` knows every tool's data dirs.
-  const name = accountRootFor(dir).split(/[\\/]/).filter(Boolean).pop();
+  const root = accountRootFor(dir);
+  // a tool whose home's basename reads badly ('antigravity-cli') names itself
+  const short = toolForRoot(root).shortName;
+  if (short) return short(root);
+  const name = root.split(/[\\/]/).filter(Boolean).pop();
   return (name ?? dir).replace(/^\.+/, '') || dir;
 };
 
