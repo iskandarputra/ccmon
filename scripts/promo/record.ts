@@ -39,6 +39,7 @@ import {
 import {
   DEFAULT_ROOT,
   accountProjectDirs,
+  demoWrapperPrefs,
   generateAccounts,
   selfCheckAccounts,
   startLiveTicker,
@@ -86,7 +87,10 @@ async function main(): Promise<void> {
   const settings: Record<string, unknown> = { theme: HERO_THEME, pricingOffline: true };
   // demo: scope every view to all synthetic accounts at once, so the data views
   // read full and the accounts dashboard shows "all in view".
-  if (demo) settings.sources = accountProjectDirs(home);
+  if (demo) {
+    settings.sources = accountProjectDirs(home);
+    settings.accountWrapperPrefs = demoWrapperPrefs(home);
+  }
   writeAppConfig(home, settings);
 
   fs.rmSync(TAKE_DIR, { recursive: true, force: true });

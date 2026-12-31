@@ -219,7 +219,10 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   non-sidechain copy). The merge also upgrades `tools`/`stop` from the
   later chunk — see `watcher.accept`/`merge`. Verified by `npm run parity`
   at **0.000% drift** (exact integer match on all four token fields) against
-  ccusage v20.0.19. Parity is an end-to-end check and can only say "the totals
+  ccusage v20.0.19, which `parity.ts` PINS: ccusage 20.1.0 counts a subagent
+  turn mirrored into its parent twice when the copies' requestIds differ, and
+  floating on `@latest` kept CI red from 2026-09-18 with no ccmon change. Bump
+  the pin on purpose, never by drift. Parity is an end-to-end check and can only say "the totals
   match" — it cannot localize a break to one rule, and it needs the network and
   a real corpus. `watcher.test.ts` pins each rule individually and is the thing
   that will actually name a regression; keep both.

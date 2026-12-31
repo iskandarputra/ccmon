@@ -527,6 +527,20 @@ export function generateAccounts(
 export const accountProjectDirs = (home: string): string[] =>
   DEMO_ACCOUNTS.map((a) => path.join(home, a.rootDirName, 'projects'));
 
+/**
+ * Wrapper names for every non-default demo account, as a user who has already
+ * run the setup wizard would have. Without them the Accounts page opens on the
+ * "found without a shell alias" banner with the wizard expanded, and the
+ * account cards (the point of the shot) sit below the fold.
+ */
+export const demoWrapperPrefs = (home: string): Record<string, { name: string }> =>
+  Object.fromEntries(
+    DEMO_ACCOUNTS.filter((a) => a.rootDirName !== '.claude').map((a) => [
+      path.join(home, a.rootDirName),
+      { name: a.rootDirName.replace(/^\./, '') },
+    ]),
+  );
+
 // ---- live ticker ----------------------------------------------------------
 
 /**
