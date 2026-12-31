@@ -92,9 +92,13 @@ export function KnowledgeGraphCanvas({ data, height = 460 }: Props) {
   const [area, setArea] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
-  const [hover, setHover] = useState<{ f: FileActivity; x: number; y: number; w: number } | null>(
-    null,
-  );
+  const [hover, setHover] = useState<{
+    f: FileActivity;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
 
   const view = useRef({ x: 0, y: 0, k: 1 });
   const heat = useRef(1);
@@ -408,7 +412,15 @@ export function KnowledgeGraphCanvas({ data, height = 460 }: Props) {
     const n = hit(w.x, w.y);
     const rect = ev.currentTarget.getBoundingClientRect();
     setHover(
-      n ? { f: n.f, x: ev.clientX - rect.left, y: ev.clientY - rect.top, w: rect.width } : null,
+      n
+        ? {
+            f: n.f,
+            x: ev.clientX - rect.left,
+            y: ev.clientY - rect.top,
+            w: rect.width,
+            h: rect.height,
+          }
+        : null,
     );
   };
   const onUp = () => {
@@ -490,8 +502,12 @@ export function KnowledgeGraphCanvas({ data, height = 460 }: Props) {
           <div
             className="kg-tip"
             style={{
-              left: Math.min(hover.x + 14, hover.w - 260),
-              top: hover.y + 14,
+              // keep the card inside the canvas: flip left of / above the
+              // pointer near the right and bottom edges instead of spilling
+              left: Math.max(8, hover.x + 274 > hover.w ? hover.x - 264 : hover.x + 14),
+              ...(hover.y > hover.h * 0.6
+                ? { bottom: hover.h - hover.y + 14 }
+                : { top: hover.y + 14 }),
             }}
           >
             <div className="kg-tip-path">{hover.f.path}</div>

@@ -6,6 +6,7 @@
 
 import './daydrilldown.css';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { dayLabel, fmtPct, fmtTok, fmtUSD, projectName, shortModel } from '../../lib/format';
 import type { DayBreakdown, DayContributor } from '../../../shared/types';
 
@@ -70,7 +71,7 @@ export function DayDrilldown({ date, onClose }: DayDrilldownProps) {
         ? `${vs.toFixed(0)}% above your typical day`
         : `${Math.abs(vs).toFixed(0)}% below your typical day`;
 
-  return (
+  return createPortal(
     <div className="dd-overlay" onClick={onClose}>
       <div className="dd-card" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
         <div className="dd-head">
@@ -153,6 +154,7 @@ export function DayDrilldown({ date, onClose }: DayDrilldownProps) {
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

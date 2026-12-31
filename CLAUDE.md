@@ -138,6 +138,13 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
 - **Typography**: display numerals use `--display` (Space Grotesk) with `tnum`; data surfaces
   (labels, tables, feed, ticks) stay `--mono`. Never bundle Styrene/Tiempos
   (commercial).
+- **Dialogs render into `<body>`**: use `components/ui/Modal.tsx` (or
+  `ConfirmDialog`, which portals too) for any list or detail wider than the
+  button that opens it — never an inline drop-down inside a card. An inline
+  `position: fixed` overlay is positioned against the nearest ancestor with a
+  `transform` or running transform animation (card hover lifts, `.view-anim`),
+  so it ends up clipped to the card. A long note that belongs in a panel's flow
+  takes `<Hint mode="inline">`, which folds open in place, collapsed by default.
 - **Methodology notes**: non-obvious computed numbers get a `<Hint>`
   ("why?") explaining the method and its limits — never inline prose.
 - **File headers**: every new source file starts with

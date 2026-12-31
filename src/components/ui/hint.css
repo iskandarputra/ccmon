@@ -129,3 +129,65 @@
   border-top: 2px solid var(--accent);
   background: var(--bg1);
 }
+
+/* ── inline fold: collapsed by default, opens in place ─────────────────────── */
+
+.hint-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.hint-fold-btn:hover {
+  color: var(--text);
+}
+.hint-chev {
+  flex: none;
+  color: var(--text-faint);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.hint-inline.is-open .hint-chev {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.hint-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition:
+    grid-template-rows var(--dur-2) var(--ease-out),
+    visibility 0s linear var(--dur-2);
+  visibility: hidden;
+}
+.hint-inline.is-open .hint-fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur-2) var(--ease-out),
+    visibility 0s;
+}
+.hint-fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.hint-fold-body {
+  margin-top: 8px;
+  padding: 10px 14px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  background: var(--bg0);
+  border-radius: var(--radius-tile);
+}
+.hint-fold-body b,
+.hint-fold-body strong {
+  color: var(--text);
+  font-weight: 600;
+}

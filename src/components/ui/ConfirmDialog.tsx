@@ -6,6 +6,7 @@
 
 import './confirmdialog.css';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -49,7 +50,8 @@ export function ConfirmDialog({
 
   if (!open) return null;
 
-  return (
+  // portalled: an inline fixed overlay is trapped by any transformed ancestor
+  return createPortal(
     <div className="cfd-overlay" onClick={onCancel}>
       <div
         className="cfd"
@@ -77,6 +79,7 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -9,6 +9,7 @@ import './accounts.css';
 import { Panel } from '../components/ui/Panel';
 import { Hint } from '../components/ui/Hint';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { SetupWizard } from '../components/accounts/SetupWizard';
 import { LoginPrompt } from '../components/auth/LoginPrompt';
 import { DeepseekCard } from '../components/deepseek/DeepseekCard';
@@ -335,8 +336,9 @@ function AccountCard({
                 <button
                   type="button"
                   className={`acc-running-pill ${sessionsOpen ? 'is-open' : ''}`}
-                  onClick={() => setSessionsOpen((v) => !v)}
-                  title="Toggle active sessions running in terminal"
+                  onClick={() => setSessionsOpen(true)}
+                  aria-haspopup="dialog"
+                  title="Show the sessions running on this account"
                 >
                   <i className="acc-running-dot" />
                   <span>{running.length} running</span>
@@ -367,25 +369,41 @@ function AccountCard({
         </div>
       </div>
 
-      {/* Live Running Sessions Drawer */}
-      {sessionsOpen && running.length > 0 && (
-        <div className="acc-running-drawer">
+      {/* Live running sessions: a centred window, not an inline drop-down,
+          because a session's folder path is far wider than the card. */}
+      <Modal
+        open={sessionsOpen && running.length > 0}
+        title={`${running.length} running on ${label}`}
+        subtitle={tildify(root)}
+        onClose={() => setSessionsOpen(false)}
+      >
+        <ul className="acc-run-list">
           {running.map((r) => (
-            <div className="acc-running-item" key={r.id}>
-              <i className="acc-running-dot" />
-              <code className="acc-running-id" title={`Session ID: ${r.id}`}>
-                {r.id.slice(0, 8)}
-              </code>
-              <span className="acc-running-name">{r.label ?? 'Session'}</span>
-              {r.cwd && <code className="acc-running-cwd">{tildify(r.cwd)}</code>}
-              {r.startedAt && (
-                <span className="acc-running-time">started {relTime(r.startedAt, now)}</span>
-              )}
-              <CopyButton text={r.id} label="copy id" />
-            </div>
+            <li className="acc-run-row" key={r.id}>
+              <div className="acc-run-top">
+                <i className="acc-running-dot" />
+                <span className="acc-run-name" title={r.label ?? 'Session'}>
+                  {r.label ?? 'Session'}
+                </span>
+                {r.startedAt && (
+                  <span className="acc-run-time">started {relTime(r.startedAt, now)}</span>
+                )}
+              </div>
+              <div className="acc-run-meta">
+                <code className="acc-running-id" title={`Session ID: ${r.id}`}>
+                  {r.id.slice(0, 8)}
+                </code>
+                {r.cwd && (
+                  <code className="acc-run-cwd" title={r.cwd}>
+                    {tildify(r.cwd)}
+                  </code>
+                )}
+                <CopyButton text={r.id} label="copy id" />
+              </div>
+            </li>
           ))}
-        </div>
-      )}
+        </ul>
+      </Modal>
 
       {/* Rate Limits Section */}
       <div className="acc-limits-sec">
@@ -653,9 +671,17 @@ function HeadroomBanner() {
         </ul>
       </div>
 
-      <Hint label="How cross-account resume works">
-        ccmon inspects headroom across all logins. The command above migrates your active session
-        into the idle account&apos;s directory and resumes billing there seamlessly.
+      <Hint label="How cross-account resume works" mode="inline">
+        <p style={{ margin: '0 0 6px' }}>
+          ccmon compares the live limits of every login and lists the ones with room left. Each
+          command copies the conversation (its <code>.jsonl</code> transcript) from the busy account
+          into the other one, then reopens it there with <code>claude --resume</code> from the
+          folder you were working in. From then on, that account&apos;s limits apply.
+        </p>
+        <p style={{ margin: 0 }}>
+          Nothing is deleted. If the other account already has an older copy, it is backed up first.
+          Open task lists and file history stay behind, so they start empty on the new account.
+        </p>
       </Hint>
     </Panel>
   );
@@ -786,11 +812,35 @@ export function AccountsView() {
 
           <button
             type="button"
-            className={`acc-tool-btn ${showWizard ? 'is-active' : ''}`}
+            className={`acc-setup-btn ${showWizard ? 'is-active' : ''}`}
             onClick={() => setShowWizard((v) => !v)}
-            title="Configure shell wrappers, custom endpoints (DeepSeek, etc.), and new accounts"
+            aria-expanded={showWizard}
+            title="Add an account, create shell aliases like claude-work, or point a tool at another endpoint"
           >
-            <span>{showWizard ? 'close shell setup' : 'shell wrappers & setup'}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+              <rect
+                x="1.5"
+                y="2.5"
+                width="13"
+                height="11"
+                rx="2"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M4.5 6.5l2 1.5-2 1.5M8 10h3.5"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{showWizard ? 'Close setup' : 'Add account & shell aliases'}</span>
+            {needsSetup.length > 0 && !showWizard && (
+              <span className="acc-setup-count" aria-label={`${needsSetup.length} need setup`}>
+                {needsSetup.length}
+              </span>
+            )}
           </button>
         </div>
 

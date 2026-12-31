@@ -1546,7 +1546,6 @@ html.theme-fade *::after {
 .content .ins-layer-card,
 .content .prj-ses-item,
 .content .prj-hotspot-item,
-.content .acc-running-item,
 .content .hr-target {
   background: none;
   border: 0;
@@ -1563,7 +1562,6 @@ html.theme-fade *::after {
 .content .ins-layer-card:hover,
 .content .prj-ses-item:hover,
 .content .prj-hotspot-item:hover,
-.content .acc-running-item:hover,
 .content .hr-target:hover {
   background: var(--wash);
   border-color: var(--line-soft);

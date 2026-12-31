@@ -380,29 +380,6 @@
   background: var(--bg1);
 }
 
-.acc-running-drawer {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  background: var(--bg0);
-  border: 1px solid color-mix(in srgb, var(--ok) 30%, var(--line));
-  border-radius: 2px;
-}
-
-.acc-running-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 11px;
-  padding: 5px 8px;
-  border-radius: 2px;
-  background: var(--bg1);
-  border: 1px solid var(--line-soft);
-  white-space: nowrap;
-}
-
 .acc-running-id {
   font-family: var(--mono);
   font-size: 10px;
@@ -415,29 +392,65 @@
   flex: none;
 }
 
-.acc-running-name {
-  font-weight: 700;
-  color: var(--text);
-  flex: none;
+/* running-sessions window rows (inside Modal) */
+.acc-run-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-
-.acc-running-cwd {
-  color: var(--text-dim);
+.acc-run-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
   background: var(--bg0);
-  padding: 2px 6px;
-  border-radius: 2px;
-  font-size: 10px;
   border: 1px solid var(--line-soft);
+  border-radius: var(--radius-tile);
+}
+.acc-run-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.acc-run-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
-  flex: 1 1 auto;
+  white-space: nowrap;
 }
-
-.acc-running-time {
-  margin-left: auto;
+.acc-run-time {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
   color: var(--text-faint);
-  font-size: 10px;
+}
+.acc-run-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 16px;
+}
+.acc-run-cwd {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.acc-run-meta .acc-copy-btn,
+.acc-run-meta button {
   flex: none;
 }
 
@@ -1282,4 +1295,61 @@
   border: 0;
   border-left: 2px solid currentColor;
   border-radius: 0;
+}
+
+/* ── the setup entry point: the one filled button in the toolbar ──────────────
+   Adding an account and creating its shell alias is the main thing this page
+   lets you DO, so it is not dressed like the quiet view toggles beside it. */
+.acc-setup-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg1));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: var(--radius-tile);
+  padding: 7px 14px 7px 12px;
+  cursor: pointer;
+  transition:
+    background var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out);
+}
+.acc-setup-btn:hover {
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg1));
+  border-color: var(--accent);
+}
+.acc-setup-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.acc-setup-btn.is-active {
+  color: var(--text-dim);
+  background: var(--bg1);
+  border-color: var(--line);
+}
+.acc-setup-btn.is-active:hover {
+  color: var(--text);
+  background: var(--bg2);
+}
+.acc-setup-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--bg0);
+  background: var(--accent);
+  border-radius: 999px;
+}
+.hint-fold-body code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
 }
