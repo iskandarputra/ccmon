@@ -108,9 +108,26 @@ describe('planLabel — the plan as a person would name it', () => {
 
   it('names a personal subscription without an org prefix', () => {
     expect(planLabel('pro', null)).toBe('Pro');
-    expect(planLabel('max', '5x')).toBe('Pro Max x5');
-    expect(planLabel('max', '20x')).toBe('Pro Max x20');
-    expect(planLabel('max', null)).toBe('Pro Max');
+    expect(planLabel('max', '5x')).toBe('Max');
+    expect(planLabel('max', null)).toBe('Max');
+  });
+
+  /**
+   * Since October 2026 Anthropic sells Max 20x as "Ultra" and Max 5x as plain
+   * "Max". Existing subscribers moved automatically, so their stored login
+   * can still say max + 20x; it must read as the plan they now have.
+   */
+  it('names the old Max 20x by its current name, Ultra', () => {
+    expect(planLabel('max', '20x')).toBe('Ultra');
+    expect(planLabel('ultra', null)).toBe('Ultra');
+    expect(planLabel('max', 'ultra')).toBe('Ultra');
+    expect(planPriceUSD('max', '20x')).toBe(200);
+    expect(planPriceUSD('ultra', null)).toBe(200);
+  });
+
+  it('leaves Team seats alone, where no rename was announced', () => {
+    expect(planLabel('team', '20x')).toBe('Team - Pro Max x20');
+    expect(planPriceUSD('team', '20x')).toBe(225);
   });
 
   it('names an Enterprise seat the same way', () => {

@@ -12,7 +12,7 @@ it writes its own rate limits into the transcript rather than an API.
 | Command | What | When to run |
 |---|---|---|
 | `npm run dev` | esbuild + Vite + Electron, hot reload | developing |
-| `npm test` | vitest, 897 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
+| `npm test` | vitest, 906 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
 | `npm run lint` | eslint (correctness rules only; Prettier owns formatting) | before every commit |
 | `npm run format` | prettier over everything but Markdown and fixtures | before every commit |
 | `npm run smoke` | full pipeline against real `~/.claude` data, no Electron | after touching `electron/services/` |
@@ -333,6 +333,23 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   stays dropped). The first redesign build skipped this on its v2→v3 upgrade
   and cut users' "all time" to one month; ccmon cannot get that history back,
   which is why this rule exists. Never rebuild from disk alone.
+- **Each index version gets its own file** (`transcript-cache.ts#cacheFileName`,
+  `transcript-index.v3.json`). Every ccmon build shares one userData dir, and a
+  build that cannot read the index rebuilds it from disk and writes over it.
+  With one shared file, opening an older build once (the installed release
+  beside a newer one) wiped the newer index and every session Claude Code had
+  since deleted — keepVanished can't help, because the older build never ran
+  it. The shared `transcript-index.json` is now read once, when this build's
+  own file doesn't exist yet, and never written. Bump the version, get a new
+  file; never point two versions at one path.
+- **Max 20x is now "Ultra", Max 5x is plain "Max"** (Anthropic, end of October
+  2026; subscribers moved at the same price). Ultra is $200 with 10x Pro's
+  WEEKLY usage and no five-hour limit once the account is verified. A stored
+  login can still say `max` + `default_claude_max_20x`, so `plans.ts#isUltra`
+  reads either spelling, and `tierOf` maps an `ultra` tier with no multiplier
+  suffix. Team and Enterprise seats keep their old labels: no rename was
+  announced for them. An account with a weekly window and no session window is
+  listed on the island as "no limit" for 5h, not left out.
 - Entries carry raw token splits, no dollars; cost resolves at aggregate
   time via `costForMode` → `engine.costAt` (rates-of-the-day when the
   pricing archive covers the date), so cost-mode/pricing changes never

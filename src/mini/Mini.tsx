@@ -19,17 +19,9 @@ import { useBootstrap } from '../bootstrap';
 import { useUsageStore } from '../store/useUsageStore';
 import { useNow } from '../hooks/useNow';
 import { BrandMark } from '../components/layout/Icons';
-import {
-  countdown,
-  fmtTok,
-  fmtUSD,
-  projectName,
-  relTime,
-  shortModel,
-  sourceLabel,
-} from '../lib/format';
-import { bindingSession, displayWindow, limitColor } from '../lib/limits';
-import type { LimitWindow } from '../../shared/types';
+import { countdown, fmtTok, fmtUSD, projectName, relTime, shortModel } from '../lib/format';
+import { bindingSession, displayWindow, limitColor, windowRows } from '../lib/limits';
+import type { WindowRow } from '../lib/limits';
 import './mini.css';
 
 export type MiniMode = 'island' | 'peek';
@@ -39,39 +31,11 @@ const COLLAPSE_MS = 260;
 /** Days in the pill's spend sparkline. */
 const SPARK_DAYS = 14;
 
-interface CapRow {
-  key: string;
-  account: string;
-  window: string;
-  pct: number;
-  resetsAt: number | null;
-}
-
-/** Every account's session and weekly window, highest first. */
-function capRows(limits: ReturnType<typeof useUsageStore.getState>['limits']): CapRow[] {
-  const rows: CapRow[] = [];
-  for (const [dir, r] of Object.entries(limits || {})) {
-    if (!r?.ok) continue;
-    const add = (name: string, w: LimitWindow | null | undefined) => {
-      if (w?.pct == null) return;
-      rows.push({
-        key: `${dir}:${name}`,
-        account: sourceLabel(dir),
-        window: name,
-        pct: w.pct,
-        resetsAt: w.resetsAt,
-      });
-    };
-    add('5h', r.session);
-    add('week', r.week);
-  }
-  return rows.sort((a, b) => b.pct - a.pct);
-}
-
 export function Mini({ mode }: { mode: MiniMode }) {
   useBootstrap();
   const snapshot = useUsageStore((s) => s.snapshot);
   const limits = useUsageStore((s) => s.limits);
+  const toolLimits = useUsageStore((s) => s.toolLimits);
   const live = useUsageStore((s) => s.liveSessions);
   const feed = useUsageStore((s) => s.feed);
   const status = useUsageStore((s) => s.status);
@@ -80,10 +44,37 @@ export function Mini({ mode }: { mode: MiniMode }) {
   // the island starts collapsed and grows on hover; the peek IS the card
   const [open, setOpen] = useState(mode === 'peek');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cardRef = useRef<HTMLElement | null>(null);
+  const windowsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.add('is-mini', `is-mini-${mode}`);
   }, [mode]);
+
+  const rowCount = useMemo(() => windowRows(limits, toolLimits).length, [limits, toolLimits]);
+  // The card is as tall as its windows list: one row per account and window,
+  // however many tools are connected. Report the natural height so main can
+  // size the window to it instead of cutting the list off.
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || !window.ccmon?.miniHeight) return;
+    const report = () => {
+      const kids = Array.from(card.children) as HTMLElement[];
+      const style = getComputedStyle(card);
+      const gap = parseFloat(style.rowGap) || 0;
+      const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      // scrollHeight: a list squeezed by a too-short window still reports its full size
+      const body =
+        kids.reduce((h, k) => h + Math.max(k.offsetHeight, k.scrollHeight), 0) +
+        gap * Math.max(0, kids.length - 1);
+      const pill = (card.previousElementSibling as HTMLElement | null)?.offsetHeight ?? 0;
+      window.ccmon?.miniHeight?.(Math.ceil(pill + pad + body + 2));
+    };
+    const ro = new ResizeObserver(report);
+    for (const k of Array.from(card.children)) ro.observe(k);
+    report();
+    return () => ro.disconnect();
+  }, [rowCount]);
 
   const enter = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -104,7 +95,10 @@ export function Mini({ mode }: { mode: MiniMode }) {
   };
 
   const block = snapshot?.block ?? null;
-  const caps = useMemo(() => capRows(limits), [limits]);
+  // re-derived each tick so a recorded window that resets rolls over on time
+  const caps = useMemo(() => windowRows(limits, toolLimits, now), [limits, toolLimits, now]);
+  const fives = caps.filter((c) => c.window === '5h');
+  const longer = caps.filter((c) => c.window !== '5h');
   const busy = useMemo(
     () =>
       Object.values(live || {})
@@ -116,7 +110,11 @@ export function Mini({ mode }: { mode: MiniMode }) {
   const win = block ? displayWindow(block, session, now) : null;
   const elapsed = win ? Math.min(1, Math.max(0, (now - win.start) / (win.end - win.start))) : 0;
   const left = win ? Math.max(0, win.end - now) : 0;
-  const top = caps[0] ?? null;
+  // the pill's figure: the fullest window anywhere, the one hit first
+  const top = caps.reduce<WindowRow | null>(
+    (m, c) => (c.pct != null && (!m || c.pct > (m.pct ?? -1)) ? c : m),
+    null,
+  );
   // the last fortnight of daily spend, today last — the pill's one chart
   const spark = useMemo(() => (snapshot?.days ?? []).slice(-SPARK_DAYS), [snapshot]);
   const sparkMax = spark.reduce((m, d) => Math.max(m, d.cost), 0);
@@ -168,13 +166,13 @@ export function Mini({ mode }: { mode: MiniMode }) {
         <span className="mini-left">{block ? `${countdown(left)} left` : 'idle'}</span>
         {top && (
           <span className="mini-cap" style={{ color: limitColor(top.pct) }}>
-            {Math.round(top.pct)}%
+            {Math.round(top.pct ?? 0)}%
           </span>
         )}
         <span className={`mini-dot is-${state}`} aria-label={state} />
       </button>
 
-      <section className="mini-card" aria-hidden={!open}>
+      <section className="mini-card" aria-hidden={!open} ref={cardRef}>
         <div className="mini-hero">
           <div>
             <span className="mini-cap-label">today</span>
@@ -220,28 +218,25 @@ export function Mini({ mode }: { mode: MiniMode }) {
           )}
         </div>
 
-        <ul className="mini-caps">
-          {caps.slice(0, 3).map((c) => (
-            <li key={c.key}>
-              <span className="mini-cap-name">
-                {c.account} <em>{c.window}</em>
-              </span>
-              <span className="mini-cap-track">
-                <i
-                  style={{
-                    transform: `scaleX(${Math.min(1, c.pct / 100)})`,
-                    background: limitColor(c.pct),
-                  }}
-                />
-              </span>
-              <span className="mini-cap-pct">{Math.round(c.pct)}%</span>
-              <span className="mini-cap-reset">
-                {c.resetsAt && c.resetsAt > now ? countdown(c.resetsAt - now) : '—'}
-              </span>
-            </li>
-          ))}
-          {!caps.length && <li className="mini-none">no live plan limits</li>}
-        </ul>
+        <div className="mini-windows" ref={windowsRef}>
+          <span className="mini-cap-label">5-hour windows</span>
+          <ul className="mini-caps">
+            {fives.map((c) => (
+              <CapLine key={c.key} row={c} now={now} />
+            ))}
+            {!fives.length && <li className="mini-none">no 5-hour windows reported</li>}
+          </ul>
+          {longer.length > 0 && (
+            <>
+              <span className="mini-cap-label">weekly and longer</span>
+              <ul className="mini-caps">
+                {longer.map((c) => (
+                  <CapLine key={c.key} row={c} now={now} />
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
 
         <footer className="mini-foot">
           <span className="mini-last">
@@ -262,5 +257,36 @@ export function Mini({ mode }: { mode: MiniMode }) {
         </footer>
       </section>
     </div>
+  );
+}
+
+/** One window: account, which window, how full, and when it resets. */
+function CapLine({ row, now }: { row: WindowRow; now: number }) {
+  const when = row.noLimit
+    ? 'no limit'
+    : row.rolled
+      ? 'reset'
+      : row.resetsAt && row.resetsAt > now
+        ? countdown(row.resetsAt - now)
+        : '—';
+  return (
+    <li className={row.asOf ? 'is-recorded' : undefined}>
+      <span className="mini-cap-name">
+        {row.account} <em>{row.window}</em>
+        {row.asOf != null && <em className="mini-asof"> · as of {relTime(row.asOf, now)}</em>}
+      </span>
+      <span className="mini-cap-track">
+        {row.pct != null && (
+          <i
+            style={{
+              transform: `scaleX(${Math.min(1, row.pct / 100)})`,
+              background: limitColor(row.pct),
+            }}
+          />
+        )}
+      </span>
+      <span className="mini-cap-pct">{row.pct == null ? '—' : `${Math.round(row.pct)}%`}</span>
+      <span className="mini-cap-reset">{when}</span>
+    </li>
   );
 }

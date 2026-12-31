@@ -163,7 +163,10 @@ function cleanupPeriodDays(root: string): number {
  */
 function tierOf(rateLimitTier: string | undefined): string | null {
   const m = rateLimitTier?.match(/_(\d+x)$/i);
-  return m ? m[1].toLowerCase() : null;
+  if (m) return m[1].toLowerCase();
+  // Max 20x was renamed Ultra in October 2026; a tier spelled the new way has
+  // no multiplier suffix to parse
+  return /ultra/i.test(rateLimitTier || '') ? 'ultra' : null;
 }
 
 /** Non-secret identity for a Claude account ROOT, or null when unknown. */

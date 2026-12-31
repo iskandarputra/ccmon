@@ -258,11 +258,29 @@ html.is-mini #root {
   overflow: hidden;
 }
 
+.mini-windows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.mini-windows .mini-cap-label {
+  margin: 4px 0 0;
+}
 .mini-caps {
   list-style: none;
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--line-soft);
+}
+/* a recorded window is only as fresh as the tool's last turn: hollow track */
+.mini-caps li.is-recorded .mini-cap-track i {
+  opacity: 0.6;
+}
+.mini-asof {
+  font-style: italic;
 }
 .mini-caps li {
   display: grid;

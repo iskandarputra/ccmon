@@ -584,6 +584,50 @@ describe('start — opening from an older index', () => {
   });
 });
 
+describe('start — its own index file', () => {
+  const index = (entries: UsageEntry[], version = 3) =>
+    JSON.stringify({
+      version,
+      savedAt: 0,
+      files: {},
+      entries,
+      compactions: [],
+      toolResults: [],
+      limits: [],
+      resetTs: null,
+    });
+  const landed = async (p: string) => {
+    for (let i = 0; i < 50 && !fs.existsSync(p); i++) await new Promise((r) => setTimeout(r, 10));
+  };
+
+  it('starts from the shared file once, then never reads it again', async () => {
+    const shared = path.join(tmp, 'transcript-index.json');
+    const own = path.join(tmp, 'transcript-index.v3.json');
+    const old = makeEntry({ key: 'deleted-long-ago', sessionId: 'gone', source: tmp, ts: 1 });
+    fs.writeFileSync(shared, index([old]));
+
+    const w = new UsageWatcher({
+      dirs: [tmp],
+      watch: false,
+      cachePath: own,
+      legacyCachePaths: [shared],
+    });
+    expect((await w.start()).map((e) => e.key)).toEqual(['deleted-long-ago']);
+    await landed(own);
+    expect(fs.existsSync(own)).toBe(true);
+
+    // an older build opens, can't read v3, and rebuilds the shared file from disk
+    fs.writeFileSync(shared, index([], 2));
+    const w2 = new UsageWatcher({
+      dirs: [tmp],
+      watch: false,
+      cachePath: own,
+      legacyCachePaths: [shared],
+    });
+    expect((await w2.start()).map((e) => e.key)).toEqual(['deleted-long-ago']);
+  });
+});
+
 describe('requestRescan', () => {
   it('keeps sessions whose transcripts were deleted since they were indexed', async () => {
     const a = path.join(tmp, 'a.jsonl');

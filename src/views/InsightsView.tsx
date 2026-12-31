@@ -1353,10 +1353,10 @@ export function InsightsView() {
                   {plan ? 'plan value' : apiKey ? 'billing' : 'plan value'}{' '}
                   <Hint label="how it's computed">
                     {plan
-                      ? "api-equivalent is this month's usage priced at api rates under the current cost mode. plan prices assumed: pro $20 · max 5x $100 · max 20x $200, with the tier read from your stored login. team/enterprise seats have no public price and are excluded."
+                      ? "api-equivalent is this month's usage priced at api rates under the current cost mode. plan prices assumed: pro $20 · max $100 · ultra (formerly max 20x) $200, with the tier read from your stored login. team/enterprise seats have no public price and are excluded."
                       : apiKey
                         ? "api-key billing — you pay per token at the provider's published rates. effective rates are blended (total cost ÷ output tokens) and include input + cache costs, so they read higher than the pure output rate. balance left, runway and the cost check come from your connected deepseek key (accounts view): runway is balance ÷ burn, measured from the balance actually falling once there are a few hours of polls and estimated from local transcripts before that. the cost check compares real balance consumption against ccmon's computed cost over the same span — a large gap usually means usage on the same key from another tool or machine."
-                        : "api-equivalent is this month's usage priced at api rates under the current cost mode. plan prices assumed: pro $20 · max 5x $100 · max 20x $200, with the tier read from your stored login. team/enterprise seats have no public price and are excluded."}
+                        : "api-equivalent is this month's usage priced at api rates under the current cost mode. plan prices assumed: pro $20 · max $100 · ultra (formerly max 20x) $200, with the tier read from your stored login. team/enterprise seats have no public price and are excluded."}
                   </Hint>
                 </>
               }

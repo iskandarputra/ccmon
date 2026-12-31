@@ -84,6 +84,7 @@ const api: CcmonApi = {
   close: () => ipcRenderer.send('window:close'),
 
   mini: (cmd: MiniCommand) => ipcRenderer.send('mini:cmd', cmd),
+  miniHeight: (px: number) => ipcRenderer.send('mini:height', px),
 };
 
 contextBridge.exposeInMainWorld('ccmon', api);

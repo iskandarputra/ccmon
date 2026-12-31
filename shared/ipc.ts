@@ -240,4 +240,6 @@ export interface CcmonApi {
 
   /** Compact windows only: size the island, open the main window, hide it. */
   mini(cmd: MiniCommand): void;
+  /** Compact windows only: the card's natural height, so it is never cut off. */
+  miniHeight?(px: number): void;
 }

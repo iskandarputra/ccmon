@@ -27,6 +27,7 @@ import { Settings } from './services/settings';
 import { createPricingEngine, costForMode, type PricingEngine } from './services/pricing';
 import { PricingArchive } from './services/pricing-archive';
 import { UsageWatcher } from './services/watcher';
+import { cacheFileName, LEGACY_CACHE_FILES } from './services/transcript-cache';
 import { buildSnapshot, dayBreakdown, toFeedEvent } from './services/aggregate';
 import {
   accountLabel,
@@ -763,7 +764,8 @@ function startWatcher(): void {
     // adapter, and guessing wrong reads a whole format with the wrong parser.
     dirs: state.allSourceRoots,
     timezone: state.settings?.get().timezone || null,
-    cachePath: path.join(app.getPath('userData'), 'transcript-index.json'),
+    cachePath: path.join(app.getPath('userData'), cacheFileName()),
+    legacyCachePaths: LEGACY_CACHE_FILES.map((f) => path.join(app.getPath('userData'), f)),
   });
   state.watcher = watcher;
 
@@ -903,6 +905,14 @@ const ISLAND_PILL = { width: 340, height: 40 };
 const ISLAND_CARD = { width: 460, height: 352 };
 /** Tray peek footprint: the expanded card, nothing else. */
 const PEEK_CARD = { width: 400, height: 360 };
+/**
+ * The cards grow with their windows list — one row per account and window —
+ * between these bounds; past the top one the list scrolls.
+ */
+const CARD_MIN_H = 300;
+const CARD_MAX_H = 620;
+let islandCardH = ISLAND_CARD.height;
+let peekCardH = PEEK_CARD.height;
 /** Grace before a tray peek hides, so the pointer can travel onto it. */
 const PEEK_HIDE_MS = 380;
 
@@ -1087,7 +1097,7 @@ function setIslandExpanded(open: boolean): void {
   const win = state.island;
   if (!win || win.isDestroyed()) return;
   // the card's own CSS carries the motion on every platform
-  islandSize = open ? ISLAND_CARD : ISLAND_PILL;
+  islandSize = open ? { width: ISLAND_CARD.width, height: islandCardH } : ISLAND_PILL;
   placeIslandWindow(win);
 }
 
@@ -1098,14 +1108,15 @@ function showPeek(): void {
   if (peekTimer) clearTimeout(peekTimer);
   peekTimer = null;
   if (!state.peek || state.peek.isDestroyed()) {
-    state.peek = miniWindow('peek', PEEK_CARD);
+    state.peek = miniWindow('peek', { ...PEEK_CARD, height: peekCardH });
     state.peek.on('closed', () => {
       state.peek = null;
     });
   }
   const b = tray.getBounds();
   const wa = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).workArea;
-  const { width, height } = PEEK_CARD;
+  const { width } = PEEK_CARD;
+  const height = peekCardH;
   // the menu bar sits at the top on macOS, the task bar usually at the bottom
   // on Windows: open toward the middle of the screen either way
   const below = b.y < wa.y + wa.height / 2;
@@ -1663,6 +1674,20 @@ ipcMain.on('window:maximize', () => {
   else w.maximize();
 });
 ipcMain.on('window:close', () => state.win?.close());
+
+ipcMain.on('mini:height', (e, px: unknown) => {
+  if (typeof px !== 'number' || !Number.isFinite(px)) return;
+  const h = Math.round(Math.min(CARD_MAX_H, Math.max(CARD_MIN_H, px)));
+  if (state.island && !state.island.isDestroyed() && e.sender === state.island.webContents) {
+    if (h === islandCardH) return;
+    islandCardH = h;
+    if (islandSize !== ISLAND_PILL) setIslandExpanded(true);
+  } else if (state.peek && !state.peek.isDestroyed() && e.sender === state.peek.webContents) {
+    if (h === peekCardH) return;
+    peekCardH = h;
+    if (state.peek.isVisible()) showPeek();
+  }
+});
 
 ipcMain.on('mini:cmd', (_e, cmd: MiniCommand) => {
   switch (cmd) {

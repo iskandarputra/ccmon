@@ -71,6 +71,11 @@ export interface UsageWatcherOptions {
    * Enables instant <50ms startup by reloading cached entries on launch.
    */
   cachePath?: string | null;
+  /**
+   * Older index files to start from when `cachePath` does not exist yet —
+   * read once and never written (see `transcript-cache.ts#cacheFileName`).
+   */
+  legacyCachePaths?: readonly string[];
 }
 
 /**
@@ -144,6 +149,7 @@ export class UsageWatcher extends EventEmitter {
   /** day-bucketing zone handed to the parser; null = system */
   private timezone: string | null;
   private readonly cachePath: string | null;
+  private readonly legacyCachePaths: readonly string[];
 
   constructor({
     dirs,
@@ -151,6 +157,7 @@ export class UsageWatcher extends EventEmitter {
     sinceMs = null,
     timezone = null,
     cachePath = null,
+    legacyCachePaths = [],
   }: UsageWatcherOptions) {
     super();
     this.roots = dirs.map((d) =>
@@ -161,6 +168,7 @@ export class UsageWatcher extends EventEmitter {
     this.sinceMs = sinceMs;
     this.timezone = timezone;
     this.cachePath = cachePath;
+    this.legacyCachePaths = legacyCachePaths;
   }
 
   setTimezone(zone: string | null): void {
@@ -589,7 +597,17 @@ export class UsageWatcher extends EventEmitter {
     let prior = this.carry;
     this.carry = null;
     if (this.cachePath) {
-      const cached = await loadTranscriptCache(this.cachePath);
+      let cached = await loadTranscriptCache(this.cachePath);
+      // first launch of a build with its own index file: start from whatever
+      // an earlier build left behind, so the history it held carries over
+      let migrated = false;
+      for (const legacy of cached ? [] : this.legacyCachePaths) {
+        cached = await loadTranscriptCache(legacy);
+        if (cached) {
+          migrated = true;
+          break;
+        }
+      }
       if (cached && cached.entries.length && cached.version !== CACHE_VERSION) {
         // An index from an older ccmon: draw it NOW so the window opens with
         // the user's numbers, then fall through to a full re-index that
@@ -644,6 +662,9 @@ export class UsageWatcher extends EventEmitter {
         });
         if (this.watchEnabled) this.watch();
 
+        // copy a carried-over index into this build's own file at once: the
+        // sync below only writes when a transcript changed
+        if (migrated) void this.persistCache();
         // Non-blocking background check for any files written while ccmon was closed
         void this.syncIncremental();
         return initialEntries;

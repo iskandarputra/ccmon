@@ -22,6 +22,26 @@ export const CACHE_VERSION = 3; // 3: entries carry fileOps
  */
 export const LEGACY_CACHE_VERSIONS: readonly number[] = [2];
 
+/**
+ * The file this build's index lives in, named for its version.
+ *
+ * Every ccmon build reads and writes the userData dir of the same app name,
+ * and a build that cannot read an index throws it away and writes its own
+ * over it, rebuilt from the transcripts still on disk. With ONE shared file,
+ * opening an older build once (the installed release next to a newer one)
+ * overwrote the newer index — and with it every session whose transcript
+ * Claude Code had since deleted. A versioned name means no older build can
+ * touch this file: they only ever find, and clobber, the shared one.
+ */
+export const cacheFileName = (version = CACHE_VERSION): string =>
+  `transcript-index.v${version}.json`;
+
+/**
+ * Files an index may have been left in by earlier builds, newest first. Read
+ * once, when this build's own file does not exist yet, and never written.
+ */
+export const LEGACY_CACHE_FILES: readonly string[] = ['transcript-index.json'];
+
 export interface CachedFileMeta {
   mtimeMs: number;
   size: number;

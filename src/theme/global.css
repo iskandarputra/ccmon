@@ -8,30 +8,30 @@
    ─────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --bg0: #0c0c0b;
-  --bg1: #141413;
-  --bg2: #1d1d1b;
+  --bg0: #191918;
+  --bg1: #20201f;
+  --bg2: #2a2a28;
   --line: rgba(255, 250, 235, 0.09);
   --line-soft: rgba(255, 250, 235, 0.05);
 
-  --text: #f3f1ea;
-  --text-dim: #b8b5ab;
-  --text-faint: #7d7a72;
+  --text: #e2e0d9;
+  --text-dim: #b9b6ac;
+  --text-faint: #8d8a82;
 
-  --sage: #9be27f;
-  --amber: #ffb54a;
-  --rose: #ff6a5a;
-  --blue: #8fb8ff;
+  --sage: #a2de8a;
+  --amber: #f7b862;
+  --rose: #f47565;
+  --blue: #95b8f5;
 
-  --chart-1: #d6f45c;
-  --chart-2: #e8e2d2;
-  --chart-3: #8fb8ff;
-  --chart-4: #ff9f7c;
-  --chart-5: #6fd6c4;
-  --chart-6: #c7a8ff;
-  --ok: #9be27f;
-  --warn: #ffb54a;
-  --bad: #ff6a5a;
+  --chart-1: #bfd85c;
+  --chart-2: #cfcabd;
+  --chart-3: #95b8f5;
+  --chart-4: #f6a486;
+  --chart-5: #7ed3c3;
+  --chart-6: #c5abf6;
+  --ok: #a2de8a;
+  --warn: #f7b862;
+  --bad: #f47565;
   --grain-opacity: 0;
 
   /* the signal colour: what is live, selected or today. Follows each theme's

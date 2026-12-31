@@ -5,10 +5,17 @@
  */
 
 /**
- * Monthly subscription prices in USD, last verified 2026-06. There is no API
+ * Monthly subscription prices in USD, last verified 2026-12. There is no API
  * to fetch these — when Anthropic changes plan pricing, update this table.
  * Team/enterprise are seat-priced per organization and deliberately absent
  * (the plan-value panel hides itself for those accounts).
+ *
+ * At the end of October 2026 the personal plans were renamed: Max 5x became
+ * plain "Max" ($100, 5x Pro), and Max 20x became "Ultra" ($200, 10x Pro's
+ * WEEKLY usage, and no five-hour limit once the account is verified).
+ * Subscribers moved over at the same price, so a stored login may still say
+ * `default_claude_max_20x` — `max5x` and `ultra` are keyed by what the money
+ * buys, not by either name.
  */
 export const PLAN_PRICES_USD = {
   pro: 20,
@@ -16,7 +23,7 @@ export const PLAN_PRICES_USD = {
   team5x: 125,
   team20x: 225,
   max5x: 100,
-  max20x: 200,
+  ultra: 200,
 } as const;
 
 /**

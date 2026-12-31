@@ -884,8 +884,9 @@ inherits the old curve.
   the scoped accounts' subscription prices via `planPriceUSD()` in
   `src/lib/plans.ts` (shared with the accounts dashboard; table in
   `shared/plans.ts`: pro $20,
-  max 5x $100, max 20x $200; the single place to update; max with unknown
-  tier assumes 5x). Team/enterprise are excluded (seat pricing unknown →
+  max $100, ultra $200 — Max 5x and Max 20x until their October 2026 rename,
+  and a stored login may still use the old names; the single place to update;
+  max with unknown tier assumes Max). Team/enterprise are excluded (seat pricing unknown →
   no-plan placeholder). Scope resolution mirrors main's `sourceScope()` via
   `scopedDirs()` in `src/lib/limits.ts`; prices sum across scoped accounts.
 
@@ -928,6 +929,16 @@ does — main's `send()` broadcasts to all three — and never fetch on their ow
   there, and on the primary display that deletes the file, so the default
   follows the primary display again (`window-state.ts#placeIsland`,
   `#snapIsland`).
+- **The card's windows list** (`src/lib/limits.ts#windowRows`) holds every
+  account's five-hour window across every tool, then the weekly and longer
+  ones: Claude's from the polled usage endpoint, Codex's from what Codex wrote
+  into its transcript, each Codex row marked "as of" its reading. A recorded
+  window whose reset has passed shows as rolled over at 0% (Codex writes a
+  reading every turn, so none since means nothing used). A Claude account with
+  a weekly window and no session window — Ultra, once verified — is listed as
+  having no five-hour limit. The card reports its natural height
+  (`miniHeight`) and main sizes the window to it, 300–620 px, so the list is
+  never cut off; past the top bound it scrolls.
 - **Tray peek**: on macOS and Windows, hovering the tray icon shows the same
   expanded card beside the icon (Electron emits `mouse-enter` / `mouse-leave`
   on those platforms only). Linux trays emit no hover, so there the context
