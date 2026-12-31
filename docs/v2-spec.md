@@ -394,7 +394,7 @@ guessed from names:
 ### 5.1 Settings
 
 ```js
-{ theme: 'midnight', costMode: 'auto'|'calculate'|'display',
+{ theme: 'tokyo-night', costMode: 'auto'|'calculate'|'display',
   pricingOffline: false,
   startOfWeek: 'monday',  // forced — the sunday option is retired; the type
                           // keeps the union for old settings files, which

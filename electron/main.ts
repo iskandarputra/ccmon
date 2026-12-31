@@ -915,7 +915,7 @@ function createWindow(): void {
     minWidth: 1000,
     minHeight: 640,
     frame: false,
-    backgroundColor: '#131110',
+    backgroundColor: '#1c1e27', // tokyo-night bg0, the default theme
     show: false,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {

@@ -105,7 +105,7 @@ figure on screen.
     <td colspan="2"><img src="docs/media/ccmon-settings.png?v=2.2" alt="Settings"></td>
   </tr>
   <tr>
-    <td colspan="2"><b>Settings</b> <kbd>-</kbd><br><sub>Seventeen themes, the display currency, cost mode, data folders and exports. Every theme, dark or light, is built from three gentle layers (page, panel, raised card) rather than one flat colour, so long sessions are easy on the eyes. The default is warm charcoal; these pictures use Tokyo Night.</sub></td>
+    <td colspan="2"><b>Settings</b> <kbd>-</kbd><br><sub>Seventeen themes, the display currency, cost mode, data folders and exports. Every theme, dark or light, is built from three gentle layers (page, panel, raised card) rather than one flat colour, so long sessions are easy on the eyes. The default is Tokyo Night, a cool indigo slate.</sub></td>
   </tr>
 </table>
 

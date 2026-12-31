@@ -20,11 +20,7 @@ import { scrub } from './mask';
 import { requireSel, sel, type SelectorKey } from './selectors';
 import { viewById, type TourView } from './views';
 
-/**
- * The README's theme: every still and the film's opening and closing frames.
- * Not the app default (midnight): the cool, crisp tokyo-night reads better as a
- * small picture on GitHub's page than warm charcoal does.
- */
+/** The app default — the film opens and closes on it, and every still uses it. */
 export const HERO_THEME = 'tokyo-night';
 
 /**
