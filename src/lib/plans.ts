@@ -36,6 +36,7 @@ export function planPriceUSD(
   tool: ToolId = 'claude',
 ): number | null {
   const p = (plan || '').toLowerCase();
+  if (tool === 'agy') return null; // no plan ccmon can read for agy
   if (tool === 'codex') {
     // exact matches: "pro" must never be reached by a substring test that
     // "enterprise" or a future "pro-max" would also satisfy
@@ -73,7 +74,7 @@ export function planLabel(
   tool: ToolId = 'claude',
 ): string | null {
   const p = (plan || '').toLowerCase();
-  if (!p) return null;
+  if (!p || tool === 'agy') return null;
   const title = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 
   if (tool === 'codex') return title(p); // Free · Plus · Pro

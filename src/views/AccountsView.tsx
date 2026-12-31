@@ -396,13 +396,15 @@ function AccountCard({
         ) : (
           <div className="acc-meter-card" style={{ textAlign: 'center', padding: '14px' }}>
             <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--text-dim)' }}>
-              {tool.id !== 'claude'
-                ? 'Telemetry recorded per turn in logs'
-                : !loggedIn
-                  ? 'No credentials stored for this login'
-                  : limit && !limit.ok
-                    ? limit.error
-                    : 'Rate limits polling standby'}
+              {tool.id === 'agy'
+                ? 'agy keeps its quota on the server (/usage in agy)'
+                : tool.id !== 'claude'
+                  ? 'Telemetry recorded per turn in logs'
+                  : !loggedIn
+                    ? 'No credentials stored for this login'
+                    : limit && !limit.ok
+                      ? limit.error
+                      : 'Rate limits polling standby'}
             </span>
             {tool.id === 'claude' && (!loggedIn || (limit && !limit.ok)) && (
               <div style={{ marginTop: '8px' }}>

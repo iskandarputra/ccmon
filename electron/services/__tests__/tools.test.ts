@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_TOOLS,
   TOOLS,
   accountGroups,
   accountRootFor,
@@ -144,7 +145,15 @@ describe('registry drift', () => {
     // A new adapter without a profile leaves its accounts with no label and
     // no wrapper — silently. This is the guard against that.
     for (const adapter of ADAPTERS) {
-      expect(TOOLS.map((t) => t.id)).toContain(adapter.id);
+      expect(ALL_TOOLS.map((t) => t.id)).toContain(adapter.id);
+    }
+  });
+
+  it('keeps read-only tools out of the wrapper list', () => {
+    // account setup iterates TOOLS; a read-only tool there would gain an rc
+    // line and a wrapper file for a CLI ccmon cannot point at a home
+    for (const tool of ALL_TOOLS) {
+      expect(TOOLS.includes(tool)).toBe(tool.wrappers !== false);
     }
   });
 });

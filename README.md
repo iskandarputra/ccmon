@@ -6,7 +6,7 @@
 
 <p align="center">
   Know what your coding agents cost, while they work.<br>
-  A local dashboard for <b>Claude Code</b> and <b>Codex CLI</b>.
+  A local dashboard for <b>Claude Code</b>, <b>Codex CLI</b> and <b>Antigravity CLI</b>.
 </p>
 
 <p align="center">
@@ -56,6 +56,7 @@ ccmon finds your data by itself:
 |---|---|
 | Claude Code | `~/.claude/projects/`, every sibling `~/.claude-<name>` root, and `$CLAUDE_CONFIG_DIR` |
 | Codex CLI | `${CODEX_HOME:-~/.codex}/sessions/` and `archived_sessions/` |
+| Antigravity CLI (`agy`) | `~/.gemini/antigravity-cli/brain/` — sessions, timing, projects and tool calls; token counts and cost show as zero for now, because agy's logs carry none that ccmon can confirm |
 
 The first launch reads your whole history: a few seconds for most people, up
 to a minute with thousands of sessions. After that ccmon keeps an index and
@@ -358,14 +359,16 @@ flowchart LR
   subgraph disk["your disk, read only"]
     A["~/.claude/projects"]
     B["$CODEX_HOME/sessions"]
+    G["~/.gemini/antigravity-cli/brain"]
   end
   subgraph core["services: plain Node, no Electron"]
-    AD["source adapters<br/><i>claude · codex</i>"]
+    AD["source adapters<br/><i>claude · codex · agy</i>"]
     W["watcher<br/><i>tail · dedupe · index</i>"]
     AG["aggregate<br/><i>pricing · blocks · forecasts</i>"]
   end
   A --> AD
   B --> AD
+  G --> AD
   AD --> W --> AG
   AG -->|"snapshot over typed IPC"| R["window, island, tray card"]
   AG --> CLI["ccmon command"]

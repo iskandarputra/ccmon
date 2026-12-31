@@ -6,11 +6,13 @@
 
 import { claudeAdapter } from './claude';
 import { codexAdapter } from './codex';
+import { agyAdapter } from './agy';
 import type { SourceAdapter, SourceRoot } from './types';
 
 export type { SourceAdapter, SourceRoot } from './types';
 export { claudeAdapter } from './claude';
 export { codexAdapter } from './codex';
+export { agyAdapter } from './agy';
 
 /**
  * Every adapter ccmon knows, in precedence order.
@@ -20,10 +22,15 @@ export { codexAdapter } from './codex';
  * fitting it required adding per-file parse state to `SourceAdapter`, which no
  * amount of designing against a single format would have surfaced.
  *
+ * agy third, and READ-ONLY in a second sense: its step logs carry no token
+ * counts anyone has confirmed, so it contributes sessions and activity at zero
+ * tokens (see `agy.ts`). Its profile sits outside `TOOLS` for the same reason
+ * — ccmon writes no wrappers for a tool it can only watch.
+ *
  * Adding one here is what makes it discoverable; nothing else needs to change
  * in the watcher or the aggregator.
  */
-export const ADAPTERS: SourceAdapter[] = [claudeAdapter, codexAdapter];
+export const ADAPTERS: SourceAdapter[] = [claudeAdapter, codexAdapter, agyAdapter];
 
 /** Look up an adapter by its stable id. */
 export function adapterById(id: string): SourceAdapter | null {

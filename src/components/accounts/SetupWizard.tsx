@@ -107,7 +107,11 @@ export function SetupWizard() {
   // them from the Accounts view, which doesn't need a confirmation.
   // Grouped, not per source dir: a Codex home feeds two and is one account.
   const groups = useMemo(
-    () => accountGroups(sourceDirs).filter(({ root }) => !prefs[root]?.disabled),
+    () =>
+      accountGroups(sourceDirs).filter(
+        // a read-only tool (agy) gets no wrapper, so it has no row here
+        ({ root, tool }) => !prefs[root]?.disabled && tool.wrappers !== false,
+      ),
     [sourceDirs, prefs],
   );
   const roots = useMemo(() => groups.map((g) => g.root), [groups]);

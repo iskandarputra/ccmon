@@ -190,7 +190,8 @@ function codexSessions(sessionsDir: string, limit: number): RecentSession[] {
  * dispatched to the reader for that dir's tool.
  */
 export function recentSessions(sourceDir: string, limit = 8): RecentSession[] {
-  return toolFor(sourceDir).id === 'codex'
-    ? codexSessions(sourceDir, limit)
-    : claudeSessions(sourceDir, limit);
+  const id = toolFor(sourceDir).id;
+  // agy keeps no resumable session ccmon could hand to another account
+  if (id === 'agy') return [];
+  return id === 'codex' ? codexSessions(sourceDir, limit) : claudeSessions(sourceDir, limit);
 }

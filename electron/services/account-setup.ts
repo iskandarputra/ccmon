@@ -1306,6 +1306,9 @@ export function createAccountDir(
   env: SetupEnv = defaultEnv(),
 ): { ok: boolean; root: string; error?: string } {
   const profile = toolById(tool);
+  if (profile.wrappers === false) {
+    return { ok: false, root: '', error: `ccmon can't create ${tool} accounts` };
+  }
   const clean = suffix.trim().replace(/^[.\s]+/, '');
   if (!SUFFIX_RE.test(clean)) {
     return { ok: false, root: '', error: 'use letters, digits, dash or underscore' };
@@ -1342,6 +1345,9 @@ export function renameAccountDir(
 ): { ok: boolean; root: string; error?: string } {
   const { home } = env;
   const profile = toolForRoot(root);
+  if (profile.wrappers === false) {
+    return { ok: false, root, error: `ccmon doesn't rename ${profile.label} homes` };
+  }
   if (profile.isDefaultRoot(root)) {
     return { ok: false, root, error: `can't rename the default ~/.${profile.id} account` };
   }

@@ -13,7 +13,7 @@
  * so this file stays dependency-free: `tools.ts` imports the id from here, not
  * the other way round. The profile behind each id lives there.
  */
-export type ToolId = 'claude' | 'codex';
+export type ToolId = 'claude' | 'codex' | 'agy';
 
 // ---- entries (parser output, §1) -----------------------------------------
 

@@ -212,6 +212,9 @@ export interface SessionProbe {
  * empty lock file does not offer.
  */
 export function liveSessions(root: string, probe: SessionProbe = {}): LiveSession[] {
-  if (toolForRoot(root).id !== 'codex') return claudeSessions(root);
+  const id = toolForRoot(root).id;
+  // agy writes no registry of running sessions that ccmon knows how to read
+  if (id === 'agy') return [];
+  if (id !== 'codex') return claudeSessions(root);
   return codexSessions(root, (probe.codexRunning ?? codexProcessRunning)());
 }

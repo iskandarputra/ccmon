@@ -12,7 +12,7 @@ it writes its own rate limits into the transcript rather than an API.
 | Command | What | When to run |
 |---|---|---|
 | `npm run dev` | esbuild + Vite + Electron, hot reload | developing |
-| `npm test` | vitest, 906 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
+| `npm test` | vitest, 915 cases over `electron/services/__tests__/` + `src/lib/__tests__/` + `scripts/__tests__/` | after touching any service math |
 | `npm run lint` | eslint (correctness rules only; Prettier owns formatting) | before every commit |
 | `npm run format` | prettier over everything but Markdown and fixtures | before every commit |
 | `npm run smoke` | full pipeline against real `~/.claude` data, no Electron | after touching `electron/services/` |
@@ -51,7 +51,7 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   is FORMAT-specific (`detectRoots`, `owns`, `parseLine`, and optionally
   `createState`); the watcher owns what isn't (tailing, offsets, per-file state
   lifetime, dedupe, markers). `ADAPTERS` is the registry — appending to it is
-  all a new coding-CLI format needs. Two ship: `claude` and `codex`.
+  all a new coding-CLI format needs. Three ship: `claude`, `codex` and `agy`.
   **Codex is what proved the seam.** Fitting it required adding `createState`,
   because a Codex usage line is not self-describing — its model comes from an
   earlier `turn_context` and its speed tier from an earlier
@@ -472,6 +472,20 @@ exercised only against mocks on Linux. `build.yml` cuts releases on tags.
   Codex uses would report ZERO during a live session, and Node cannot take an
   fcntl lock without a native module. Polled locally every 10 s and diffed, so
   an unchanged set is free.
+- **agy (Google's Antigravity CLI) is READ-ONLY, and its tokens are zero.**
+  `adapters/agy.ts` reads `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl`
+  (never the `transcript_full.jsonl` twin, which repeats every step) and makes
+  one entry per AGENT step: sessions, timing, tool calls and the project (from
+  `<home>/history.jsonl`), with every token field 0 and the placeholder model
+  `agy`. No token field in that log has been confirmed against a real file —
+  public readers of the format disagree — so nothing is guessed; add them in
+  `parseLine` once one is seen. `PricingEngine.cost/costAt` return $0 for a
+  token-free entry WITHOUT a lookup, which is what keeps `agy` off the
+  unpriced-models list. Its profile (`shared/tools.ts#agyTool`) sits in
+  `ALL_TOOLS` but NOT `TOOLS`: account setup iterates `TOOLS`, and a read-only
+  tool must never get an rc line or a wrapper. Lookups (`toolFor`,
+  `toolForRoot`, `accountRootFor`, `toolById`) use `ALL_TOOLS`. Quota is
+  server-side (`/usage` in agy), so there are no agy limits to show.
 - **Two label functions, and they are not interchangeable.**
   `accounts.ts#accountLabel` is the SHORT tray name ('work-ind');
   `format.ts#sourceLabel` is the renderer's fuller one ('claude-work-ind').

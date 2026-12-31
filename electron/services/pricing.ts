@@ -306,6 +306,14 @@ function applyFast(row: RateRow, mult: number): RateRow {
   };
 }
 
+/**
+ * True when an entry carries no tokens at all. Such an entry costs exactly $0
+ * whatever its model, so it is never looked up — otherwise an activity-only
+ * source (agy, whose step logs carry no token counts) would list its
+ * placeholder model as "unpriced" on every scan.
+ */
+const noTokens = (t: TokenCounts): boolean => !t.in && !t.out && !t.read && !t.w5m && !t.w1h;
+
 export class PricingEngine {
   private readonly cacheDir: string | null;
   readonly offline: boolean;
@@ -380,6 +388,7 @@ export class PricingEngine {
    * above-200k rates, the whole entry is priced at those rates.
    */
   cost(model: string, t: TokenCounts): number | null {
+    if (noTokens(t)) return 0;
     const row = this.rates(model);
     if (!row) return null;
     return costWith(row, t);
@@ -392,6 +401,7 @@ export class PricingEngine {
    * current-rates resolution, as do dates before the first layer.
    */
   costAt(model: string, t: TokenCounts, dateKey: string): number | null {
+    if (noTokens(t)) return 0;
     const layer = this.archive?.layerFor(dateKey);
     if (!layer) return this.cost(model, t);
     const row = this.resolveInLayer(model, layer.idx, layer.models) ?? this.rates(model);

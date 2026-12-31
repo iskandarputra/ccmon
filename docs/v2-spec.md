@@ -15,7 +15,9 @@ the section numbering is stable. Don't renumber.
 Entries reach the watcher through a {@link SourceAdapter}
 (`electron/services/adapters/`): the adapter owns root discovery, which files
 carry usage (`owns`), and line parsing; the watcher owns tailing, dedupe and
-markers, and stamps `agent` with the adapter's id. Only `claude` ships today.
+markers, and stamps `agent` with the adapter's id. Three ship: `claude`, `codex`, and
+`agy` (Antigravity CLI — activity only, every token field 0 until its log's
+token fields are confirmed; see `adapters/agy.ts`).
 
 `parseLine(raw, file, lineNo, zone)` in `electron/services/parser.ts` — the
 Claude Code implementation — returns one of four things:
@@ -962,7 +964,7 @@ Keep changes scoped to one area per PR where possible:
 | cli | `cli/` (`args.ts`, `statusline.ts`, `userdata.ts`, `index.ts`) | `npm test` + `npm run build:cli` then run `dist-cli/index.cjs` |
 | ambient text | `electron/services/status-text.ts` (tray + CLI statusline strings) | `npm test` |
 | adapters | `electron/services/adapters/` (seam + registry) | `npm test` + `npm run parity` (the Claude path must stay at 0.000%) |
-| tool registry | `shared/tools.ts` (pure) + `electron/services/tools/` (fs) | `npm test` — the drift test asserts every `ADAPTERS` id has a `TOOLS` entry |
+| tool registry | `shared/tools.ts` (pure) + `electron/services/tools/` (fs) | `npm test` — the drift test asserts every `ADAPTERS` id has an `ALL_TOOLS` entry, and that read-only tools stay out of `TOOLS` |
 | wiring | `main.ts`, `preload.ts`, `watcher.ts`, store, bootstrap, `shared/` | all of the above |
 
 Cross-boundary changes (snapshot fields, IPC, settings) start in this spec

@@ -223,7 +223,9 @@ export function accountInfo(sourceDir: string): AccountInfo | null {
 export function accountLabel(sourceDir: string): string {
   const root = rootOf(sourceDir);
   const base = path.basename(root);
-  if (toolForRoot(root).id === 'codex') {
+  const profile = toolForRoot(root);
+  if (profile.shortName) return profile.shortName(root);
+  if (profile.id === 'codex') {
     const suffix = base.replace(/^\.codex-?/, '');
     return suffix ? `codex:${suffix}` : 'codex';
   }
